@@ -1043,4 +1043,39 @@ window.addEventListener('hashchange', route);
 window.addEventListener('unhandledrejection', (e) => { const m = $('main'); if (m) m.innerHTML = `<p class="empty">שגיאה בטעינה: ${esc(e.reason && e.reason.message)}</p>`; });
 applyTheme();
 startTranslating(() => S.lang === 'en');
-route();
+
+/* ---------------- resume: within 3 minutes back to the same place, otherwise the home page ---------------- */
+const RESUME_MS = 3 * 60 * 1000;
+const RK = 'siddur.resume';
+function savePlace() { try { localStorage.setItem(RK, JSON.stringify({ h: location.hash, y: Math.round(window.scrollY), t: Date.now() })); } catch (e) { /* ignore */ } }
+function readPlace() { try { return JSON.parse(localStorage.getItem(RK) || 'null'); } catch (e) { return null; } }
+function restoreScroll(y) {
+  if (!y) return;
+  let n = 0;
+  const tick = () => { window.scrollTo(0, y); if (Math.abs(window.scrollY - y) > 4 && n++ < 60) setTimeout(tick, 100); };
+  setTimeout(tick, 60);
+}
+function goHomeIfStale() {
+  const p = readPlace();
+  if (!p || Date.now() - p.t <= RESUME_MS) return;
+  savePlace();
+  if (location.hash && location.hash !== '#home') location.hash = '#home';
+  else { route(); window.scrollTo(0, 0); }
+}
+let saveT;
+window.addEventListener('scroll', () => { clearTimeout(saveT); saveT = setTimeout(savePlace, 300); }, { passive: true });
+window.addEventListener('hashchange', () => setTimeout(savePlace, 0));
+window.addEventListener('pagehide', savePlace);
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePlace(); else goHomeIfStale(); });
+window.__hide = savePlace; // called by the Android app when it goes to the background
+window.__resume = goHomeIfStale; // called by the Android app when it comes back
+
+const start = readPlace();
+if (start && Date.now() - start.t <= RESUME_MS) {
+  if (start.h && start.h !== location.hash) history.replaceState(null, '', location.pathname + location.search + start.h);
+  route();
+  restoreScroll(start.y);
+} else {
+  if (start && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  route();
+}
