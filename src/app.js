@@ -58,6 +58,7 @@ const HEB_BOOK = {
   'Song of Songs': 'שיר השירים',
 };
 const ICON = {
+  library: '<path d="M4 4v16M8 4v16M12 4l4 16M17 4l3 16"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   sunset: '<path d="M12 10V2M5 10l1.4 1.4M2 18h20M19 10l-1.4 1.4M16 18a4 4 0 0 0-8 0M7 22h10"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
@@ -91,7 +92,7 @@ const tile = (href, ic, col, title, sub = '') => `<a class="tile" href="${href}"
   <span class="ti">${icon(ic)}</span><span class="tt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></a>`;
 
 function nav(active) {
-  const items = [['home', 'home', 'היום', '#home'], ['menu', 'grid', 'כל התפילות', '#menu'], ['learn', 'book', 'לימוד', '#learn'], ['set', 'gear', 'הגדרות', '#settings']];
+  const items = [['home', 'home', 'היום', '#home'], ['menu', 'grid', 'כל התפילות', '#menu'], ['books', 'library', 'ספרים', '#books'], ['learn', 'book', 'לימוד', '#learn'], ['set', 'gear', 'הגדרות', '#settings']];
   return `<nav class="nav">${items.map(([k, ic, l, h]) => `<a href="${h}" class="${k === active ? 'on' : ''}">${icon(ic)}<span>${l}</span></a>`).join('')}</nav>`;
 }
 function page(title, body, opts = {}) {
@@ -441,10 +442,18 @@ function currentPrayer(z, now) {
   return 'maariv';
 }
 
+const HE_FIX = [[/Dirshu Amud HaYomi/g, 'עמוד יומי (דרשו)'], [/Kitzur Shulchan Arukh/g, 'קיצור שולחן ערוך'], [/Arukh HaShulchan/g, 'ערוך השולחן'],
+  [/Book II\b/g, 'חלק ב׳'], [/Book I\b/g, 'חלק א׳'], [/Daf Yomi/g, 'דף יומי'], [/Mishna Yomi/g, 'משנה יומית'], [/Chofetz Chaim/g, 'חפץ חיים'], [/Shemirat HaLashon/g, 'שמירת הלשון']];
+function evName(ev) {
+  if (!ev) return '';
+  if (S.lang === 'en') return ev.render('en');
+  let t = ev.render('he');
+  for (const [re, he] of HE_FIX) t = t.replace(re, he);
+  return t;
+}
 function learningLine(key, hd) {
   try {
-    const ev = DailyLearning.lookup(key, hd, true);
-    return ev ? ev.render(S.lang === 'en' ? 'en' : 'he') : '';
+    return evName(DailyLearning.lookup(key, hd, true));
   } catch (e) { return ''; }
 }
 
@@ -485,7 +494,7 @@ function renderHome() {
     <div class="pgrid">${pbtn('shacharit', 'sun', 'blue', 'עד חצות')}${pbtn('mincha', 'sunset', 'orange', 'עד השקיעה')}${pbtn('maariv', 'moon', 'indigo', 'בלילה')}</div>
     ${special.length ? `<div class="grid2">${special.join('')}</div>` : ''}
     <section class="card"><h2>היום</h2>${rows.join('')}</section>
-    <div class="grid2">${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#tehillim', 'book', 'green', 'תהילים')}</div>
+    <div class="grid2">${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-nefashot', 'drop', 'sky', 'בורא נפשות')}</div>
   `, { sub, nav: 'home', right: `<a class="hbtn" href="#zmanim" aria-label="זמני היום">${icon('clock', 22)}</a>` });
 }
 
@@ -523,8 +532,8 @@ function renderMenu() {
       ${tile('#p-shacharit', 'sun', 'blue', 'שחרית')}${tile('#p-mincha', 'sunset', 'orange', 'מנחה')}${tile('#p-maariv', 'moon', 'indigo', 'ערבית')}
       ${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-nefashot', 'drop', 'sky', 'בורא נפשות')}
       ${tile('#s-asher', 'heart', 'pink', 'אשר יצר')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-bedtime', 'bed', 'indigo', 'ק״ש על המיטה')}
-      ${tile('#s-levana', 'moonfull', 'purple', 'קידוש לבנה')}${tile('#tzara', 'shield', 'red', 'תפילה לעת צרה')}${tile('#tehillim', 'book', 'green', 'תהילים')}
-      ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#tanakh', 'book', 'indigo', 'תנ״ך')}${tile('#kitzur', 'book', 'purple', 'קיצור שולחן ערוך')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
+      ${tile('#s-levana', 'moonfull', 'purple', 'קידוש לבנה')}${tile('#tzara', 'shield', 'red', 'תפילה לעת צרה')}
+      ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
       ${tile('#selichot', 'heart', 'red', 'סליחות')}${tile('#s-sheva', 'star', 'pink', 'שבע ברכות')}${tile('#s-brit', 'star', 'blue', 'ברית מילה')}
       ${tile('#s-omer', 'star', 'green', 'ספירת העומר')}${tile('#s-chanukah', 'candles', 'blue', 'נרות חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}
     </div>`, { nav: 'menu' });
@@ -610,7 +619,7 @@ function renderTehillimMenu() {
   for (let i = 1; i <= 150; i++) grid += `<a class="num" href="#tehillim-${i}">${gematriya(i)}</a>`;
   page('תהילים', `
     <div class="grid2">${tile('#tehillim-day', 'book', 'green', 'תהילים יומי', 'היום: ' + today)}${tile('#tehillim-week', 'list', 'teal', 'לפי ימי השבוע', `יום ${DOW[NOW().getDay()]}: ${gematriya(w[0])}–${gematriya(w[1])}`)}</div>
-    <section class="card"><h2>בחר פרק</h2><div class="nums">${grid}</div></section>`, { back: '#home', nav: 'menu' });
+    <section class="card"><h2>בחר פרק</h2><div class="nums">${grid}</div></section>`, { back: '#books', nav: 'books' });
 }
 
 async function renderTehillim(arg) {
@@ -742,7 +751,7 @@ async function renderParasha(name) {
 }
 
 function renderTanakh() {
-  page('תנ״ך', TANAKH.map(([title, books]) => `<section class="card"><h2>${title}</h2><div class="pnames">${books.map((b) => `<a class="pname" href="#tn-${slug(b)}">${bookName(b)}</a>`).join('')}</div></section>`).join(''), { back: '#menu', nav: 'menu' });
+  page('תנ״ך', TANAKH.map(([title, books]) => `<section class="card"><h2>${title}</h2><div class="pnames">${books.map((b) => `<a class="pname" href="#tn-${slug(b)}">${bookName(b)}</a>`).join('')}</div></section>`).join(''), { back: '#books', nav: 'books' });
 }
 
 async function renderTanakhBook(book) {
@@ -765,7 +774,7 @@ async function renderTanakhChapter(arg) {
 
 /* ---------------- Kitzur Shulchan Arukh ---------------- */
 async function renderKitzurIndex() {
-  page('קיצור שולחן ערוך', '<p class="loading">טוען…</p>', { back: '#menu', nav: 'menu' });
+  page('קיצור שולחן ערוך', '<p class="loading">טוען…</p>', { back: '#books', nav: 'books' });
   const t = await load('kitzur');
   const bare = (x) => strip(x).replace(/[֑-ׇ]/g, '');
   const rows = t.map((sim, i) => {
@@ -832,7 +841,7 @@ async function renderLearnItem(k) {
   try { ev = DailyLearning.lookup(k, hd, true); } catch (e) { ev = null; }
   if (!ev) { $('main').innerHTML = '<p class="empty">אין לימוד היום במסלול הזה.</p>'; return; }
   const idx = await load('learn_index');
-  let h = `<div class="banner">${esc(ev.render('he'))}</div>`;
+  let h = `<div class="banner">${esc(evName(ev))}</div>`;
   const desc = ev.getDesc();
   try {
     if (k === 'dafyomi' || k === 'dirshuamudyomi') {
@@ -926,7 +935,7 @@ async function renderMB() {
   if (!ev || !ev.reading) { $('main').innerHTML = '<p class="empty">אין לימוד היום.</p>'; return; }
   const [s1, f1] = ev.reading.b.split(':').map(Number);
   const [s2, f2] = (ev.reading.e || ev.reading.b).split(':').map(Number);
-  let h = `<div class="banner">${esc(ev.render('he'))}</div>`;
+  let h = `<div class="banner">${esc(evName(ev))}</div>`;
   for (let s = s1; s <= s2; s++) {
     const chunk = await load('mb_' + Math.floor((s - 1) / 25));
     const sim = chunk[s] || [];
@@ -940,6 +949,44 @@ async function renderMB() {
     }
   }
   $('main').innerHTML = h;
+}
+
+/* ---------------- books (full texts) ---------------- */
+function renderBooks() {
+  page('ספרים', `
+    <div class="grid2">
+      ${tile('#tanakh', 'book', 'indigo', 'תנ״ך', 'תורה, נביאים וכתובים')}
+      ${tile('#tehillim', 'book', 'green', 'תהילים', 'לפי פרקים, יום וחודש')}
+      ${tile('#mbi', 'scroll', 'purple', 'משנה ברורה', 'שולחן ערוך אורח חיים')}
+      ${tile('#kitzur', 'book', 'teal', 'קיצור שולחן ערוך', 'לפי סימנים')}
+    </div>
+    <p class="hint">הספרים המלאים. הלימוד היומי נמצא בלשונית ״לימוד״.</p>`, { nav: 'books' });
+}
+const MB_SIMANIM = 697;
+function renderMBIndex() {
+  let groups = '';
+  for (let a = 1; a <= MB_SIMANIM; a += 50) {
+    const b = Math.min(a + 49, MB_SIMANIM);
+    let g = '';
+    for (let i = a; i <= b; i++) g += `<a class="num" href="#mbs-${i}">${gematriya(i)}</a>`;
+    groups += `<section class="card"><h2>סימנים ${gematriya(a)}–${gematriya(b)}</h2><div class="nums">${g}</div></section>`;
+  }
+  page('משנה ברורה', groups, { back: '#books', nav: 'books' });
+}
+async function renderMBSiman(n) {
+  const s = Math.max(1, Math.min(MB_SIMANIM, +n || 1));
+  page('משנה ברורה · סימן ' + gematriya(s), '<p class="loading">טוען…</p>', { back: '#mbi', nav: false, cls: 'reading' });
+  const chunk = await load('mb_' + Math.floor((s - 1) / 25));
+  const sim = chunk[s] || [];
+  let h = '';
+  sim.forEach((e, i) => {
+    if (!e) return;
+    h += `<h3 class="sh">שולחן ערוך · סעיף ${gematriya(i + 1)}</h3><p class="tx sa">${e.s.replace(/<i [^>]*><\/i>/g, '')}</p>`;
+    if (e.m.length) h += `<div class="mbx"><p class="lbl">משנה ברורה</p>${e.m.map((c) => `<p class="mbc">${c}</p>`).join('')}</div>`;
+  });
+  const pager = `<div class="pager">${s > 1 ? `<a href="#mbs-${s - 1}">→ סימן ${gematriya(s - 1)}</a>` : '<span></span>'}${s < MB_SIMANIM ? `<a href="#mbs-${s + 1}">סימן ${gematriya(s + 1)} ←</a>` : ''}</div>`;
+  $('main').innerHTML = (h || '<p class="empty">אין טקסט לסימן הזה.</p>') + pager;
+  window.scrollTo(0, 0);
 }
 
 /* ---------------- zmanim ---------------- */
@@ -993,6 +1040,7 @@ function renderSettings() {
   $('#purim').onchange = (e) => { S.purim = e.target.value; save(); };
   $('#names').oninput = (e) => { S.names = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean); save(); };
   ['censor', 'night', 'notes', 'taamim', 'trans'].forEach((k) => { $('#' + k).onchange = (e) => { S[k] = e.target.checked; save(); }; });
+  $('#censor').addEventListener('change', () => { const y = window.scrollY; renderSettings(); window.scrollTo(0, y); });
   $('#font').oninput = (e) => { S.font = +e.target.value; save(); };
   document.querySelectorAll('[data-learn]').forEach((el) => {
     el.onchange = () => { S.learning = [...document.querySelectorAll('[data-learn]:checked')].map((x) => x.dataset.learn); save(); };
@@ -1019,6 +1067,9 @@ function route() {
     if (a === 'selichot') return renderSelichot();
     if (a === 'learn') return renderLearn();
     if (a === 'mb') return renderMB();
+    if (a === 'books') return renderBooks();
+    if (a === 'mbi') return renderMBIndex();
+    if (a === 'mbs') return renderMBSiman(b);
     if (a === 'l') return renderLearnItem(b);
     if (a === 'torah') return b === 'today' ? renderParasha('today') : renderTorahMenu();
     if (a === 'parasha') return renderParasha(b);
@@ -1039,6 +1090,32 @@ window.addEventListener('hashchange', route);
 window.addEventListener('unhandledrejection', (e) => { const m = $('main'); if (m) m.innerHTML = `<p class="empty">שגיאה בטעינה: ${esc(e.reason && e.reason.message)}</p>`; });
 applyTheme();
 startTranslating(() => S.lang === 'en');
+
+/* ---------------- censoring the Names (on every page, including the settings sample) ---------------- */
+const MKS = '[\\u0591-\\u05C7]*';
+const RE_YHVH = new RegExp('י' + MKS + 'ה' + MKS + 'ו' + MKS + 'ה' + MKS, 'g');
+const RE_YY = new RegExp('(^|[^\\u05D0-\\u05EA\\u0591-\\u05C7])י' + MKS + 'י' + '[\\u05B8\\u05B7]' + '(?![\\u05D0-\\u05EA])', 'g');
+const RE_ELOHIM = new RegExp('(א' + MKS + 'ל' + MKS + '(?:[\\u05B9\\u05BA]|ו[\\u05B9\\u05BA]?)' + MKS + ')ה', 'g');
+const RE_ADONAI = new RegExp('(א' + MKS + 'ד' + MKS + '(?:[\\u05B9\\u05BA]|ו[\\u05B9\\u05BA]?)' + MKS + ')(נ' + MKS + 'י)', 'g');
+function censorText(t) {
+  return t.replace(RE_YHVH, 'ה׳').replace(RE_YY, '$1ה׳').replace(RE_ELOHIM, '$1ק').replace(RE_ADONAI, '$1-$2');
+}
+function censorTree(root) {
+  if (!S.censor || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const v = n.nodeValue;
+    if (v && /[\u05D0-\u05EA]/.test(v)) { const c = censorText(v); if (c !== v) n.nodeValue = c; }
+  }
+}
+new MutationObserver((list) => {
+  if (!S.censor) return;
+  for (const m of list) {
+    if (m.type === 'characterData') censorTree(m.target.parentNode);
+    else m.addedNodes.forEach((nd) => (nd.nodeType === 3 ? censorTree(nd.parentNode) : censorTree(nd)));
+  }
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
+censorTree(document.body);
 
 /* ---------------- resume: within 3 minutes back to the same place, otherwise the home page ---------------- */
 const RESUME_MS = 3 * 60 * 1000;

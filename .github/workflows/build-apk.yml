@@ -25,14 +25,14 @@ jobs:
         working-directory: android
         run: gradle assembleDebug --no-daemon
       - name: Rename
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk siddur.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk aron-hasfarim.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: siddur-apk
-          path: siddur.apk
+          name: aron-hasfarim.apk
+          path: aron-hasfarim.apk
       - name: Publish as a release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: סידור – גרסה ${{ github.run_number }}
-          files: siddur.apk
+          name: ארון הספרים – גרסה ${{ github.run_number }}
+          files: aron-hasfarim.apk

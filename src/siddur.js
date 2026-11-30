@@ -94,9 +94,7 @@ export function transformHtml(html, ctx, settings) {
   h = h.replace(new RegExp(ayt + '([^)]*)\\)', 'g'), (all, b) => (ctx.ayt ? '<span class="ins">' + b.trim() + '</span>' : ''));
   h = h.replace(/<big>/g, '<b>').replace(/<\/big>/g, '</b>');
   h = h.replace(/<i [^>]*><\/i>/g, '');
-  if (settings.censor) {
-    h = h.replace(/י([֑-ׇ]*)ה([֑-ׇ]*)ו([֑-ׇ]*)ה([֑-ׇ]*)/g, 'י$1-ה$2ו$3ה$4');
-  }
+  // censoring the Names is done for every page in app.js
   return h;
 }
 
