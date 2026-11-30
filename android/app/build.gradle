@@ -3,11 +3,11 @@ android {
     namespace 'com.baksimha.siddur'
     compileSdk 34
     defaultConfig {
-        applicationId 'com.baksimha.siddur'
+        applicationId 'com.baksimha.siddur.harhabayit'
         minSdk 26
         targetSdk 34
-        versionCode 11
-        versionName '2.0'
+        versionCode 1
+        versionName '1.0'
     }
     // One fixed signing key, so every new build installs as an update over the previous one
     signingConfigs {

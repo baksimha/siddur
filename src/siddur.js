@@ -84,6 +84,33 @@ function inlineVariants(h, ctx) {
   return h;
 }
 
+
+/* ---------------- Temple Mount (הר הבית) blessing endings ---------------- */
+const MK = '[\\u0591-\\u05C7\\u200d]*';
+const FLEXM = (w) => w.split('').map((ch) => (ch === ' ' ? '\\s+' : ch + MK)).join('');
+const NAME_RE = /^(יהוה|י‑י|י-י|יי|ה'|ה׳|יוהוווהו)[.,]?$/;
+const NOT_CHATIMA = /^(א‑?להי|אלהי|ברוך|עד|למדני|יסיים|חוזר|אומר)/;
+const HAR_ANS = 'בָּרוּךְ שֵׁם כְּבוֹד מַלְכוּתוֹ לְעוֹלָם וָעֶד';
+const CHATIMA = new RegExp('(' + FLEXM('ברוך אתה') + ')(\\s+)([^\\s<]+)(\\s+)([^\\s<]+)', 'g');
+const plainH = (x) => x.replace(/[֑-ׇ‍,]/g, '');
+function harHabayit(h, mode) {
+  let hits = 0;
+  h = h.replace(CHATIMA, (all, br, s1, name, s2, next) => {
+    const pn = plainH(name);
+    if (!NAME_RE.test(pn) || NOT_CHATIMA.test(plainH(next))) return all;
+    hits++;
+    const nm = name.replace(/[.,]$/, '');
+    const pre = 'בָּרוּךְ (אַתָּה) ' + nm + ' אֱלֹהֵי יִשְׂרָאֵל מִן הָעוֹלָם וְעַד הָעוֹלָם';
+    return (mode === 'both' ? '<span class="har alt">[' + pre + ']</span> ' : '<span class="har">' + pre + '</span> ') + all;
+  });
+  if (hits) {
+    h += mode === 'both'
+      ? '<span class="har-ans">העונה אומר: אָמֵן · <span class="har">בנוסח הר הבית: ' + HAR_ANS + '</span></span>'
+      : '<span class="har-ans">העונה אומר: <span class="har">' + HAR_ANS + '</span></span>';
+  }
+  return h;
+}
+
 export function transformHtml(html, ctx, settings) {
   let h = inlineVariants(html, ctx);
   // inline Ten Days of Repentance variants
@@ -94,6 +121,7 @@ export function transformHtml(html, ctx, settings) {
   h = h.replace(new RegExp(ayt + '([^)]*)\\)', 'g'), (all, b) => (ctx.ayt ? '<span class="ins">' + b.trim() + '</span>' : ''));
   h = h.replace(/<big>/g, '<b>').replace(/<\/big>/g, '</b>');
   h = h.replace(/<i [^>]*><\/i>/g, '');
+  if (settings.hatima === 'har' || settings.hatima === 'both') h = harHabayit(h, settings.hatima);
   if (settings.censor) {
     h = h.replace(/י([֑-ׇ]*)ה([֑-ׇ]*)ו([֑-ׇ]*)ה([֑-ׇ]*)/g, 'י$1-ה$2ו$3ה$4');
   }

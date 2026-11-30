@@ -12,7 +12,7 @@ const NOW = () => (TEST ? new Date(decodeURIComponent(TEST)) : new Date());
 /* ---------------- storage ---------------- */
 const DEFAULTS = {
   city: 'ירושלים', purim: 'auto', names: [], censor: false, night: false, font: 22,
-  notes: false, learning: ['dirshudafhalacha', 'psalms'], nusach: 'sefard', lang: 'he', trans: false,
+  notes: false, learning: ['dirshudafhalacha', 'psalms'], nusach: 'ashkenaz', lang: 'he', trans: false, hatima: 'har',
 };
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('siddur.settings') || '{}') }; } catch (e) { /* ignore */ }
@@ -958,6 +958,8 @@ function renderSettings() {
       <label>שפה<select id="lang"><option value="he">עברית</option><option value="en">English</option></select></label>
       <label>נוסח<select id="nusach"><option value="sefard">ספרד</option><option value="ashkenaz">אשכנז</option><option value="edot">עדות המזרח</option></select>
         <small>קובע גם מתי מופיעות סליחות</small></label>
+      <label>חתימת הברכות<select id="hatima"><option value="har">נוסח הר הבית</option><option value="reg">חתימה רגילה בלבד</option><option value="both">שניהם, לבדיקה</option></select>
+        <small>בנוסח הר הבית: ״בָּרוּךְ (אַתָּה) ה׳ אֱלֹהֵי יִשְׂרָאֵל מִן הָעוֹלָם וְעַד הָעוֹלָם״ לפני החתימה, ועונים ״בָּרוּךְ שֵׁם כְּבוֹד מַלְכוּתוֹ לְעוֹלָם וָעֶד״</small></label>
       <label>עיר<select id="city">${CITIES.map((c) => `<option ${c[0] === S.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>
         <small>לזמני היום, לתחילת היום העברי ולפורים</small></label>
       <label>פורים<select id="purim">
@@ -985,6 +987,8 @@ function renderSettings() {
     <p class="hint" dir="ltr">English: Metsudah Siddur by Avrohom Davis (CC-BY), The Standard Prayer Book by Simeon Singer (1915), JPS 1917 Tanakh, Metsudah Kitzur Shulchan Aruch (CC-BY) and the Sefaria Community Translation (CC0).</p>`, { nav: 'set' });
   $('#purim').value = S.purim;
   $('#nusach').value = S.nusach;
+  $('#hatima').value = S.hatima;
+  $('#hatima').onchange = (e) => { S.hatima = e.target.value; save(); };
   $('#lang').value = S.lang;
   $('#lang').onchange = (e) => { S.lang = e.target.value; if (S.lang === 'en' && S.trans === false && !S._transSet) S.trans = true; save(); route(); };
   $('#trans').addEventListener('change', () => { S._transSet = true; save(); });
