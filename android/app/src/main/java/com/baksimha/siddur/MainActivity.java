@@ -27,6 +27,21 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        // remember where the reader is; on return the page decides: same place within 3 minutes, otherwise home
+        web.evaluateJavascript("window.__hide && window.__hide()", null);
+        web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+        web.evaluateJavascript("window.__resume && window.__resume()", null);
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         web.saveState(out);
