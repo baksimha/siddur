@@ -11,7 +11,7 @@ const D = {
   'מוריד הטל · ותן טל ומטר': 'Morid HaTal · Tal UMatar', 'מוריד הטל · ותן ברכה': 'Morid HaTal · Ten Bracha',
   'סליחות': 'Selichot', 'סליחות להיום': 'Today\'s Selichot', 'הדלקת נרות חנוכה': 'Chanukah candle lighting', 'מגילת אסתר': 'Megillat Esther',
   'עם הברכות': 'with the blessings', 'מגילת איכה': 'Eicha', 'ספירת העומר': 'Counting the Omer', 'קידוש לבנה': 'Kiddush Levana', 'אפשר לברך': 'can be said now',
-  'ברכות הראייה': 'Blessings on sights', 'ברק, רעם, קשת, מלך…': 'Lightning, thunder, rainbow, a king…', 'ברכות הראייה, השמיעה והריח': 'Blessings on sights, sounds and smells', 'ברכת המזון': 'Birkat HaMazon', 'מעין שלוש': 'Me\'ein Shalosh', 'תפילת הדרך': 'Traveler\'s prayer', 'תהילים': 'Tehillim',
+  'ברכות הראייה': 'Blessings on sights', 'ברכות': 'Blessings', 'ספרים': 'Books', 'ראייה, שמיעה, ריח, אוכל': 'Sight, sound, smell, food', 'ברק, רעם, קשת, מלך…': 'Lightning, thunder, rainbow, a king…', 'ברכות הראייה, השמיעה והריח': 'Blessings on sights, sounds and smells', 'ברכת המזון': 'Birkat HaMazon', 'מעין שלוש': 'Me\'ein Shalosh', 'תפילת הדרך': 'Traveler\'s prayer', 'תהילים': 'Tehillim',
   'בורא נפשות': 'Borei Nefashot', 'אשר יצר': 'Asher Yatzar', 'ק״ש על המיטה': 'Bedtime Shema', 'תפילה לעת צרה': 'Prayer in time of trouble',
   'הפטרת השבוע': 'This week\'s Haftarah', 'מגילות': 'Megillot', 'תיקון חצות': 'Tikkun Chatzot', 'שבע ברכות': 'Sheva Brachot', 'ברית מילה': 'Brit Milah',
   'נרות חנוכה': 'Chanukah candles', 'זמני היום': 'Zmanim', 'תנ״ך': 'Tanakh', 'קיצור שולחן ערוך': 'Kitzur Shulchan Arukh',

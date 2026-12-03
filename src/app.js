@@ -1,9 +1,10 @@
 import { fixEnglish } from './en_fix.js';
+import { BRACHOT, BRACHOT_CATS } from './brachot.js';
 import { getLeyningForParsha } from '@hebcal/leyning';
 import { parshiot } from '@hebcal/core';
 import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey } from './cal.js';
 import { gematriya } from '@hebcal/core';
-import { renderSegments, strip, flatten } from './siddur.js';
+import { renderSegments, strip, flatten, transformHtml } from './siddur.js';
 import { startTranslating } from './i18n.js';
 
 /* ---------------- clock (a ?date=YYYY-MM-DDTHH:MM param lets you preview another day) ---------------- */
@@ -59,6 +60,28 @@ const HEB_BOOK = {
   'Song of Songs': 'שיר השירים',
 };
 const ICON = {
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  ear: '<path d="M6 9a6 6 0 1 1 12 0c0 3-3 4-3 7a3 3 0 0 1-6 0"/><path d="M10 9a2 2 0 1 1 4 0"/>',
+  nose: '<path d="M12 3v10l3 3a3 3 0 0 1-6 0"/>',
+  apple: '<path d="M12 7c-2-2-7-1-7 5 0 4 3 9 7 7 4 2 7-3 7-7 0-6-5-7-7-5z"/><path d="M12 7c0-2 1-4 3-4"/>',
+  sparkle: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 15l.8 1.7 1.7.8-1.7.8L19 20l-.8-1.7-1.7-.8 1.7-.8z"/>',
+  rainbow: '<path d="M3 17a9 9 0 0 1 18 0"/><path d="M6.5 17a5.5 5.5 0 0 1 11 0"/><path d="M10 17a2 2 0 0 1 4 0"/>',
+  sea: '<path d="M2 10c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M2 15c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/>',
+  mountain: '<path d="M3 20l6-11 4 7 3-4 5 8z"/>',
+  tree: '<path d="M12 22v-7"/><path d="M12 15c-4 0-7-2.5-7-6a7 7 0 0 1 14 0c0 3.5-3 6-7 6z"/>',
+  flower: '<circle cx="12" cy="10" r="2.5"/><path d="M12 7.5a3 3 0 1 1 3-1M14.5 10a3 3 0 1 1 1 3M12 12.5a3 3 0 1 1-3 1M9.5 10a3 3 0 1 1-1-3"/><path d="M12 13v8"/>',
+  crown: '<path d="M3 8l4 4 5-6 5 6 4-4-2 11H5z"/>',
+  friend: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/>',
+  syn: '<path d="M3 21h18M5 21V10l7-6 7 6v11"/><path d="M10 21v-5h4v5"/>',
+  grave: '<path d="M7 21V9a5 5 0 0 1 10 0v12"/><path d="M4 21h16"/><path d="M12 8.4l3.2 5.5H8.8z" stroke-width="1.5"/><path d="M12 15.7l-3.2-5.5h6.4z" stroke-width="1.5"/>',
+  thunder: '<path d="M6 16a4 4 0 0 1 0-8 6 6 0 0 1 11.3 1.5A3.5 3.5 0 0 1 17 16"/><path d="M11 13l-2 4h4l-2 4"/>',
+  cloud: '<path d="M6 18a4 4 0 0 1 0-8 6 6 0 0 1 11.3 1.5A3.5 3.5 0 0 1 17 18z"/>',
+  rain: '<path d="M6 14a4 4 0 0 1 0-8 6 6 0 0 1 11.3 1.5A3.5 3.5 0 0 1 17 14"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+  bread: '<path d="M4 11a8 5 0 0 1 16 0v8H4z"/><path d="M8 11v8M12 11v8M16 11v8"/>',
+  cake: '<path d="M4 21h16V12H4z"/><path d="M4 16h16M12 4v4M10 8h4"/>',
+  grape: '<circle cx="10" cy="10" r="2"/><circle cx="14" cy="10" r="2"/><circle cx="12" cy="13.5" r="2"/><circle cx="8" cy="13.5" r="2"/><circle cx="16" cy="13.5" r="2"/><circle cx="12" cy="17" r="2"/><path d="M12 8V4l3-1"/>',
+  carrot: '<path d="M15 9 5 21l-1-1L14 8"/><path d="M15 9c2-2 2-4 1-6M15 9c2 0 4 0 6-2M14 8l1 1"/>',
+  cup: '<path d="M5 4h14l-2 16H7z"/><path d="M6 9h12"/>',
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   sunset: '<path d="M12 10V2M5 10l1.4 1.4M2 18h20M19 10l-1.4 1.4M16 18a4 4 0 0 0-8 0M7 22h10"/>',
@@ -86,7 +109,7 @@ const ICON = {
 const icon = (n, s = 22) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n] || ''}</svg>`;
 const COL = {
   blue: ['#3B82F6', '#EFF6FF'], orange: ['#F97316', '#FFF7ED'], teal: ['#14B8A6', '#F0FDFA'], amber: ['#F59E0B', '#FFFBEB'],
-  pink: ['#EC4899', '#FDF2F8'], red: ['#EF4444', '#FEF2F2'], green: ['#22C55E', '#F0FDF4'], indigo: ['#6366F1', '#EEF2FF'],
+  pink: ['#EC4899', '#FDF2F8'], slate: ['#64748B', '#F1F5F9'], red: ['#EF4444', '#FEF2F2'], green: ['#22C55E', '#F0FDF4'], indigo: ['#6366F1', '#EEF2FF'],
   purple: ['#A855F7', '#FAF5FF'], sky: ['#0EA5E9', '#F0F9FF'],
 };
 const tile = (href, ic, col, title, sub = '') => `<a class="tile" href="${href}" style="--c:${COL[col][0]};--t:${COL[col][1]}">
@@ -538,7 +561,7 @@ function renderMenu() {
     <div class="grid2" id="mg">
       ${tile('#p-shacharit', 'sun', 'blue', 'שחרית')}${tile('#p-mincha', 'sunset', 'orange', 'מנחה')}${tile('#p-maariv', 'moon', 'indigo', 'ערבית')}
       ${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-nefashot', 'drop', 'sky', 'בורא נפשות')}
-      ${tile('#s-asher', 'heart', 'pink', 'אשר יצר')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-reiya', 'bolt', 'orange', 'ברכות הראייה', 'ברק, רעם, קשת, מלך…')}${tile('#s-bedtime', 'bed', 'indigo', 'ק״ש על המיטה')}
+      ${tile('#s-asher', 'heart', 'pink', 'אשר יצר')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#brachot', 'bolt', 'orange', 'ברכות', 'ראייה, שמיעה, ריח, אוכל')}${tile('#s-bedtime', 'bed', 'indigo', 'ק״ש על המיטה')}
       ${tile('#s-levana', 'moonfull', 'purple', 'קידוש לבנה')}${tile('#tzara', 'shield', 'red', 'תפילה לעת צרה')}${tile('#tehillim', 'book', 'green', 'תהילים')}
       ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#tanakh', 'book', 'indigo', 'תנ״ך')}${tile('#kitzur', 'book', 'purple', 'קיצור שולחן ערוך')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
       ${tile('#selichot', 'heart', 'red', 'סליחות')}${tile('#s-sheva', 'star', 'pink', 'שבע ברכות')}${tile('#s-brit', 'star', 'blue', 'ברית מילה')}
@@ -583,6 +606,60 @@ async function renderOther(id) {
   const enSegs = enSid ? flatten(getPath(enSid, path) || []) : null;
   const stopAt = segs.findIndex((x) => /^\s*דיני שכחה:?\s*$/.test(strip(x)));
   $('main').innerHTML = itemsToHtml(renderSegments(segs, ctx, S, { to: stopAt > 0 ? stopAt - 1 : undefined, omer: id === 'omer' ? ctx.omer : 0, en: enSegs && enSegs.length === segs.length ? enSegs : null }));
+}
+
+/* ---------------- blessings: categories at the top, a card per blessing, search ---------------- */
+function renderBrachot() {
+  const en = S.lang === 'en';
+  const L = (he, e) => (en ? e : he);
+  const ctx = dayCtx(nowHDate(S.city, NOW()).hd, { walled: cityInfo(S.city).walled, purim: S.purim, nusach: S.nusach });
+  const norm = (x) => x.replace(/<[^>]+>/g, '').replace(/[\u0591-\u05C7]/g, '').toLowerCase();
+  const card = (b) => {
+    const edot = S.nusach === 'edot' && b.edot;
+    const note = edot ? b.edotNote : b.note;
+    const c = COL[b.color] || COL.blue;
+    const head = `<span class="bico" style="--c:${c[0]};--t:${c[1]}">${icon(b.icon, 22)}</span><span class="bhd"><b>${L(b.he, b.en)}</b><small>${L(note[0], note[1])}</small></span>`;
+    const key = norm([b.he, b.en, note[0], note[1], b.text || '', b.tr || ''].join(' ')).replace(/ברוך אתה יהוה אלהינו מלך העולם,?/g, '').replace(/blessed are you, lord our god, king of the universe,?/g, '');
+    if (b.link) return `<a class="bcard blink" href="${b.link}" data-k="${esc(key)}"><div class="brow">${head}<span class="bgo">${icon('back', 18)}</span></div></a>`;
+    const he = transformHtml(edot ? b.edot : b.text, ctx, S);
+    return `<div class="bcard" data-k="${esc(key)}"><div class="brow">${head}</div><p class="tx">${he}</p>${showEn() || en ? enText(b.tr) : ''}</div>`;
+  };
+  const chips = BRACHOT_CATS.map((c, i) => `<button class="bchip${i ? '' : ' on'}" data-cat="${c.id}" style="--c:${COL[c.color][0]}">${icon(c.icon, 16)}${L(c.he, c.en)}</button>`).join('');
+  const secs = BRACHOT_CATS.map((c) => `<section class="bsec" id="bc-${c.id}"><h2 class="bsh" style="--c:${COL[c.color][0]}">${icon(c.icon, 18)}${L(c.he, c.en)}</h2>${BRACHOT.filter((b) => b.cat === c.id).map(card).join('')}</section>`).join('');
+  page(L('ברכות', 'Blessings'), `
+    <div class="bbar"><label class="search">${icon('search', 20)}<input id="bq" type="search" placeholder="${L('חיפוש: ברק, מלך, שהכל…', 'Search: lightning, king, Shehakol…')}" aria-label="${L('חיפוש ברכה', 'Search a blessing')}"></label><nav class="bchips" aria-label="${L('קטגוריות', 'Categories')}">${chips}</nav></div>
+    ${secs}<p class="empty bnone" hidden>${L('לא נמצאה ברכה', 'No blessing found')}</p>`, { back: '#menu', nav: 'menu', cls: 'reading brachot' });
+  const bar = $('.bbar');
+  const top = () => (document.querySelector('.hd') || { offsetHeight: 0 }).offsetHeight;
+  bar.style.top = top() + 'px';
+  let lockUntil = 0;
+  const setOn = (id) => document.querySelectorAll('.bchip').forEach((x) => x.classList.toggle('on', x.dataset.cat === id));
+  document.querySelectorAll('.bchip').forEach((b) => b.addEventListener('click', () => {
+    const sec = document.getElementById('bc-' + b.dataset.cat);
+    if (!sec) return;
+    setOn(b.dataset.cat);
+    lockUntil = Date.now() + 1200;
+    window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - top() - bar.offsetHeight - 6, behavior: 'smooth' });
+  }));
+  // the chip follows the section being read
+  window.addEventListener('scroll', function onScroll() {
+    if (!document.querySelector('.brachot')) { window.removeEventListener('scroll', onScroll); return; }
+    if (Date.now() < lockUntil) return;
+    const y = top() + bar.offsetHeight + 60;
+    let cur = null;
+    document.querySelectorAll('.bsec').forEach((sec) => { if (!sec.hidden && sec.getBoundingClientRect().top <= y) cur = sec.id.slice(3); });
+    if (cur) setOn(cur);
+  }, { passive: true });
+  $('#bq').addEventListener('input', (e) => {
+    const q = norm(e.target.value.trim());
+    let any = false;
+    document.querySelectorAll('.bsec').forEach((sec) => {
+      let n = 0;
+      sec.querySelectorAll('.bcard').forEach((c) => { const ok = !q || c.dataset.k.includes(q); c.hidden = !ok; if (ok) n++; });
+      sec.hidden = !n; if (n) any = true;
+    });
+    $('.bnone').hidden = any;
+  });
 }
 
 async function renderTzara() {
@@ -1043,6 +1120,8 @@ function route() {
   try {
     if (a === 'p' && P[b]) return renderPrayer(b);
     if (a === 'menu') return renderMenu();
+    if (a === 's' && b === 'reiya') return renderBrachot();
+    if (a === 'brachot') return renderBrachot();
     if (a === 's') return renderOther(b);
     if (a === 'tehillim') return b ? renderTehillim(b) : renderTehillimMenu();
     if (a === 'read') return renderBook(b);
