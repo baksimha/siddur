@@ -1,3 +1,4 @@
+import { fixEnglish } from './en_fix.js';
 import { getLeyningForParsha } from '@hebcal/leyning';
 import { parshiot } from '@hebcal/core';
 import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey } from './cal.js';
@@ -527,7 +528,7 @@ const MULTI = {
   reiya: {
     sefard: [SF('Lightning & Thunder'), SF('Seeing Rainbow'), SF('Seeing Ocean'), SF('Blossoming Fruit Tree'), SF_PRAISE, ...SF_SMELL, SF('Shehecheyanu')],
     ashkenaz: [['ashkenaz', ['Berachot', 'Birkat Hanehenin', 'Blessings on Sights Sounds and Smells']], SF('Blossoming Fruit Tree'), SF_PRAISE, SF('Shehecheyanu')],
-    edot: [['edot', ['Assorted Blessings and Prayers', 'Blessings on Lighting and Thunder']], ['edot', ['Assorted Blessings and Prayers', 'Rainbow']], SF('Seeing Ocean'), ['edot', ['Nissan', 'Blessing of the Trees']], SF_PRAISE, ...SF_SMELL, SF('Shehecheyanu')],
+    edot: [['edot', ['Assorted Blessings and Prayers', 'Blessings on Lighting and Thunder']], ['edot', ['Assorted Blessings and Prayers', 'Rainbow']], SF('Seeing Ocean'), SF('Blossoming Fruit Tree'), SF_PRAISE, ...SF_SMELL, SF('Shehecheyanu')],
   },
 };
 
@@ -571,8 +572,8 @@ async function renderOther(id) {
       const ps = flatten(getPath(src, pth) || []);
       if (!ps.length) continue;
       const enSrc = showEn() ? await load('en_' + k).catch(() => null) : null;
-      const pe = enSrc ? flatten(getPath(enSrc, pth) || []) : null;
-      h += itemsToHtml(renderSegments(ps, ctx, S, { en: pe && pe.length === ps.length ? pe : null }));
+      const pe = showEn() ? fixEnglish(k, pth, ps, enSrc ? flatten(getPath(enSrc, pth) || []) : null) : null;
+      h += itemsToHtml(renderSegments(ps, ctx, S, { en: pe }));
     }
     $('main').innerHTML = h;
     return;
