@@ -21,6 +21,9 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           cp -r www android/app/src/main/assets/www
+          # a new address for the app code on every build, so the phone never runs an old cached copy
+          sed -i "s|src=\"app.js\"|src=\"app.js?v=${{ github.run_number }}\"|" android/app/src/main/assets/www/index.html
+          sed -i "s|__APP_BUILD__|${{ github.run_number }}|g" android/app/src/main/assets/www/app.js
       - name: Build
         working-directory: android
         run: gradle assembleDebug --no-daemon

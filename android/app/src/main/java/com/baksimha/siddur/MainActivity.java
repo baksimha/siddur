@@ -1,8 +1,10 @@
 package com.baksimha.siddur;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -21,9 +23,19 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
         web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new AppStore(getSharedPreferences("place", MODE_PRIVATE)), "AppStore");
         setContentView(web);
-        if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl("file:///android_asset/www/index.html");
+        // after an app update, drop the WebView cache so the new app code is used, not the old cached one
+        int vc = 0;
+        try { vc = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { /* ignore */ }
+        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+        boolean updated = prefs.getInt("versionCode", -1) != vc;
+        if (updated) {
+            web.clearCache(true);
+            prefs.edit().putInt("versionCode", vc).apply();
+        }
+        if (savedInstanceState != null && !updated) web.restoreState(savedInstanceState);
+        else web.loadUrl("file:///android_asset/www/index.html?v=" + vc);
     }
 
     @Override
@@ -51,5 +63,13 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
+    }
+
+    /** Small key-value store for the page; commit() writes at once, so the place survives the app being closed. */
+    static class AppStore {
+        private final SharedPreferences p;
+        AppStore(SharedPreferences p) { this.p = p; }
+        @JavascriptInterface public void set(String k, String v) { p.edit().putString(k, v).commit(); }
+        @JavascriptInterface public String get(String k) { return p.getString(k, null); }
     }
 }

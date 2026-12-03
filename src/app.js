@@ -448,6 +448,7 @@ function learningLine(key, hd) {
   } catch (e) { return ''; }
 }
 
+const DEDICATION = { title: 'לעילוי נשמת', rel: 'סבי', name: 'ר׳ יהודה בן נפתלי הרץ\u00A0ז״ל', end: 'תנצב״ה' };
 function renderHome() {
   const now = NOW();
   const { hd, evening, z } = nowHDate(S.city, now);
@@ -486,6 +487,7 @@ function renderHome() {
     ${special.length ? `<div class="grid2">${special.join('')}</div>` : ''}
     <section class="card"><h2>היום</h2>${rows.join('')}</section>
     <div class="grid2">${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#tehillim', 'book', 'green', 'תהילים')}</div>
+    <p class="dedic">${DEDICATION.title} ${DEDICATION.rel}, <b>${DEDICATION.name}</b> · ${DEDICATION.end}</p>
   `, { sub, nav: 'home', right: `<a class="hbtn" href="#zmanim" aria-label="זמני היום">${icon('clock', 22)}</a>` });
 }
 
@@ -984,7 +986,8 @@ function renderSettings() {
       ${LEARN.map(([k, n]) => `<label class="sw"><span>${n}</span><input type="checkbox" data-learn="${k}" ${S.learning.includes(k) ? 'checked' : ''}></label>`).join('')}
     </section>
     <p class="hint">גרסה ראשונה · הטקסטים מספריא (Sefaria), הלוח מ-Hebcal</p>
-    <p class="hint" dir="ltr">English: Metsudah Siddur by Avrohom Davis (CC-BY), The Standard Prayer Book by Simeon Singer (1915), JPS 1917 Tanakh, Metsudah Kitzur Shulchan Aruch (CC-BY) and the Sefaria Community Translation (CC0).</p>`, { nav: 'set' });
+    <p class="hint" dir="ltr">English: Metsudah Siddur by Avrohom Davis (CC-BY), The Standard Prayer Book by Simeon Singer (1915), JPS 1917 Tanakh, Metsudah Kitzur Shulchan Aruch (CC-BY) and the Sefaria Community Translation (CC0).</p>
+    <p class="dedic">גרסה __APP_BUILD__</p>`, { nav: 'set' });
   $('#purim').value = S.purim;
   $('#nusach').value = S.nusach;
   $('#hatima').value = S.hatima;
@@ -1047,8 +1050,17 @@ startTranslating(() => S.lang === 'en');
 /* ---------------- resume: within 3 minutes back to the same place, otherwise the home page ---------------- */
 const RESUME_MS = 3 * 60 * 1000;
 const RK = 'siddur.resume';
-function savePlace() { try { localStorage.setItem(RK, JSON.stringify({ h: location.hash, y: Math.round(window.scrollY), t: Date.now() })); } catch (e) { /* ignore */ } }
-function readPlace() { try { return JSON.parse(localStorage.getItem(RK) || 'null'); } catch (e) { return null; } }
+// the Android app keeps the place in its own storage too (written at once, so it survives the app being closed)
+const NATIVE = typeof window.AppStore !== 'undefined' ? window.AppStore : null;
+function savePlace() {
+  const v = JSON.stringify({ h: location.hash, y: Math.round(window.scrollY), t: Date.now() });
+  try { if (NATIVE) NATIVE.set(RK, v); } catch (e) { /* ignore */ }
+  try { localStorage.setItem(RK, v); } catch (e) { /* ignore */ }
+}
+function readPlace() {
+  try { const n = NATIVE && NATIVE.get(RK); if (n) return JSON.parse(n); } catch (e) { /* ignore */ }
+  try { return JSON.parse(localStorage.getItem(RK) || 'null'); } catch (e) { return null; }
+}
 function restoreScroll(y) {
   if (!y) return;
   let n = 0;
@@ -1061,21 +1073,39 @@ function goHomeIfStale() {
   savePlace();
   if (location.hash && location.hash !== '#home') location.hash = '#home';
   else { route(); window.scrollTo(0, 0); }
+  showDedication();
 }
 let saveT;
 window.addEventListener('scroll', () => { clearTimeout(saveT); saveT = setTimeout(savePlace, 300); }, { passive: true });
 window.addEventListener('hashchange', () => setTimeout(savePlace, 0));
 window.addEventListener('pagehide', savePlace);
 document.addEventListener('visibilitychange', () => { if (document.hidden) savePlace(); else goHomeIfStale(); });
-window.__hide = savePlace; // called by the Android app when it goes to the background
-window.__resume = goHomeIfStale; // called by the Android app when it comes back
+let hiddenAt = 0;
+window.__hide = () => { hiddenAt = Date.now(); savePlace(); }; // called by the Android app when it goes to the background
+// called by the Android app when it comes back: home after 3 minutes, and the dedication window every time the app is opened again
+window.__resume = () => { goHomeIfStale(); if (hiddenAt && Date.now() - hiddenAt > 5000) showDedication(); hiddenAt = 0; };
 
 const start = readPlace();
 if (start && Date.now() - start.t <= RESUME_MS) {
   if (start.h && start.h !== location.hash) history.replaceState(null, '', location.pathname + location.search + start.h);
   route();
   restoreScroll(start.y);
+  showDedication();
 } else {
   if (start && location.hash) history.replaceState(null, '', location.pathname + location.search);
   route();
+  showDedication();
+}
+// opening screen with the dedication; not shown when coming back to the same place within 3 minutes
+function showDedication() {
+  if (document.querySelector('.splash')) return;
+  const d = document.createElement('div');
+  d.className = 'splash';
+  d.setAttribute('role', 'dialog');
+  d.setAttribute('aria-label', DEDICATION.title + ' ' + DEDICATION.rel + ', ' + DEDICATION.name);
+  d.innerHTML = `<div class="splash-in"><div class="splash-candle"><svg viewBox="0 0 200 260" width="170" height="221" aria-hidden="true"><defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFD27A" stop-opacity=".55"/><stop offset=".45" stop-color="#FFB347" stop-opacity=".18"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/></radialGradient><radialGradient id="fl" cx="50%" cy="72%" r="60%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".25" stop-color="#FFF3B0"/><stop offset=".6" stop-color="#FFC233"/><stop offset="1" stop-color="#FF7A00"/></radialGradient><linearGradient id="wax" x1="0" x2="1"><stop offset="0" stop-color="#E9E4D8"/><stop offset=".45" stop-color="#FFFDF7"/><stop offset="1" stop-color="#D9D2C2"/></linearGradient><linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".10"/><stop offset=".2" stop-color="#FFFFFF" stop-opacity=".35"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity=".06"/><stop offset=".85" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".08"/></linearGradient><linearGradient id="waxg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFF6E0"/><stop offset="1" stop-color="#E8DCC0"/></linearGradient></defs><circle cx="100" cy="92" r="95" fill="url(#glow)"/><rect x="58" y="112" width="84" height="130" rx="10" fill="url(#waxg)"/><ellipse cx="100" cy="114" rx="42" ry="7" fill="#FFF8E8"/><ellipse cx="100" cy="114" rx="22" ry="4" fill="#FFE7A8" opacity=".9"/><rect x="98.5" y="92" width="3" height="22" rx="1.5" fill="#3B2F25"/><path class="f" d="M100 40 C112 62 118 78 112 92 C108 102 92 102 88 92 C82 78 88 62 100 40Z" fill="url(#fl)"/><path d="M100 70 C104 78 105 86 102 92 C100 95 99 95 98 92 C95 86 96 78 100 70Z" fill="#FFFFFF" opacity=".85"/><rect x="52" y="100" width="96" height="150" rx="14" fill="url(#glass)" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2"/><rect x="60" y="106" width="8" height="134" rx="4" fill="#FFFFFF" opacity=".25"/></svg></div><p class="splash-t">${DEDICATION.title}</p><p class="splash-r">${DEDICATION.rel}</p><p class="splash-n">${DEDICATION.name}</p><p class="splash-e">${DEDICATION.end}</p></div>`;
+  const close = () => { if (!d.parentNode) return; d.classList.add('out'); setTimeout(() => d.remove(), 450); };
+  d.addEventListener('click', close);
+  document.body.appendChild(d);
+  setTimeout(close, 2200);
 }

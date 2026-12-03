@@ -120,6 +120,23 @@ a{color:inherit;text-decoration:none}
 .sa{font-size:calc(var(--fs) * .9) !important}
 .mbx{background:var(--bg);border-radius:12px;padding:6px 12px;margin-bottom:12px}
 .mbc{font-family:Frank,serif;font-size:calc(var(--fs) * .78);line-height:1.7;margin:0 0 .5em}
+
+.dedic{margin:18px 8px 6px;text-align:center;font-size:.82rem;color:var(--mute);line-height:1.5}
+.splash{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 38%,#1E2A4A 0,#0B1220 70%);color:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .45s;cursor:pointer}
+.splash.out{opacity:0}
+.splash-in{text-align:center;padding:24px;animation:spIn .6s ease-out}
+.splash-candle{margin:0 auto 6px;width:170px}
+.splash-candle .f{transform-origin:100px 96px;animation:spFl 1.6s ease-in-out infinite alternate}
+.splash-candle circle{animation:spGl 2.2s ease-in-out infinite alternate}
+.splash-t{margin:0;font-size:1.15rem;color:#FCD34D;letter-spacing:.02em}
+.splash-n{margin:.15rem 0 .5rem;font-family:'Frank Ruhl Libre',serif;font-size:1.9rem;font-weight:700;line-height:1.35}
+.splash-r{margin:.9rem 0 0;font-size:1.05rem;color:#CBD5E1;letter-spacing:.04em}
+.dedic b{color:var(--ink);font-weight:700}
+.splash-e{margin:0;font-size:1rem;color:#CBD5E1}
+@keyframes spIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spFl{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.95,1.05) skewX(2deg)}100%{transform:scale(1.03,.97) skewX(-2deg)}}
+@keyframes spGl{from{opacity:.85}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.splash-in,.splash-candle .f,.splash-candle circle{animation:none}}
 </style>
 </head>
 <body>
