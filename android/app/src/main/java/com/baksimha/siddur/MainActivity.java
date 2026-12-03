@@ -1,6 +1,7 @@
 package com.baksimha.siddur;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.webkit.WebSettings;
@@ -22,8 +23,17 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         web.setWebViewClient(new WebViewClient());
         setContentView(web);
-        if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl("file:///android_asset/www/index.html");
+        // after an app update, drop the WebView cache so the new app code is used, not the old cached one
+        int vc = 0;
+        try { vc = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { /* ignore */ }
+        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+        boolean updated = prefs.getInt("versionCode", -1) != vc;
+        if (updated) {
+            web.clearCache(true);
+            prefs.edit().putInt("versionCode", vc).apply();
+        }
+        if (savedInstanceState != null && !updated) web.restoreState(savedInstanceState);
+        else web.loadUrl("file:///android_asset/www/index.html?v=" + vc);
     }
 
     @Override
