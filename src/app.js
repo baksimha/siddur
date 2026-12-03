@@ -1153,14 +1153,17 @@ window.addEventListener('scroll', () => { clearTimeout(saveT); saveT = setTimeou
 window.addEventListener('hashchange', () => setTimeout(savePlace, 0));
 window.addEventListener('pagehide', savePlace);
 document.addEventListener('visibilitychange', () => { if (document.hidden) savePlace(); else goHomeIfStale(); });
-window.__hide = savePlace; // called by the Android app when it goes to the background
-window.__resume = goHomeIfStale; // called by the Android app when it comes back
+let hiddenAt = 0;
+window.__hide = () => { hiddenAt = Date.now(); savePlace(); }; // called by the Android app when it goes to the background
+// called by the Android app when it comes back: home after 3 minutes, and the dedication window every time the app is opened again
+window.__resume = () => { goHomeIfStale(); if (hiddenAt && Date.now() - hiddenAt > 5000) showDedication(); hiddenAt = 0; };
 
 const start = readPlace();
 if (start && Date.now() - start.t <= RESUME_MS) {
   if (start.h && start.h !== location.hash) history.replaceState(null, '', location.pathname + location.search + start.h);
   route();
   restoreScroll(start.y);
+  showDedication();
 } else {
   if (start && location.hash) history.replaceState(null, '', location.pathname + location.search);
   route();
