@@ -61,8 +61,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        // the page goes up one level (prayer -> list -> home); only on the home page does Back leave the app
+        web.evaluateJavascript("window.__back ? window.__back() : 'exit'", (r) -> {
+            if (r == null || r.contains("exit")) finish();
+        });
     }
 
     /** Small key-value store for the page; commit() writes at once, so the place survives the app being closed. */
