@@ -58,6 +58,7 @@ const HEB_BOOK = {
   'Song of Songs': 'שיר השירים',
 };
 const ICON = {
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   library: '<path d="M4 4v16M8 4v16M12 4l4 16M17 4l3 16"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   sunset: '<path d="M12 10V2M5 10l1.4 1.4M2 18h20M19 10l-1.4 1.4M16 18a4 4 0 0 0-8 0M7 22h10"/>',
@@ -524,8 +525,20 @@ const OTHER_PATHS = {
 const OTHER_TITLES = {
   birkat: 'ברכת המזון', meein: 'מעין שלוש', nefashot: 'בורא נפשות', asher: 'ברכות השחר ואשר יצר', derech: 'תפילת הדרך',
   bedtime: 'קריאת שמע על המיטה', levana: 'קידוש לבנה', chanukah: 'הדלקת נרות חנוכה', sheva: 'שבע ברכות', brit: 'ברית מילה', omer: 'ספירת העומר',
+  reiya: 'ברכות הראייה, השמיעה והריח',
 };
 const EVENING = new Set(['chanukah', 'omer']);
+// pages put together from several places; parts a nusach lacks come from Nusach Sefard (the blessings are the same)
+const SF = (k) => ['sefard', ['Blessings', k]];
+const SF_PRAISE = SF('Various Blessings of Praise');
+const SF_SMELL = [SF('Fragrant Spices'), SF('Fragrant Herbs'), SF('Fragrant Shrubs'), SF('Fragrant Fruit'), SF('Fragrant Oils')];
+const MULTI = {
+  reiya: {
+    sefard: [SF('Lightning & Thunder'), SF('Seeing Rainbow'), SF('Seeing Ocean'), SF('Blossoming Fruit Tree'), SF_PRAISE, ...SF_SMELL, SF('Shehecheyanu')],
+    ashkenaz: [['ashkenaz', ['Berachot', 'Birkat Hanehenin', 'Blessings on Sights Sounds and Smells']], SF('Blossoming Fruit Tree'), SF_PRAISE, SF('Shehecheyanu')],
+    edot: [['edot', ['Assorted Blessings and Prayers', 'Blessings on Lighting and Thunder']], ['edot', ['Assorted Blessings and Prayers', 'Rainbow']], SF('Seeing Ocean'), ['edot', ['Nissan', 'Blessing of the Trees']], SF_PRAISE, ...SF_SMELL, SF('Shehecheyanu')],
+  },
+};
 
 function renderMenu() {
   page('כל התפילות', `
@@ -533,7 +546,7 @@ function renderMenu() {
     <div class="grid2" id="mg">
       ${tile('#p-shacharit', 'sun', 'blue', 'שחרית')}${tile('#p-mincha', 'sunset', 'orange', 'מנחה')}${tile('#p-maariv', 'moon', 'indigo', 'ערבית')}
       ${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-nefashot', 'drop', 'sky', 'בורא נפשות')}
-      ${tile('#s-asher', 'heart', 'pink', 'אשר יצר')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-bedtime', 'bed', 'indigo', 'ק״ש על המיטה')}
+      ${tile('#s-asher', 'heart', 'pink', 'אשר יצר')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-reiya', 'bolt', 'orange', 'ברכות הראייה', 'ברק, רעם, קשת, מלך…')}${tile('#s-bedtime', 'bed', 'indigo', 'ק״ש על המיטה')}
       ${tile('#s-levana', 'moonfull', 'purple', 'קידוש לבנה')}${tile('#tzara', 'shield', 'red', 'תפילה לעת צרה')}
       ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
       ${tile('#selichot', 'heart', 'red', 'סליחות')}${tile('#s-sheva', 'star', 'pink', 'שבע ברכות')}${tile('#s-brit', 'star', 'blue', 'ברית מילה')}
@@ -551,7 +564,7 @@ async function renderOther(id) {
   page(title, '<p class="loading">טוען…</p>', { back: '#menu', nav: false, cls: 'reading' });
   // a prayer the chosen nusach lacks falls back to Nusach Sefard
   let key = S.nusach, path = (OTHER_PATHS[S.nusach] || {})[id];
-  if (!path) { key = 'sefard'; path = OTHER_PATHS.sefard[id]; }
+  if (!path) { key = 'sefard'; path = OTHER_PATHS.sefard[id] || []; }
   const sid = await load(key);
   const now = NOW();
   const civil = new HDate(now);
@@ -559,6 +572,20 @@ async function renderOther(id) {
   const hd = EVENING.has(id) ? (now.getHours() >= 12 ? civil.next() : civil) : nowHDate(S.city, now).hd;
   const ctx = dayCtx(hd, { walled: ci.walled, purim: S.purim, nusach: S.nusach });
   if (id === 'omer' && !ctx.omer) { $('main').innerHTML = '<p class="empty">ספירת העומר מתחילה בליל ט״ז בניסן.</p>'; return; }
+  if (MULTI[id]) {
+    const parts = MULTI[id][S.nusach] || MULTI[id].sefard;
+    let h = '';
+    for (const [k, pth] of parts) {
+      const src = await load(k);
+      const ps = flatten(getPath(src, pth) || []);
+      if (!ps.length) continue;
+      const enSrc = showEn() ? await load('en_' + k).catch(() => null) : null;
+      const pe = enSrc ? flatten(getPath(enSrc, pth) || []) : null;
+      h += itemsToHtml(renderSegments(ps, ctx, S, { en: pe && pe.length === ps.length ? pe : null }));
+    }
+    $('main').innerHTML = h;
+    return;
+  }
   const segs = flatten(getPath(sid, path) || []);
   const enSid = showEn() ? await load('en_' + key).catch(() => null) : null;
   const enSegs = enSid ? flatten(getPath(enSid, path) || []) : null;
