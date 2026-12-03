@@ -170,13 +170,10 @@ export function dayCtx(hd, opts = {}) {
   const adar = leap ? M.ADAR_II : M.ADAR_I;
 
   const rc = d === 30 || (d === 1 && m !== M.TISHREI);
-  const chanukah = descs.some((x) => /^Chanukah/.test(x));
-  let chanukahDay = 0;
-  if (chanukah) {
-    const k = new HDate(25, M.KISLEV, m === M.KISLEV ? hd.getFullYear() : hd.getFullYear());
-    chanukahDay = hd.abs() - new HDate(25, M.KISLEV, hd.getFullYear()).abs() + 1;
-    if (chanukahDay < 1) chanukahDay = hd.abs() - new HDate(25, M.KISLEV, hd.getFullYear() - 1).abs() + 1;
-  }
+  // Chanukah by the date alone (25 Kislev to 2/3 Tevet); Hebcal also marks 24 Kislev with "Chanukah: 1 Candle" for the evening
+  const chanukahN = hd.abs() - new HDate(25, M.KISLEV, hd.getFullYear()).abs() + 1;
+  const chanukah = chanukahN >= 1 && chanukahN <= 8;
+  const chanukahDay = chanukah ? chanukahN : 0;
   const walled = !!opts.walled;
   const purimSetting = opts.purim || 'auto';
   const isPurim14 = m === adar && d === 14;
