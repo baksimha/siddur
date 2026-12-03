@@ -551,7 +551,7 @@ async function renderOther(id) {
   const segs = flatten(getPath(sid, path) || []);
   const enSid = showEn() ? await load('en_' + key).catch(() => null) : null;
   const enSegs = enSid ? flatten(getPath(enSid, path) || []) : null;
-  const stopAt = segs.findIndex((x) => /דיני שכחה/.test(strip(x)));
+  const stopAt = segs.findIndex((x) => /^\s*דיני שכחה:?\s*$/.test(strip(x)));
   $('main').innerHTML = itemsToHtml(renderSegments(segs, ctx, S, { to: stopAt > 0 ? stopAt - 1 : undefined, omer: id === 'omer' ? ctx.omer : 0, en: enSegs && enSegs.length === segs.length ? enSegs : null }));
 }
 
