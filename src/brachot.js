@@ -46,7 +46,7 @@ export const BRACHOT = [
   { cat: 'sight', icon: 'syn', color: 'blue', he: 'בתי כנסת בבניינם', en: 'Synagogues rebuilt', note: ['הרואה בתי כנסת בישובם (ובחורבנם – דיין האמת)', 'On seeing synagogues rebuilt (in ruins – "the true Judge")'],
     text: BA + 'מַצִּיב גְּבוּל אַלְמָנָה:', tr: EN + 'who establishes the border of the widow.' },
   { cat: 'sight', icon: 'grave', color: 'slate', he: 'קברי ישראל', en: 'Jewish graves', note: ['מי שלא ראה קברי ישראל שלושים יום', 'One who has not seen Jewish graves for thirty days'],
-    text: BA + 'אֲשֶׁר יָצַר אֶתְכֶם בַּדִּין, וְזָן וְכִלְכֵּל אֶתְכֶם בַּדִּין, וְהֵמִית אֶתְכֶם בַּדִּין, וְיוֹדֵעַ מִסְפַּר כֻּלְּכֶם בַּדִּין, וְעָתִיד לְהַחֲזִיר וּלְהַחֲיוֹתְכֶם בַּדִּין. <b>בָּרוּךְ</b> אַתָּה יְהֹוָה מְחַיֵּה הַמֵּתִים:',
+    text: BA + 'אֲשֶׁר יָצַר אֶתְכֶם בַּדִּין, וְזָן וְכִלְכֵּל אֶתְכֶם בַּדִּין, וְהֵמִית אֶתְכֶם בַּדִּין, וְיוֹדֵעַ מִסְפַּר כֻּלְּכֶם בַּדִּין, וְעָתִיד לְהַחֲזִיר וּלְהַחֲיוֹתְכֶם בַּדִּין. בָּרוּךְ אַתָּה יְהֹוָה מְחַיֵּה הַמֵּתִים:',
     tr: EN + 'who formed you in judgment, fed and sustained you in judgment, brought death upon you in judgment, knows the number of all of you in judgment, and will in the future bring you back and restore you to life in judgment. Blessed are You, Lord, who revives the dead.' },
   // hearing
   { cat: 'hearing', icon: 'thunder', color: 'indigo', he: 'רעם', en: 'Thunder', note: ['על שמיעת רעם', 'On hearing thunder'],
@@ -57,7 +57,7 @@ export const BRACHOT = [
   { cat: 'hearing', icon: 'cloud', color: 'slate', he: 'בשורות רעות', en: 'Bad news', note: ['על שמועה רעה', 'On bad news'],
     text: BA + 'דַּיַּן הָאֱמֶת:', tr: EN + 'the true Judge.' },
   { cat: 'hearing', icon: 'rain', color: 'sky', he: 'גשמים', en: 'Rain', note: ['בפעם הראשונה שיורדים גשמים הרבה (בארץ ישראל בשנה רגילה – בלי שם ומלכות)', 'When heavy rain first falls (in a regular year in the Land of Israel – without God\'s name)'],
-    text: '<b>מוֹדִים</b> אֲנַחְנוּ לָךְ יְהֹוָה אֱלֹהֵינוּ עַל כָּל טִפָּה וְטִפָּה שֶׁהוֹרַדְתָּ לָּנוּ… וְיַמְלִיכוּ אֶת שִׁמְךָ מַלְכֵּנוּ. <b>בָּרוּךְ</b> אַתָּה יְהֹוָה אֵל רֹב הַהוֹדָאוֹת:',
+    text: '<b>מוֹדִים</b> אֲנַחְנוּ לָךְ יְהֹוָה אֱלֹהֵינוּ עַל כָּל טִפָּה וְטִפָּה שֶׁהוֹרַדְתָּ לָּנוּ… וְיַמְלִיכוּ אֶת שִׁמְךָ מַלְכֵּנוּ. בָּרוּךְ אַתָּה יְהֹוָה אֵל רֹב הַהוֹדָאוֹת:',
     tr: 'We thank You, Lord our God, for every single drop You have brought down for us… and proclaim the kingship of Your name, our King. Blessed are You, Lord, God of abundant thanksgiving.' },
   // smell
   { cat: 'smell', icon: 'flower', color: 'pink', he: 'בשמים', en: 'Spices', note: ['על ריח בשמים', 'Over the scent of spices'],
