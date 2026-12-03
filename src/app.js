@@ -1188,6 +1188,18 @@ window.addEventListener('hashchange', () => setTimeout(savePlace, 0));
 window.addEventListener('pagehide', savePlace);
 document.addEventListener('visibilitychange', () => { if (document.hidden) savePlace(); else goHomeIfStale(); });
 let hiddenAt = 0;
+// Android Back: close the opening window, else go to the page's parent, else home, and only from home leave the app
+window.__back = () => {
+  const sp = document.querySelector('.splash');
+  if (sp) { sp.remove(); return 'ok'; }
+  const sheet = document.querySelector('.sheet');
+  if (sheet) { sheet.remove(); return 'ok'; }
+  const up = document.querySelector('.hd a.hb');
+  const h = location.hash || '#home';
+  if (up && up.getAttribute('href') && up.getAttribute('href') !== h) { location.replace(up.getAttribute('href')); return 'ok'; }
+  if (h !== '#home' && h !== '#') { location.replace('#home'); return 'ok'; }
+  return 'exit';
+};
 window.__hide = () => { hiddenAt = Date.now(); savePlace(); }; // called by the Android app when it goes to the background
 // called by the Android app when it comes back: home after 3 minutes, and the dedication window every time the app is opened again
 window.__resume = () => { goHomeIfStale(); if (hiddenAt && Date.now() - hiddenAt > 5000) showDedication(); hiddenAt = 0; };
