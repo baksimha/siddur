@@ -58,11 +58,7 @@ const HEB_BOOK = {
   'Song of Songs': 'שיר השירים',
 };
 const ICON = {
-<<<<<<< ours
-=======
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
-  library: '<path d="M4 4v16M8 4v16M12 4l4 16M17 4l3 16"/>',
->>>>>>> theirs
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   sunset: '<path d="M12 10V2M5 10l1.4 1.4M2 18h20M19 10l-1.4 1.4M16 18a4 4 0 0 0-8 0M7 22h10"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
@@ -541,15 +537,9 @@ function renderMenu() {
     <div class="grid2" id="mg">
       ${tile('#p-shacharit', 'sun', 'blue', 'שחרית')}${tile('#p-mincha', 'sunset', 'orange', 'מנחה')}${tile('#p-maariv', 'moon', 'indigo', 'ערבית')}
       ${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-nefashot', 'drop', 'sky', 'בורא נפשות')}
-<<<<<<< ours
-      ${tile('#s-asher', 'heart', 'pink', 'אשר יצר')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-bedtime', 'bed', 'indigo', 'ק״ש על המיטה')}
+      ${tile('#s-asher', 'heart', 'pink', 'אשר יצר')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-reiya', 'bolt', 'orange', 'ברכות הראייה', 'ברק, רעם, קשת, מלך…')}${tile('#s-bedtime', 'bed', 'indigo', 'ק״ש על המיטה')}
       ${tile('#s-levana', 'moonfull', 'purple', 'קידוש לבנה')}${tile('#tzara', 'shield', 'red', 'תפילה לעת צרה')}${tile('#tehillim', 'book', 'green', 'תהילים')}
       ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#tanakh', 'book', 'indigo', 'תנ״ך')}${tile('#kitzur', 'book', 'purple', 'קיצור שולחן ערוך')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
-=======
-      ${tile('#s-asher', 'heart', 'pink', 'אשר יצר')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-reiya', 'bolt', 'orange', 'ברכות הראייה', 'ברק, רעם, קשת, מלך…')}${tile('#s-bedtime', 'bed', 'indigo', 'ק״ש על המיטה')}
-      ${tile('#s-levana', 'moonfull', 'purple', 'קידוש לבנה')}${tile('#tzara', 'shield', 'red', 'תפילה לעת צרה')}
-      ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
->>>>>>> theirs
       ${tile('#selichot', 'heart', 'red', 'סליחות')}${tile('#s-sheva', 'star', 'pink', 'שבע ברכות')}${tile('#s-brit', 'star', 'blue', 'ברית מילה')}
       ${tile('#s-omer', 'star', 'green', 'ספירת העומר')}${tile('#s-chanukah', 'candles', 'blue', 'נרות חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}
     </div>`, { nav: 'menu' });
