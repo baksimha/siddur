@@ -1123,8 +1123,17 @@ censorTree(document.body);
 /* ---------------- resume: within 3 minutes back to the same place, otherwise the home page ---------------- */
 const RESUME_MS = 3 * 60 * 1000;
 const RK = 'siddur.resume';
-function savePlace() { try { localStorage.setItem(RK, JSON.stringify({ h: location.hash, y: Math.round(window.scrollY), t: Date.now() })); } catch (e) { /* ignore */ } }
-function readPlace() { try { return JSON.parse(localStorage.getItem(RK) || 'null'); } catch (e) { return null; } }
+// the Android app keeps the place in its own storage too (written at once, so it survives the app being closed)
+const NATIVE = typeof window.AppStore !== 'undefined' ? window.AppStore : null;
+function savePlace() {
+  const v = JSON.stringify({ h: location.hash, y: Math.round(window.scrollY), t: Date.now() });
+  try { if (NATIVE) NATIVE.set(RK, v); } catch (e) { /* ignore */ }
+  try { localStorage.setItem(RK, v); } catch (e) { /* ignore */ }
+}
+function readPlace() {
+  try { const n = NATIVE && NATIVE.get(RK); if (n) return JSON.parse(n); } catch (e) { /* ignore */ }
+  try { return JSON.parse(localStorage.getItem(RK) || 'null'); } catch (e) { return null; }
+}
 function restoreScroll(y) {
   if (!y) return;
   let n = 0;
@@ -1137,6 +1146,7 @@ function goHomeIfStale() {
   savePlace();
   if (location.hash && location.hash !== '#home') location.hash = '#home';
   else { route(); window.scrollTo(0, 0); }
+  showDedication();
 }
 let saveT;
 window.addEventListener('scroll', () => { clearTimeout(saveT); saveT = setTimeout(savePlace, 300); }, { passive: true });
@@ -1158,6 +1168,7 @@ if (start && Date.now() - start.t <= RESUME_MS) {
 }
 // opening screen with the dedication; not shown when coming back to the same place within 3 minutes
 function showDedication() {
+  if (document.querySelector('.splash')) return;
   const d = document.createElement('div');
   d.className = 'splash';
   d.setAttribute('role', 'dialog');
