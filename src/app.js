@@ -457,6 +457,7 @@ function learningLine(key, hd) {
   } catch (e) { return ''; }
 }
 
+const DEDICATION = { title: 'לעילוי נשמת', name: 'סבי ר׳ יהודה בן נפתלי הרץ\u00A0ז״ל', end: 'תנצב״ה' };
 function renderHome() {
   const now = NOW();
   const { hd, evening, z } = nowHDate(S.city, now);
@@ -495,6 +496,7 @@ function renderHome() {
     ${special.length ? `<div class="grid2">${special.join('')}</div>` : ''}
     <section class="card"><h2>היום</h2>${rows.join('')}</section>
     <div class="grid2">${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-nefashot', 'drop', 'sky', 'בורא נפשות')}</div>
+    <p class="dedic">${DEDICATION.title} ${DEDICATION.name} · ${DEDICATION.end}</p>
   `, { sub, nav: 'home', right: `<a class="hbtn" href="#zmanim" aria-label="זמני היום">${icon('clock', 22)}</a>` });
 }
 
@@ -1151,4 +1153,17 @@ if (start && Date.now() - start.t <= RESUME_MS) {
 } else {
   if (start && location.hash) history.replaceState(null, '', location.pathname + location.search);
   route();
+  showDedication();
+}
+// opening screen with the dedication; not shown when coming back to the same place within 3 minutes
+function showDedication() {
+  const d = document.createElement('div');
+  d.className = 'splash';
+  d.setAttribute('role', 'dialog');
+  d.setAttribute('aria-label', DEDICATION.title + ' ' + DEDICATION.name);
+  d.innerHTML = `<div class="splash-in"><div class="splash-candle" aria-hidden="true"></div><p class="splash-t">${DEDICATION.title}</p><p class="splash-n">${DEDICATION.name}</p><p class="splash-e">${DEDICATION.end}</p></div>`;
+  const close = () => { if (!d.parentNode) return; d.classList.add('out'); setTimeout(() => d.remove(), 450); };
+  d.addEventListener('click', close);
+  document.body.appendChild(d);
+  setTimeout(close, 2200);
 }
