@@ -571,6 +571,7 @@ function renderHome() {
   const special = [];
   const eveCtx = dayCtx(civil.next(), { walled: cityInfo(S.city).walled, purim: S.purim, nusach: S.nusach });
   if (ctx.selichot) special.push(tile('#selichot', 'heart', 'pink', 'סליחות', 'סליחות להיום'));
+  else if (ctx.minorFast) special.push(tile('#selichot', 'heart', 'pink', 'סליחות', 'סליחות לתענית'));
   if (eveCtx.chanukah && (evening || now.getHours() >= 12)) special.push(tile('#s-chanukah', 'candles', 'blue', 'הדלקת נרות חנוכה', 'הלילה: נר ' + gematriya(eveCtx.chanukahDay)));
   if (ctx.purim) special.push(tile('#megilla-Esther', 'scroll', 'amber', 'מגילת אסתר', 'עם הברכות'));
   if (ctx.tishabav) special.push(tile('#read-Lamentations', 'scroll', 'red', 'מגילת איכה', ''));
@@ -762,16 +763,35 @@ async function renderSelichot() {
     'Second Day of the Ten Days of Penitence': 'יום ב׳ של עשי״ת', 'Third Day of the Ten Days of Penitence': 'יום ג׳ של עשי״ת',
     'Fourth Day of the Ten Days of Penitence': 'יום ד׳ של עשי״ת', 'Fifth Day of the Ten Days of Penitence': 'יום ה׳ של עשי״ת', 'Yom Kippur Eve': 'ערב יום כיפור',
   };
+  // the four public fasts: from the URL, or by themselves on the fast day
+  const FAST_HE = { Gedaliah: 'צום גדליה', Tevet: 'עשרה בטבת', Esther: 'תענית אסתר', Tamuz: 'שבעה עשר בתמוז' };
+  const hashArg = location.hash.includes('-') ? decodeURIComponent(location.hash.slice(location.hash.indexOf('-') + 1)) : '';
+  const todayFast = ctx.minorFast ? ['Tevet', 'Esther', 'Tamuz', 'Gedaliah'].find((x) => ctx.descs.some((d) => d.includes(x === 'Tamuz' ? 'Tam' : x))) : null;
+  const fastKey = hashArg.startsWith('fast-') ? hashArg.slice(5) : (!hashArg && todayFast ? todayFast : null);
+  if (fastKey && FAST_HE[fastKey]) {
+    const ref = (FAST_SEL[S.nusach] || FAST_SEL.sefard)[fastKey];
+    let segs = [];
+    if (ref === 'polin') segs = flatten(sel['Fast of Gedaliah']);
+    else if (ref) segs = flatten(getPath(await load(S.nusach), ref) || []);
+    $('main').innerHTML = `<h2 class="ph">סליחות ל${FAST_HE[fastKey]}</h2>` + (segs.length ? itemsToHtml(renderSegments(segs.filter((x) => typeof x === 'string'), ctx, S)) : '<p class="empty">אין סליחות לצום הזה בנוסח הזה.</p>');
+    return;
+  }
+  const fastList = `<h2 class="ph">תעניות ציבור</h2><div class="list">${Object.keys(FAST_HE).map((k) => `<a href="#selichot-fast-${k}">${FAST_HE[k]}</a>`).join('')}</div>`;
   if (S.nusach === 'edot') {
+    if (hashArg !== 'all' && !ctx.selichot) {
+      $('main').innerHTML = `<p class="empty">היום לא אומרים סליחות. לפי מנהג עדות המזרח הסליחות של אלול יופיעו לבד במסך הבית מב׳ באלול ועד ערב יום כיפור.</p>
+        ${fastList}<h2 class="ph">ימי הרחמים</h2><div class="list"><a href="#selichot-all">סליחות אלול ועשרת ימי תשובה</a></div>`;
+      return;
+    }
     const em = await load('selichot_edot');
-    const intro = ctx.selichot ? '' : '<p class="empty">היום לא אומרים סליחות. לפי מנהג עדות המזרח הסליחות יופיעו לבד במסך הבית מב׳ באלול ועד ערב יום כיפור.</p>';
+    const intro = '';
     $('main').innerHTML = intro + itemsToHtml(renderSegments(flatten(em), ctx, S));
     return;
   }
   const key = ctx.selichot ? selichotKey(ctx.hd) : (location.hash.includes('-') ? decodeURIComponent(location.hash.slice(location.hash.indexOf('-') + 1)).replace(/_/g, ' ') : null);
   if (!key) {
-    $('main').innerHTML = `<p class="empty">היום לא אומרים סליחות. הסליחות יופיעו לבד במסך הבית בימים שאומרים: ממוצאי השבת שלפני ראש השנה ועד ערב יום כיפור.</p>
-      <div class="list">${Object.keys(sel).map((k) => `<a href="#selichot-${k.replace(/ /g, '_')}">${HE[k] || k}</a>`).join('')}</div>`;
+    $('main').innerHTML = `<p class="empty">היום לא אומרים סליחות. בימים שאומרים – בתעניות ציבור, וממוצאי השבת שלפני ראש השנה ועד ערב יום כיפור – הן יופיעו לבד במסך הבית.</p>
+      ${fastList}<h2 class="ph">ימי הרחמים</h2><div class="list">${Object.keys(sel).map((k) => `<a href="#selichot-${k.replace(/ /g, '_')}">${HE[k] || k}</a>`).join('')}</div>`;
     return;
   }
   const node = sel[key];
