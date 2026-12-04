@@ -17,25 +17,27 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Read the version
+        run: echo "VER=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" android/app/build.gradle)" >> "$GITHUB_ENV"
       - name: Copy web app into the Android assets
         run: |
           mkdir -p android/app/src/main/assets
           cp -r www android/app/src/main/assets/www
           # a new address for the app code on every build, so the phone never runs an old cached copy
           sed -i "s|src=\"app.js\"|src=\"app.js?v=${{ github.run_number }}\"|" android/app/src/main/assets/www/index.html
-          sed -i "s|__APP_BUILD__|${{ github.run_number }}|g" android/app/src/main/assets/www/app.js
+          sed -i "s|__APP_BUILD__|${VER}|g" android/app/src/main/assets/www/app.js
       - name: Build
         working-directory: android
         run: gradle assembleDebug --no-daemon
       - name: Rename
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk siddur.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk siddur-${{ env.VER }}.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: siddur.apk
-          path: siddur.apk
+          name: siddur-${{ env.VER }}
+          path: siddur-${{ env.VER }}.apk
       - name: Publish as a release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: סידור – גרסה ${{ github.run_number }}
-          files: siddur.apk
+          name: סידור ${{ env.VER }}
+          files: siddur-${{ env.VER }}.apk
