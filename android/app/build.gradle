@@ -9,13 +9,19 @@ android {
         versionCode 19
         versionName '2.3.0'
     }
-    // One fixed signing key, so every new build installs as an update over the previous one
+    // One fixed signing key, so every new build installs as an update over the previous one.
+    // The key and its passwords come from GitHub Actions secrets at build time; they are not kept in the code.
+    def env = { String k ->
+        def v = System.getenv(k)
+        if (!v) throw new GradleException("Missing ${k}: the signing key comes from the GitHub Actions secrets")
+        return v
+    }
     signingConfigs {
         fixed {
-            storeFile file('siddur.keystore')
-            storePassword 'siddur123'
-            keyAlias 'siddur'
-            keyPassword 'siddur123'
+            storeFile file(env('SIGNING_KEYSTORE_PATH'))
+            storePassword env('SIGNING_STORE_PASSWORD')
+            keyAlias env('SIGNING_KEY_ALIAS')
+            keyPassword env('SIGNING_KEY_PASSWORD')
         }
     }
     buildTypes {
