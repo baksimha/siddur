@@ -14,7 +14,7 @@ const NOW = () => (TEST ? new Date(decodeURIComponent(TEST)) : new Date());
 /* ---------------- storage ---------------- */
 const DEFAULTS = {
   city: 'ירושלים', purim: 'auto', names: [], censor: false, night: false, font: 22,
-  notes: false, learning: ['dirshudafhalacha', 'psalms'], nusach: 'ashkenaz', lang: 'he', trans: false, hatima: 'har',
+  notes: false, learning: ['dirshudafhalacha', 'psalms'], nusach: 'ashkenaz', lang: 'he', trans: false, gender: 'm', hatima: 'har',
 };
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('siddur.settings') || '{}') }; } catch (e) { /* ignore */ }
@@ -433,7 +433,13 @@ function itemsToHtml(items) {
     }
     if (it.k === 'heading') return `<h3 class="sh">${esc(it.html)}</h3>`;
     if (it.k === 'label') return `<p class="lbl">${esc(it.html)}</p>`;
-    if (it.k === 'note') return `<p class="note">${esc(it.html)}</p>`;
+    if (it.k === 'note') {
+      const t = String(it.html || '');
+      if (t.length <= 45) return `<p class="note">${esc(t)}</p>`;
+      // longer halachic notes fold into a small line that opens on tap
+      const head = t.split(/\s+/).slice(0, 6).join(' ');
+      return `<details class="hal"><summary><b>${S.lang === 'en' ? 'Halacha' : 'הלכה'}</b> ${esc(head)}…</summary><p class="note">${esc(t)}</p></details>`;
+    }
     return `<p class="tx${it.red ? ' ins' : ''}">${it.html}</p>` + (showEn() ? enText(it.en) : '');
   }).join('');
 }
@@ -1152,6 +1158,8 @@ function renderSettings() {
         <small>קובע גם מתי מופיעות סליחות</small></label>
       <label>חתימת הברכות<select id="hatima"><option value="har">נוסח הר הבית</option><option value="reg">חתימה רגילה בלבד</option><option value="both">שניהם, לבדיקה</option></select>
         <small>בנוסח הר הבית: ״בָּרוּךְ (אַתָּה) ה׳ אֱלֹהֵי יִשְׂרָאֵל מִן הָעוֹלָם וְעַד הָעוֹלָם״ לפני החתימה, ועונים ״בָּרוּךְ שֵׁם כְּבוֹד מַלְכוּתוֹ לְעוֹלָם וָעֶד״</small></label>
+      <label>ברכות השחר<select id="gender"><option value="m">בלשון זכר (גוי, עבד, אשה)</option><option value="f">בלשון נקבה (גויה, שפחה, כרצונו)</option></select>
+        <small>אשה מברכת ״שלא עשני גויה״, ״שלא עשני שפחה״ ו״שעשני כרצונו״</small></label>
       <label>עיר<select id="city">${CITIES.map((c) => `<option ${c[0] === S.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>
         <small>לזמני היום, לתחילת היום העברי ולפורים</small></label>
       <label>פורים<select id="purim">
@@ -1182,6 +1190,8 @@ function renderSettings() {
   $('#nusach').value = S.nusach;
   $('#hatima').value = S.hatima;
   $('#hatima').onchange = (e) => { S.hatima = e.target.value; save(); };
+  $('#gender').value = S.gender || 'm';
+  $('#gender').onchange = (e) => { S.gender = e.target.value; save(); };
   $('#lang').value = S.lang;
   $('#lang').onchange = (e) => { S.lang = e.target.value; if (S.lang === 'en' && S.trans === false && !S._transSet) S.trans = true; save(); route(); };
   $('#trans').addEventListener('change', () => { S._transSet = true; save(); });
@@ -1320,3 +1330,9 @@ function showDedication() {
   document.body.appendChild(d);
   setTimeout(close, 3000);
 }
+
+// tapping an opened halacha folds it back
+document.addEventListener('click', (e) => {
+  const n = e.target.closest && e.target.closest('details.hal[open] > .note');
+  if (n) n.parentElement.open = false;
+});

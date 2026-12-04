@@ -189,6 +189,26 @@ export function renderSegments(segs, ctx, settings, opts = {}) {
   if (opts.hallel && !ctx.fullHallel) {
     for (let q = 0; q < n; q++) if (/^(לא לנו|אהבתי כי ישמע)/.test(plainN(segs[q]))) hide.add(q);
   }
+  // morning blessings in the reader's own form: a man's (default) or a woman's (settings.gender === 'f')
+  const fem = settings.gender === 'f';
+  segs = segs.map((x, q) => {
+    if (typeof x !== 'string') return x;
+    const p = plainN(x);
+    if (!/שלא עשני|שעשני כרצונו|נשים אומרות|האיש מברך|האשה מברכת/.test(p)) return x;
+    if (/^\(?נשים אומרות:?\)?$/.test(p) || /^האיש מברך/.test(p)) { hide.add(q); return x; }
+    if (/^האשה מברכת/.test(p)) { if (!fem) hide.add(q); return x; }
+    if (/שעשני כרצונו/.test(p)) {
+      if (!fem) { hide.add(q); return x; }
+      return x.replace(/^\(\s*<small>[^<]*<\/small>\s*/, '').replace(/\)\s*$/, '');
+    }
+    if (/שלא עשני אשה/.test(p)) { if (fem) hide.add(q); return x; }
+    let y = x.replace(/\s*<small>האשה אומרת:.*?<\/small>\s*/g, ' ');
+    if (fem) {
+      y = y.replace(/(ג\u05BC?ו\u05B9י)(?=\s*:)/, '$1\u05B8ה');
+      y = y.replace(/ע[\u0591-\u05C7]*ב[\u0591-\u05C7]*ד(?=\s*:)/, 'שִׁפְחָה');
+    }
+    return y;
+  });
   const emitText = (i, c, red) => {
     let src = c.html;
     if (c.multi) {
@@ -250,7 +270,8 @@ export function renderSegments(segs, ctx, settings, opts = {}) {
     }
     if (c.t === 'label') { const nc = noteCond(c.text); if (!nc || evalCond(nc, ctx)) out.push({ k: 'label', html: c.text }); i++; continue; }
     if (c.t === 'heading') { out.push({ k: 'heading', html: c.text }); i++; continue; }
-    if (c.t === 'note') { if (settings.notes && (!c.cond || evalCond(c.cond, ctx))) out.push({ k: 'note', html: c.text }); i++; continue; }
+    // short instructions only when asked for; longer halachot always, folded into a line that opens on tap
+    if (c.t === 'note') { if ((settings.notes || String(c.text).length > 45) && (!c.cond || evalCond(c.cond, ctx))) out.push({ k: 'note', html: c.text }); i++; continue; }
     // text
     if (c.cond) {
       if (evalCond(c.cond, ctx)) emitText(i, c, RED.has(c.cond));
