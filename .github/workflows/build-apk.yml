@@ -26,9 +26,25 @@ jobs:
           # a new address for the app code on every build, so the phone never runs an old cached copy
           sed -i "s|src=\"app.js\"|src=\"app.js?v=${{ github.run_number }}\"|" android/app/src/main/assets/www/index.html
           sed -i "s|__APP_BUILD__|${VER}|g" android/app/src/main/assets/www/app.js
+      - name: Restore the signing key from the secrets
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: |
+          test -n "$SIGNING_KEYSTORE_B64" || { echo "::error::The SIGNING_KEYSTORE_B64 secret is missing"; exit 1; }
+          echo "$SIGNING_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/siddur.keystore"
+          echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/siddur.keystore" >> "$GITHUB_ENV"
       - name: Build
         working-directory: android
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle assembleDebug --no-daemon
+      - name: Check the APK is signed with the fixed key
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -i "SHA-256 digest" | grep -qi "076129cce8929aad07560e3a2975737311e34b05b83e3d4b1b2bca478a07acf0" || { echo "::error::The APK is not signed with the fixed key"; exit 1; }
+          echo "Signed with the fixed key (SHA-256 07:61:29:CC…AC:F0)"
       - name: Rename
         run: cp android/app/build/outputs/apk/debug/app-debug.apk siddur-${{ env.VER }}.apk
       - uses: actions/upload-artifact@v4
