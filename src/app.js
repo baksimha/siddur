@@ -536,7 +536,7 @@ function learningLine(key, hd) {
   } catch (e) { return ''; }
 }
 
-const DEDICATION = { title: 'לעילוי נשמת', rel: 'סבי', name: 'יהודה בן נפתלי הרץ\u00A0ז״ל', date: 'נלב״ע ח׳ באלול תש״ס', end: 'תנצב״ה' };
+const DEDICATION = { title: 'לעילוי נשמת', rel: 'סבי', name: 'יהודה בן ר׳ נפתלי הרץ\u00A0ז״ל', date: 'נלב״ע ח׳ באלול תש״ס', end: 'תנצב״ה' };
 function renderHome() {
   const now = NOW();
   const { hd, evening, z } = nowHDate(S.city, now);
