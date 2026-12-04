@@ -546,6 +546,8 @@ function learningLine(key, hd) {
 }
 
 const DEDICATION = { title: 'לעילוי נשמת', rel: 'סבי', name: 'יהודה בן ר׳ נפתלי הרץ\u00A0ז״ל', date: 'נלב״ע ח׳ באלול תש״ס (2000)', end: 'תנצב״ה' };
+const CANDLE_SVG = `<svg viewBox="0 0 200 260" width="170" height="221" aria-hidden="true"><defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFD27A" stop-opacity=".55"/><stop offset=".45" stop-color="#FFB347" stop-opacity=".18"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/></radialGradient><radialGradient id="fl" cx="50%" cy="72%" r="60%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".25" stop-color="#FFF3B0"/><stop offset=".6" stop-color="#FFC233"/><stop offset="1" stop-color="#FF7A00"/></radialGradient><linearGradient id="wax" x1="0" x2="1"><stop offset="0" stop-color="#E9E4D8"/><stop offset=".45" stop-color="#FFFDF7"/><stop offset="1" stop-color="#D9D2C2"/></linearGradient><linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".10"/><stop offset=".2" stop-color="#FFFFFF" stop-opacity=".35"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity=".06"/><stop offset=".85" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".08"/></linearGradient><linearGradient id="waxg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFF6E0"/><stop offset="1" stop-color="#E8DCC0"/></linearGradient></defs><circle cx="100" cy="92" r="95" fill="url(#glow)"/><rect x="58" y="112" width="84" height="130" rx="10" fill="url(#waxg)"/><ellipse cx="100" cy="114" rx="42" ry="7" fill="#FFF8E8"/><ellipse cx="100" cy="114" rx="22" ry="4" fill="#FFE7A8" opacity=".9"/><rect x="98.5" y="92" width="3" height="22" rx="1.5" fill="#3B2F25"/><path class="f" d="M100 40 C112 62 118 78 112 92 C108 102 92 102 88 92 C82 78 88 62 100 40Z" fill="url(#fl)"/><path d="M100 70 C104 78 105 86 102 92 C100 95 99 95 98 92 C95 86 96 78 100 70Z" fill="#FFFFFF" opacity=".85"/><rect x="52" y="100" width="96" height="150" rx="14" fill="url(#glass)" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2"/><rect x="60" y="106" width="8" height="134" rx="4" fill="#FFFFFF" opacity=".25"/></svg>`;
+const DEDICATION_EN = { title: 'In loving memory of', rel: 'my grandfather', first: 'YEHUDA', mid: 'son of R. Naftali Hertz', last: 'WASSERTEIL', date: 'Passed away 8 Elul 5760 (2000)', end: 'May his soul be bound up in the bond of life' };
 function renderHome() {
   const now = NOW();
   const { hd, evening, z } = nowHDate(S.city, now);
@@ -585,7 +587,7 @@ function renderHome() {
     ${special.length ? `<div class="grid2">${special.join('')}</div>` : ''}
     <section class="card"><h2>היום</h2>${rows.join('')}</section>
     <div class="grid2">${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-nefashot', 'drop', 'sky', 'בורא נפשות')}</div>
-    <p class="dedic">${DEDICATION.title} ${DEDICATION.rel}, <b>${DEDICATION.name}</b> <span style="white-space:nowrap">· ${DEDICATION.date} · ${DEDICATION.end}</span></p>
+    ${S.lang === 'en' ? `<p class="dedic">${DEDICATION_EN.title} ${DEDICATION_EN.rel}, <b>Yehuda son of R. Naftali Hertz Wasserteil</b> <span style="white-space:nowrap">· 8 Elul 5760 (2000)</span></p>` : `<p class="dedic">${DEDICATION.title} ${DEDICATION.rel}, <b>${DEDICATION.name}</b> <span style="white-space:nowrap">· ${DEDICATION.date} · ${DEDICATION.end}</span></p>`}
   `, { sub, nav: 'home', right: `<a class="hbtn" href="#zmanim" aria-label="זמני היום">${icon('clock', 22)}</a>` });
 }
 
@@ -1372,15 +1374,22 @@ if (start && Date.now() - start.t <= RESUME_MS) {
   showDedication();
 }
 // opening screen with the dedication; not shown when coming back to the same place within 3 minutes
+
 function showDedication() {
   if (document.querySelector('.splash')) return;
   const d = document.createElement('div');
   d.className = 'splash';
   d.setAttribute('role', 'dialog');
   d.setAttribute('aria-label', DEDICATION.title + ' ' + DEDICATION.rel + ', ' + DEDICATION.name);
-  d.innerHTML = `<div class="splash-in"><div class="splash-candle"><svg viewBox="0 0 200 260" width="170" height="221" aria-hidden="true"><defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFD27A" stop-opacity=".55"/><stop offset=".45" stop-color="#FFB347" stop-opacity=".18"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/></radialGradient><radialGradient id="fl" cx="50%" cy="72%" r="60%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".25" stop-color="#FFF3B0"/><stop offset=".6" stop-color="#FFC233"/><stop offset="1" stop-color="#FF7A00"/></radialGradient><linearGradient id="wax" x1="0" x2="1"><stop offset="0" stop-color="#E9E4D8"/><stop offset=".45" stop-color="#FFFDF7"/><stop offset="1" stop-color="#D9D2C2"/></linearGradient><linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".10"/><stop offset=".2" stop-color="#FFFFFF" stop-opacity=".35"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity=".06"/><stop offset=".85" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".08"/></linearGradient><linearGradient id="waxg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFF6E0"/><stop offset="1" stop-color="#E8DCC0"/></linearGradient></defs><circle cx="100" cy="92" r="95" fill="url(#glow)"/><rect x="58" y="112" width="84" height="130" rx="10" fill="url(#waxg)"/><ellipse cx="100" cy="114" rx="42" ry="7" fill="#FFF8E8"/><ellipse cx="100" cy="114" rx="22" ry="4" fill="#FFE7A8" opacity=".9"/><rect x="98.5" y="92" width="3" height="22" rx="1.5" fill="#3B2F25"/><path class="f" d="M100 40 C112 62 118 78 112 92 C108 102 92 102 88 92 C82 78 88 62 100 40Z" fill="url(#fl)"/><path d="M100 70 C104 78 105 86 102 92 C100 95 99 95 98 92 C95 86 96 78 100 70Z" fill="#FFFFFF" opacity=".85"/><rect x="52" y="100" width="96" height="150" rx="14" fill="url(#glass)" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2"/><rect x="60" y="106" width="8" height="134" rx="4" fill="#FFFFFF" opacity=".25"/></svg></div><p class="splash-t">${DEDICATION.title}</p><p class="splash-r">${DEDICATION.rel}</p><p class="splash-n">${DEDICATION.name}</p><p class="splash-d">${DEDICATION.date}</p><p class="splash-e">${DEDICATION.end}</p></div>`;
+  const E = DEDICATION_EN;
+  if (S.lang === 'en') {
+    d.setAttribute('aria-label', E.title + ' ' + E.rel + ' ' + E.first + ' ' + E.mid + ' ' + E.last);
+    d.innerHTML = `<div class="splash-in" dir="ltr"><div class="splash-candle">${CANDLE_SVG}</div><p class="splash-t">${E.title}</p><p class="splash-r">${E.rel}</p><p class="splash-en"><b>${E.first}</b><span>${E.mid}</span><b>${E.last}</b></p><p class="splash-he" dir="rtl">${DEDICATION.name}</p><p class="splash-d">${E.date}</p><p class="splash-e">${E.end}</p></div>`;
+  } else {
+  d.innerHTML = `<div class="splash-in"><div class="splash-candle">${CANDLE_SVG}</div><p class="splash-t">${DEDICATION.title}</p><p class="splash-r">${DEDICATION.rel}</p><p class="splash-n">${DEDICATION.name}</p><p class="splash-d">${DEDICATION.date}</p><p class="splash-e">${DEDICATION.end}</p></div>`;
+  }
   const close = () => { if (!d.parentNode) return; d.classList.add('out'); setTimeout(() => d.remove(), 450); };
   d.addEventListener('click', close);
   document.body.appendChild(d);
-  setTimeout(close, 2200);
+  setTimeout(close, 3000);
 }
