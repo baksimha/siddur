@@ -370,8 +370,68 @@ async function readingHtml(ley, shabbat = false, mode = 'regular') {
 
 function getPath(obj, path) { let n = obj; for (const p of path) n = n && n[p]; return n; }
 
+// Ashkenaz data keeps Kedushah after "Holiness of God"; it is said before it (right after Mechayeh HaMetim)
+function kedushaFirst(node) {
+  if (!node || Array.isArray(node) || typeof node !== 'object') return node;
+  const keys = Object.keys(node);
+  const kd = keys.find((k) => /^Kedu/i.test(k));
+  const hol = keys.indexOf('Holiness of God');
+  if (!kd || hol < 0 || keys.indexOf(kd) < hol) return node;
+  const order = keys.filter((k) => k !== kd);
+  order.splice(order.indexOf('Holiness of God'), 0, kd);
+  const out = {};
+  for (const k of order) out[k] = node[k];
+  return out;
+}
+// the chazzan's repetition passages (Kedushah, Modim DeRabanan, Birkat Kohanim) become buttons that open on tap
+const REP_TITLES = { kedusha: ['קדושה', 'Kedushah'], modim: ['מודים דרבנן', 'Modim DeRabanan'], kohanim: ['ברכת כהנים', 'Priestly Blessing'] };
+function groupRepetition(items) {
+  const P = (it) => strip(it.html || '').replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
+  const isText = (it) => !it.k || it.k === 'text';
+  const out = [];
+  let i = 0;
+  const take = (type, from, to) => { out.push({ k: 'rep', type, items: items.slice(from, to) }); i = to; };
+  while (i < items.length) {
+    const t = P(items[i]);
+    // labels just before (e.g. "the congregation and chazzan:") that were already output go into the button too
+    const lead = (j) => { let a = j; while (a > 0 && items[a - 1].k === 'label' && !/בחזרת/.test(P(items[a - 1])) && out[out.length - (j - a) - 1] === items[a - 1]) a--; return a; };
+    // Kedushah: from its title or first line, up to "Atah Kadosh" / the next blessing's title
+    if ((items[i].k !== 'note' && /^קדושה\b/.test(t) && !/^קדושת/.test(t)) || (isText(items[i]) && /^(נקדש|נקדישך|נקדישך|נעריצך|נעריצך|כתר)/.test(t))) {
+      let a = isText(items[i]) ? lead(i) : i;
+      out.splice(out.length - (i - a), i - a);
+      let j = i + 1;
+      while (j < items.length && !(/^אתה קדוש/.test(P(items[j])) || (items[j].k === 'heading' && !/קדושה/.test(P(items[j]))))) j++;
+      i = a; take('kedusha', a, j); continue;
+    }
+    // Modim DeRabanan: the congregation's Modim
+    if (isText(items[i]) && ((/^מודים אנחנו לך,? שאתה הוא/.test(t) && /אלהי כל ?בשר/.test(t)) || /^מודים דרבנן/.test(t))) {
+      let a = lead(i);
+      if (a > 0 && items[a - 1].k === 'heading' && /מודים/.test(P(items[a - 1])) && out[out.length - (i - a) - 1] === items[a - 1]) a--;
+      out.splice(out.length - (i - a), i - a);
+      take('modim', a, i + 1);
+      continue;
+    }
+    // Birkat Kohanim: from its title / "Elokeinu... barchenu" through "veyasem lecha shalom"
+    if ((items[i].k !== 'note' && /^ברכת כהנים/.test(t)) || (isText(items[i]) && /^אלהינו ואלהי אבותינו,? ברכנו/.test(t))) {
+      let a = isText(items[i]) ? lead(i) : i;
+      out.splice(out.length - (i - a), i - a);
+      let j = i;
+      while (j < items.length && !/וישם לך שלום/.test(P(items[j]))) j++;
+      j = Math.min(items.length, j + 1);
+      while (j < items.length && items[j].k !== 'heading' && /^(כן יהי רצון|אמן|ועונים)/.test(P(items[j]))) j++;
+      i = a; take('kohanim', a, j); continue;
+    }
+    out.push(items[i]); i++;
+  }
+  return out;
+}
+
 function itemsToHtml(items) {
   return items.map((it) => {
+    if (it.k === 'rep') {
+      const [he, en] = REP_TITLES[it.type];
+      return `<details class="rep"><summary><span>${S.lang === 'en' ? en : he}</span><small>${S.lang === 'en' ? 'Repetition of the Amidah · tap to open' : 'בחזרת הש״ץ · לחצו לפתיחה'}</small></summary>${itemsToHtml(it.items)}</details>`;
+    }
     if (it.k === 'heading') return `<h3 class="sh">${esc(it.html)}</h3>`;
     if (it.k === 'label') return `<p class="lbl">${esc(it.html)}</p>`;
     if (it.k === 'note') return `<p class="note">${esc(it.html)}</p>`;
@@ -406,16 +466,19 @@ async function renderPrayer(id) {
     for (const pth of part.p || []) {
       const spec = Array.isArray(pth) ? { path: [pth[0], pth[1]], cond: pth[2] } : pth;
       if (spec.cond && !evalPart(spec.cond, ctx)) continue;
-      const node = getPath(sid, spec.path);
+      let node = getPath(sid, spec.path);
       if (!node) continue;
+      let enNode = enSid ? getPath(enSid, spec.path) : null;
+      if (part.amidah) { node = kedushaFirst(node); enNode = enNode && kedushaFirst(enNode); }
       const segs = flatten(node);
-      const enSegs = enSid ? flatten(getPath(enSid, spec.path) || []) : null;
+      const enSegs = enNode ? flatten(enNode) : null;
       const ranges = spec.ranges || part.ranges || [];
-      body += itemsToHtml(renderSegments(segs, ctx, S, {
+      const items = renderSegments(segs, ctx, S, {
         en: enSegs && enSegs.length === segs.length ? enSegs : null,
         ranges, from: spec.from ?? part.from, to: spec.to ?? part.to, amidah: part.amidah,
         omer: part.omer ? ctx.omer : 0, hallel: part.hallel, songDay: spec.songDay ? ctx.dow : undefined,
-      }));
+      });
+      body += itemsToHtml(part.amidah ? groupRepetition(items) : items);
     }
     if (part.reading) {
       try { body += await readingHtml(getLeyningOnDate(ctx.hd, true)); } catch (e) { /* no reading */ }
