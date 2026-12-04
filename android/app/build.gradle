@@ -6,8 +6,8 @@ android {
         applicationId 'com.baksimha.siddur'
         minSdk 26
         targetSdk 34
-        versionCode 32
-        versionName '3.8.3'
+        versionCode 33
+        versionName '3.8.4'
     }
     // One fixed signing key, so every new build installs as an update over the previous one
     signingConfigs {
