@@ -535,10 +535,20 @@ function currentPrayer(z, now) {
   return 'maariv';
 }
 
+// "119:97-176" → "קי״ט צ״ז–קע״ו", "1-9" → "א׳–ט׳", "119:1-119:96" → "קי״ט א׳–צ״ו"
+function psalmsHe(t) {
+  const g = (n) => gematriya(+n);
+  return t
+    .replace(/(\d+):(\d+)-(\d+):(\d+)/, (_, a, b, c, d) => a === c ? `${g(a)} ${g(b)}–${g(d)}` : `${g(a)} ${g(b)} – ${g(c)} ${g(d)}`)
+    .replace(/(\d+):(\d+)-(\d+)/, (_, a, b, c) => `${g(a)} ${g(b)}–${g(c)}`)
+    .replace(/(\d+)-(\d+)/, (_, a, b) => `${g(a)}–${g(b)}`)
+    .replace(/\d+/g, (n) => g(n));
+}
 function learningLine(key, hd) {
   try {
     const ev = DailyLearning.lookup(key, hd, true);
-    return ev ? ev.render(S.lang === 'en' ? 'en' : 'he') : '';
+    const t = ev ? ev.render(S.lang === 'en' ? 'en' : 'he') : '';
+    return key === 'psalms' && S.lang !== 'en' ? psalmsHe(t) : t;
   } catch (e) { return ''; }
 }
 
