@@ -43,24 +43,36 @@ export function zmanim(city, date) {
   const z = new Zmanim(loc, date, false);
   const fmt = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
   const t = (d) => (d && !isNaN(d) ? fmt.format(d) : '--:--');
+  const rows = [
+    ['עלות השחר', z.alotHaShachar()],
+    ['משיכיר', z.misheyakir()],
+    ['הנץ החמה', z.sunrise()],
+    ['סוף זמן ק״ש (מג״א)', z.sofZmanShmaMGA()],
+    ['סוף זמן ק״ש (גר״א)', z.sofZmanShma()],
+    ['סוף זמן תפילה (מג״א)', z.sofZmanTfillaMGA()],
+    ['סוף זמן תפילה (גר״א)', z.sofZmanTfilla()],
+    ['חצות היום', z.chatzot()],
+    ['מנחה גדולה', z.minchaGedola()],
+    ['מנחה קטנה', z.minchaKetana()],
+    ['פלג המנחה', z.plagHaMincha()],
+  ];
+  const sunset = z.sunset();
+  // Friday and the eve of a festival: candle lighting (Jerusalem 40 minutes before sunset, Haifa 30, elsewhere 20)
+  const hd = new HDate(date);
+  const erev = date.getDay() === 5 || (HebrewCalendar.getHolidaysOnDate(hd.next(), true) || []).some((e) => e.getFlags() & flags.CHAG);
+  const chag = date.getDay() === 6 || (HebrewCalendar.getHolidaysOnDate(hd, true) || []).some((e) => e.getFlags() & flags.CHAG);
+  const offs = /ירושלים/.test(c.name || city) ? 40 : /חיפה/.test(c.name || city) ? 30 : 20;
+  if (erev && sunset && !isNaN(sunset)) rows.push(['הדלקת נרות', new Date(sunset.getTime() - offs * 60000)]);
+  rows.push(['שקיעה', sunset]);
+  rows.push(['צאת הכוכבים', z.tzeit(6.45)]);
+  if (chag && !erev) rows.push(['צאת השבת / החג', z.tzeit(8.5)]);
+  rows.push(['חצות הלילה', z.chatzotNight ? z.chatzotNight() : null]);
   return {
     raw: z,
-    list: [
-      ['עלות השחר', t(z.alotHaShachar())],
-      ['משיכיר', t(z.misheyakir())],
-      ['הנץ החמה', t(z.sunrise())],
-      ['סוף זמן ק״ש (מג״א)', t(z.sofZmanShmaMGA())],
-      ['סוף זמן ק״ש (גר״א)', t(z.sofZmanShma())],
-      ['סוף זמן תפילה (גר״א)', t(z.sofZmanTfilla())],
-      ['חצות היום', t(z.chatzot())],
-      ['מנחה גדולה', t(z.minchaGedola())],
-      ['מנחה קטנה', t(z.minchaKetana())],
-      ['פלג המנחה', t(z.plagHaMincha())],
-      ['שקיעה', t(z.sunset())],
-      ['צאת הכוכבים', t(z.tzeit(6.45))],
-    ],
+    list: rows.map(([l, d]) => [l, t(d)]),
+    times: rows.map(([, d]) => d),
     chatzot: z.chatzot(),
-    sunset: z.sunset(),
+    sunset,
     tzeit: z.tzeit(6.45),
   };
 }
