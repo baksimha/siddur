@@ -5,6 +5,8 @@ on:
   push:
     paths: ['.github/fetch-texts.txt']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -17,8 +19,10 @@ jobs:
             [ -z "$name" ] && continue
             curl -fsSL --retry 3 -o "out/$name.json" "$url" && echo "ok $name $(stat -c %s out/$name.json)" || echo "::warning::failed $name"
           done < .github/fetch-texts.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: texts
-          path: out/
-          retention-days: 3
+      - name: Keep as a release asset (one zip, replaced on each run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && zip -q -9 ../texts.zip *.json && cd ..
+          gh release delete texts-data --yes --cleanup-tag || true
+          gh release create texts-data texts.zip --title "Source texts (temporary)" --notes "Source texts for the app's data files; temporary." --prerelease
