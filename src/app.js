@@ -2,7 +2,7 @@ import { fixEnglish } from './en_fix.js';
 import { BRACHOT, BRACHOT_CATS } from './brachot.js';
 import { getLeyningForParsha } from '@hebcal/leyning';
 import { parshiot } from '@hebcal/core';
-import { prepareEnglish, englishFor } from './en_fill.js';
+import { prepareEnglish, englishFor, addPairs } from './en_fill.js';
 import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey } from './cal.js';
 import { gematriya } from '@hebcal/core';
 import { renderSegments, strip, flatten, transformHtml } from './siddur.js';
@@ -515,10 +515,10 @@ async function renderPrayer(id) {
       const ref = k && fs[k];
       if (ref === 'polin') {
         const sel = await load('selichot');
-        body += itemsToHtml(renderSegments(flatten(sel['Fast of Gedaliah']), ctx, S));
+        body += await selichotHtml(flatten(sel['Fast of Gedaliah']), ctx);
       } else if (ref) {
         const node = getPath(sid, ref);
-        if (node) body += itemsToHtml(renderSegments(flatten(node), ctx, S));
+        if (node) body += await selichotHtml(flatten(node), ctx);
       }
     }
     for (const pth of part.p || []) {
@@ -846,6 +846,18 @@ async function renderChatzot() {
   $('main').innerHTML = Object.entries(d).map(([k, v]) => `<h2 class="ph">${T[k] || k}</h2>${itemsToHtml(renderSegments(v, ctx, S))}`).join('');
 }
 
+// Selichot with the English under each passage when the translation is switched on
+async function selichotHtml(segs, ctx) {
+  segs = segs.filter((x) => typeof x === 'string');
+  let en = null;
+  if (showEn()) {
+    await prepareEnglish(load).catch(() => null);
+    addPairs(await load('en_selichot').catch(() => null));
+    en = segs.map((x) => englishFor(x));
+  }
+  return itemsToHtml(renderSegments(segs, ctx, S, { en }));
+}
+
 async function renderSelichot() {
   page('סליחות', '<p class="loading">טוען…</p>', { back: '#home', nav: false, cls: 'reading' });
   const ctx = ctxFor(null);
@@ -866,7 +878,7 @@ async function renderSelichot() {
     let segs = [];
     if (ref === 'polin') segs = flatten(sel['Fast of Gedaliah']);
     else if (ref) segs = flatten(getPath(await load(S.nusach), ref) || []);
-    $('main').innerHTML = `<h2 class="ph">סליחות ל${FAST_HE[fastKey]}</h2>` + (segs.length ? itemsToHtml(renderSegments(segs.filter((x) => typeof x === 'string'), ctx, S)) : '<p class="empty">אין סליחות לצום הזה בנוסח הזה.</p>');
+    $('main').innerHTML = `<h2 class="ph">סליחות ל${FAST_HE[fastKey]}</h2>` + (segs.length ? await selichotHtml(segs, ctx) : '<p class="empty">אין סליחות לצום הזה בנוסח הזה.</p>');
     return;
   }
   const fastList = `<h2 class="ph">תעניות ציבור</h2><div class="list">${Object.keys(FAST_HE).map((k) => `<a href="#selichot-fast-${k}">${FAST_HE[k]}</a>`).join('')}</div>`;
@@ -878,18 +890,19 @@ async function renderSelichot() {
     }
     const em = await load('selichot_edot');
     const intro = '';
-    $('main').innerHTML = intro + itemsToHtml(renderSegments(flatten(em), ctx, S));
+    $('main').innerHTML = intro + await selichotHtml(flatten(em), ctx);
     return;
   }
-  const key = ctx.selichot ? selichotKey(ctx.hd) : (location.hash.includes('-') ? decodeURIComponent(location.hash.slice(location.hash.indexOf('-') + 1)).replace(/_/g, ' ') : null);
+  let key = ctx.selichot ? selichotKey(ctx.hd) : (location.hash.includes('-') ? decodeURIComponent(location.hash.slice(location.hash.indexOf('-') + 1)).replace(/_/g, ' ') : null);
+  if (key && !sel[key]) key = null;
   if (!key) {
     $('main').innerHTML = `<p class="empty">היום לא אומרים סליחות. בימים שאומרים – בתעניות ציבור, וממוצאי השבת שלפני ראש השנה ועד ערב יום כיפור – הן יופיעו לבד במסך הבית.</p>
       ${fastList}<h2 class="ph">ימי הרחמים</h2><div class="list">${Object.keys(sel).map((k) => `<a href="#selichot-${k.replace(/ /g, '_')}">${HE[k] || k}</a>`).join('')}</div>`;
     return;
   }
   const node = sel[key];
-  const segs = Array.isArray(node) ? node : Object.values(node).flat(3);
-  $('main').innerHTML = `<h2 class="ph">${HE[key] || key}</h2>` + itemsToHtml(renderSegments(segs.filter((x) => typeof x === 'string'), ctx, S));
+  const segs = flatten(node);
+  $('main').innerHTML = `<h2 class="ph">${HE[key] || key}</h2>` + await selichotHtml(segs, ctx);
 }
 
 /* ---------------- tehillim & tanakh ---------------- */
@@ -1242,6 +1255,13 @@ function renderBooks() {
       ${tile('#tehillim', 'book', 'green', 'תהילים', 'לפי פרקים, יום וחודש')}
       ${tile('#mbi', 'scroll', 'purple', 'משנה ברורה', 'שולחן ערוך אורח חיים')}
       ${tile('#kitzur', 'book', 'teal', 'קיצור שולחן ערוך', 'לפי סימנים')}
+      ${tile('#mishna', 'book', 'blue', 'משנה', 'שישה סדרים, ופרקי אבות')}
+      ${tile('#gemara', 'scroll', 'orange', 'גמרא', 'תלמוד בבלי, לפי דף')}
+      ${tile('#rambam', 'book', 'sky', 'רמב״ם', 'משנה תורה')}
+      ${tile('#sa', 'scroll', 'purple', 'שולחן ערוך', 'ארבעה חלקים')}
+      ${tile('#chinuch', 'book', 'green', 'ספר החינוך', 'תרי״ג מצוות')}
+      ${tile('#msy', 'heart', 'pink', 'מסילת ישרים', 'לרמח״ל')}
+      ${tile('#otz', 'heart', 'red', 'אורחות צדיקים', 'שערי המידות')}
       ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי', 'מקומות ששמרת')}
     </div>
     <p class="hint">הספרים המלאים. הלימוד היומי נמצא בלשונית ״לימוד״.</p>`, { nav: 'books' });
@@ -1271,6 +1291,160 @@ async function renderMBSiman(n) {
   const pager = `<div class="pager">${s > 1 ? `<a href="#mbs-${s - 1}">→ סימן ${gematriya(s - 1)}</a>` : '<span></span>'}${s < MB_SIMANIM ? `<a href="#mbs-${s + 1}">סימן ${gematriya(s + 1)} ←</a>` : ''}</div>`;
   $('main').innerHTML = (h || '<p class="empty">אין טקסט לסימן הזה.</p>') + pager;
   window.scrollTo(0, 0);
+}
+
+/* ---------------- library: Mishnah, Gemara, Rambam, Shulchan Arukh, Sefer HaChinukh, Mesilat Yesharim, Orchot Tzadikim ---------------- */
+const SEDARIM = [
+  ['זרעים', [['Berakhot', 'ברכות'], ['Peah', 'פאה'], ['Demai', 'דמאי'], ['Kilayim', 'כלאים'], ['Sheviit', 'שביעית'], ['Terumot', 'תרומות'], ['Maasrot', 'מעשרות'], ['Maaser_Sheni', 'מעשר שני'], ['Challah', 'חלה'], ['Orlah', 'ערלה'], ['Bikkurim', 'ביכורים']]],
+  ['מועד', [['Shabbat', 'שבת'], ['Eruvin', 'עירובין'], ['Pesachim', 'פסחים'], ['Shekalim', 'שקלים'], ['Yoma', 'יומא'], ['Sukkah', 'סוכה'], ['Beitzah', 'ביצה'], ['Rosh_Hashanah', 'ראש השנה'], ['Taanit', 'תענית'], ['Megillah', 'מגילה'], ['Moed_Katan', 'מועד קטן'], ['Chagigah', 'חגיגה']]],
+  ['נשים', [['Yevamot', 'יבמות'], ['Ketubot', 'כתובות'], ['Nedarim', 'נדרים'], ['Nazir', 'נזיר'], ['Sotah', 'סוטה'], ['Gittin', 'גיטין'], ['Kiddushin', 'קידושין']]],
+  ['נזיקין', [['Bava_Kamma', 'בבא קמא'], ['Bava_Metzia', 'בבא מציעא'], ['Bava_Batra', 'בבא בתרא'], ['Sanhedrin', 'סנהדרין'], ['Makkot', 'מכות'], ['Shevuot', 'שבועות'], ['Eduyot', 'עדויות'], ['Avodah_Zarah', 'עבודה זרה'], ['Pirkei_Avot', 'אבות'], ['Horayot', 'הוריות']]],
+  ['קדשים', [['Zevachim', 'זבחים'], ['Menachot', 'מנחות'], ['Chullin', 'חולין'], ['Bekhorot', 'בכורות'], ['Arakhin', 'ערכין'], ['Temurah', 'תמורה'], ['Keritot', 'כריתות'], ['Meilah', 'מעילה'], ['Tamid', 'תמיד'], ['Middot', 'מידות'], ['Kinnim', 'קינים']]],
+  ['טהרות', [['Kelim', 'כלים'], ['Oholot', 'אהלות'], ['Negaim', 'נגעים'], ['Parah', 'פרה'], ['Tahorot', 'טהרות'], ['Mikvaot', 'מקואות'], ['Niddah', 'נדה'], ['Makhshirin', 'מכשירין'], ['Zavim', 'זבים'], ['Tevul_Yom', 'טבול יום'], ['Yadayim', 'ידים'], ['Oktzin', 'עוקצין']]],
+];
+const TRACTATE_HE = Object.fromEntries(SEDARIM.flatMap(([, l]) => l));
+const BAVLI = ['Berakhot', 'Shabbat', 'Eruvin', 'Pesachim', 'Yoma', 'Sukkah', 'Beitzah', 'Rosh_Hashanah', 'Taanit', 'Megillah', 'Moed_Katan', 'Chagigah', 'Yevamot', 'Ketubot', 'Nedarim', 'Nazir', 'Sotah', 'Gittin', 'Kiddushin', 'Bava_Kamma', 'Bava_Metzia', 'Bava_Batra', 'Sanhedrin', 'Makkot', 'Shevuot', 'Avodah_Zarah', 'Horayot', 'Zevachim', 'Menachot', 'Chullin', 'Bekhorot', 'Arakhin', 'Temurah', 'Keritot', 'Meilah', 'Tamid', 'Niddah'];
+const RAMBAM = [
+  ['ספר המדע', [['Foundations_of_the_Torah', 'יסודי התורה'], ['Human_Dispositions', 'דעות'], ['Torah_Study', 'תלמוד תורה'], ['Foreign_Worship_and_Customs_of_the_Nations', 'עבודה זרה וחוקות הגויים'], ['Repentance', 'תשובה']]],
+  ['ספר אהבה', [['Reading_the_Shema', 'קריאת שמע'], ['Prayer_and_the_Priestly_Blessing', 'תפילה וברכת כהנים'], ['Tefillin__Mezuzah_and_the_Torah_Scroll', 'תפילין ומזוזה וספר תורה'], ['Fringes', 'ציצית'], ['Blessings', 'ברכות'], ['Circumcision', 'מילה'], ['The_Order_of_Prayer', 'סדר התפילות']]],
+  ['ספר זמנים', [['Sabbath', 'שבת'], ['Eruvin', 'עירובין'], ['Rest_on_the_Tenth_of_Tishrei', 'שביתת עשור'], ['Rest_on_a_Holiday', 'שביתת יום טוב'], ['Leavened_and_Unleavened_Bread', 'חמץ ומצה'], ['Shofar__Sukkah_and_Lulav', 'שופר וסוכה ולולב'], ['Sheqel_Dues', 'שקלים'], ['Sanctification_of_the_New_Month', 'קידוש החודש'], ['Fasts', 'תעניות'], ['Scroll_of_Esther_and_Hanukkah', 'מגילה וחנוכה']]],
+  ['ספר נשים', [['Marriage', 'אישות'], ['Divorce', 'גירושין'], ['Levirate_Marriage_and_Release', 'יבום וחליצה'], ['Virgin_Maiden', 'נערה בתולה'], ['Woman_Suspected_of_Infidelity', 'סוטה']]],
+  ['ספר קדושה', [['Forbidden_Intercourse', 'איסורי ביאה'], ['Forbidden_Foods', 'מאכלות אסורות'], ['Ritual_Slaughter', 'שחיטה']]],
+  ['ספר הפלאה', [['Oaths', 'שבועות'], ['Vows', 'נדרים'], ['Nazariteship', 'נזירות'], ['Appraisals_and_Devoted_Property', 'ערכין וחרמין']]],
+  ['ספר זרעים', [['Diverse_Species', 'כלאים'], ['Gifts_to_the_Poor', 'מתנות עניים'], ['Heave_Offerings', 'תרומות'], ['Tithes', 'מעשרות'], ['Second_Tithes_and_Fourth_Year_s_Fruit', 'מעשר שני ונטע רבעי'], ['First_Fruits_and_other_Gifts_to_Priests_Outside_the_Sanctuary', 'ביכורים ושאר מתנות כהונה'], ['Sabbatical_Year_and_the_Jubilee', 'שמיטה ויובל']]],
+  ['ספר עבודה', [['The_Chosen_Temple', 'בית הבחירה'], ['Vessels_of_the_Sanctuary_and_Those_who_Serve_Therein', 'כלי המקדש והעובדים בו'], ['Admission_into_the_Sanctuary', 'ביאת המקדש'], ['Things_Forbidden_on_the_Altar', 'איסורי המזבח'], ['Sacrificial_Procedure', 'מעשה הקרבנות'], ['Daily_Offerings_and_Additional_Offerings', 'תמידים ומוספים'], ['Sacrifices_Rendered_Unfit', 'פסולי המוקדשין'], ['Service_on_the_Day_of_Atonement', 'עבודת יום הכיפורים'], ['Trespass', 'מעילה']]],
+  ['ספר קרבנות', [['Paschal_Offering', 'קרבן פסח'], ['Festival_Offering', 'חגיגה'], ['Firstlings', 'בכורות'], ['Offerings_for_Unintentional_Transgressions', 'שגגות'], ['Offerings_for_Those_with_Incomplete_Atonement', 'מחוסרי כפרה'], ['Substitution', 'תמורה']]],
+  ['ספר טהרה', [['Defilement_by_a_Corpse', 'טומאת מת'], ['Red_Heifer', 'פרה אדומה'], ['Defilement_by_Leprosy', 'טומאת צרעת'], ['Those_Who_Defile_Bed_or_Seat', 'מטמאי משכב ומושב'], ['Other_Sources_of_Defilement', 'שאר אבות הטומאות'], ['Defilement_of_Foods', 'טומאת אוכלים'], ['Vessels', 'כלים'], ['Immersion_Pools', 'מקוואות']]],
+  ['ספר נזיקין', [['Damages_to_Property', 'נזקי ממון'], ['Theft', 'גניבה'], ['Robbery_and_Lost_Property', 'גזילה ואבידה'], ['One_Who_Injures_a_Person_or_Property', 'חובל ומזיק'], ['Murderer_and_the_Preservation_of_Life', 'רוצח ושמירת נפש']]],
+  ['ספר קניין', [['Sales', 'מכירה'], ['Ownerless_Property_and_Gifts', 'זכייה ומתנה'], ['Neighbors', 'שכנים'], ['Agents_and_Partners', 'שלוחין ושותפין'], ['Slaves', 'עבדים']]],
+  ['ספר משפטים', [['Hiring', 'שכירות'], ['Borrowing_and_Deposit', 'שאלה ופיקדון'], ['Creditor_and_Debtor', 'מלווה ולווה'], ['Plaintiff_and_Defendant', 'טוען ונטען'], ['Inheritances', 'נחלות']]],
+  ['ספר שופטים', [['The_Sanhedrin_and_the_Penalties_within_their_Jurisdiction', 'סנהדרין והעונשין המסורין להם'], ['Testimony', 'עדות'], ['Rebels', 'ממרים'], ['Mourning', 'אבל'], ['Kings_and_Wars', 'מלכים ומלחמות']]],
+  ['הקדמה', [['Transmission_of_the_Oral_Law', 'הקדמת הרמב״ם'], ['Positive_Mitzvot', 'מצוות עשה'], ['Negative_Mitzvot', 'מצוות לא תעשה']]],
+];
+const RAMBAM_HE = Object.fromEntries(RAMBAM.flatMap(([, l]) => l));
+const SA_PARTS = { oc: ['אורח חיים', 697], yd: ['יורה דעה', 403], eh: ['אבן העזר', 178], cm: ['חושן משפט', 427] };
+const ORCHOT_GATES = ['הגאוה', 'הענוה', 'הבושה', 'העזות', 'האהבה', 'השנאה', 'הרחמים', 'האכזריות', 'השמחה', 'הדאגה', 'החרטה', 'הכעס', 'הרצון', 'הקנאה', 'הזריזות', 'העצלות', 'הנדיבות', 'הכילות', 'הזכירה', 'השכחה', 'השתיקה', 'השקר', 'האמת', 'החנופה', 'לשון הרע', 'התשובה', 'התורה', 'יראת שמים'];
+const keyOf = (b) => String(b || '').replace(/ /g, '_');
+const numList = (n, href, from = 1) => { let g = ''; for (let i = from; i <= n; i++) g += `<a class="num" href="${href(i)}">${gematriya(i)}</a>`; return `<div class="nums">${g}</div>`; };
+const pagerOf = (cur, max, href, word, min = 1) => {
+  const lab = (i) => (i === 0 ? 'הקדמה' : word + ' ' + gematriya(i));
+  return `<div class="pager">${cur > min ? `<a href="${href(cur - 1)}">→ ${lab(cur - 1)}</a>` : '<span></span>'}${cur < max ? `<a href="${href(cur + 1)}">${lab(cur + 1)} ←</a>` : ''}</div>`;
+};
+const paras = (arr, numbered) => (arr || []).filter((x) => typeof x === 'string' && x.trim()).map((x, i) => `<p class="tx">${numbered ? `<sup>${gematriya(i + 1)}</sup>` : ''}${x}</p>`).join('');
+
+// Mishnah
+function renderMishnaIndex() {
+  page('משנה', SEDARIM.map(([s, l]) => `<section class="card"><h2>סדר ${s}</h2><div class="list">${l.map(([k, he]) => `<a href="#mt-${k}">${he}</a>`).join('')}</div></section>`).join(''), { back: '#books', nav: 'books' });
+}
+async function renderMishnaTractate(b) {
+  const k = keyOf(b);
+  const he = TRACTATE_HE[k] || k;
+  page('משנה · ' + he, '<p class="loading">טוען…</p>', { back: '#mishna', nav: 'books' });
+  const t = await load(k === 'Pirkei_Avot' ? 'mishnah_Pirkei_Avot' : 'mishnah_Mishnah_' + k);
+  $('main').innerHTML = `<section class="card"><h2>פרקים</h2>${numList(t.length, (i) => `#mc-${k}.${i}`)}</section>`;
+}
+async function renderMishnaChapter(b) {
+  const [k0, c0] = keyOf(b).split('.');
+  const k = k0, c = Math.max(1, +c0 || 1);
+  const he = TRACTATE_HE[k] || k;
+  page(`${he} פרק ${gematriya(c)}`, '<p class="loading">טוען…</p>', { back: '#mt-' + k, nav: false, cls: 'reading' });
+  const t = await load(k === 'Pirkei_Avot' ? 'mishnah_Pirkei_Avot' : 'mishnah_Mishnah_' + k);
+  $('main').innerHTML = paras(t[c - 1], true) + pagerOf(c, t.length, (i) => `#mc-${k}.${i}`, 'פרק');
+}
+
+// Gemara (Talmud Bavli): one page per daf, both sides
+function renderGemaraIndex() {
+  const bySeder = SEDARIM.map(([s, l]) => [s, l.filter(([k]) => BAVLI.includes(k))]).filter(([, l]) => l.length);
+  page('גמרא', bySeder.map(([s, l]) => `<section class="card"><h2>סדר ${s}</h2><div class="list">${l.map(([k, he]) => `<a href="#gt-${k}">${he}</a>`).join('')}</div></section>`).join(''), { back: '#books', nav: 'books' });
+}
+async function renderGemaraTractate(b) {
+  const k = keyOf(b);
+  page('מסכת ' + (TRACTATE_HE[k] || k), '<p class="loading">טוען…</p>', { back: '#gemara', nav: 'books' });
+  const t = await load('bavli_' + k);
+  const last = Math.ceil(t.length / 2);
+  $('main').innerHTML = `<section class="card"><h2>דפים</h2>${numList(last, (i) => `#gd-${k}.${i}`, 2)}</section>`;
+}
+async function renderGemaraDaf(b) {
+  const [k, d0] = keyOf(b).split('.');
+  const d = Math.max(2, +d0 || 2);
+  page(`${TRACTATE_HE[k] || k} דף ${gematriya(d)}`, '<p class="loading">טוען…</p>', { back: '#gt-' + k, nav: false, cls: 'reading' });
+  const t = await load('bavli_' + k);
+  const last = Math.ceil(t.length / 2);
+  let h = '';
+  for (const [i, s] of [[2 * d - 2, 'א'], [2 * d - 1, 'ב']]) if ((t[i] || []).length) h += `<h3 class="sh">עמוד ${s}</h3>${paras(t[i])}`;
+  $('main').innerHTML = (h || '<p class="empty">אין טקסט לדף הזה.</p>') + pagerOf(d, last, (i) => `#gd-${k}.${i}`, 'דף', 2);
+}
+
+// Rambam (Mishneh Torah)
+function renderRambamIndex() {
+  page('רמב״ם · משנה תורה', RAMBAM.map(([s, l]) => `<section class="card"><h2>${s}</h2><div class="list">${l.map(([k, he]) => `<a href="#rh-${k}">הלכות ${he}</a>`).join('')}</div></section>`).join(''), { back: '#books', nav: 'books' });
+}
+async function renderRambamHilchot(b) {
+  const k = keyOf(b);
+  const he = RAMBAM_HE[k] || k;
+  page((/^(הקדמ|מצוות)/.test(he) ? '' : 'הלכות ') + he, '<p class="loading">טוען…</p>', { back: '#rambam', nav: 'books' });
+  const t = await load('rambam_' + k);
+  if (t.length === 1) { location.replace('#rp-' + k + '.1'); return; }
+  $('main').innerHTML = `<section class="card"><h2>פרקים</h2>${numList(t.length, (i) => `#rp-${k}.${i}`)}</section>`;
+}
+async function renderRambamPerek(b) {
+  const [k, p0] = keyOf(b).split('.');
+  const p = Math.max(1, +p0 || 1);
+  const he = RAMBAM_HE[k] || k;
+  page(`${he} · פרק ${gematriya(p)}`, '<p class="loading">טוען…</p>', { back: '#rh-' + k, nav: false, cls: 'reading' });
+  const t = await load('rambam_' + k);
+  $('main').innerHTML = paras(t[p - 1], true) + pagerOf(p, t.length, (i) => `#rp-${k}.${i}`, 'פרק');
+}
+
+// Shulchan Arukh, four parts, 50 simanim to a data file
+function renderSAIndex() {
+  page('שולחן ערוך', `<div class="grid2">${Object.entries(SA_PARTS).map(([k, [he, n]]) => tile('#sap-' + k, 'scroll', k === 'oc' ? 'purple' : k === 'yd' ? 'teal' : k === 'eh' ? 'pink' : 'amber', he, n + ' סימנים')).join('')}</div>
+    <p class="hint">שולחן ערוך עם הגהות הרמ״א (בכתב קטן). משנה ברורה על אורח חיים נמצאת בנפרד בלשונית ספרים.</p>`, { back: '#books', nav: 'books' });
+}
+function renderSAPart(b) {
+  const k = keyOf(b);
+  const [he, n] = SA_PARTS[k] || SA_PARTS.oc;
+  let groups = '';
+  for (let a = 1; a <= n; a += 50) groups += `<section class="card"><h2>סימנים ${gematriya(a)}–${gematriya(Math.min(n, a + 49))}</h2>${numList(Math.min(n, a + 49), (i) => `#sas-${k}.${i}`, a)}</section>`;
+  page('שולחן ערוך · ' + he, groups, { back: '#sa', nav: 'books' });
+}
+async function renderSASiman(b) {
+  const [k, s0] = keyOf(b).split('.');
+  const [he, n] = SA_PARTS[k] || SA_PARTS.oc;
+  const s = Math.max(1, Math.min(n, +s0 || 1));
+  page(`${he} · סימן ${gematriya(s)}`, '<p class="loading">טוען…</p>', { back: '#sap-' + k, nav: false, cls: 'reading' });
+  const chunk = await load(`sa_${k}_${Math.floor((s - 1) / 50)}`);
+  const sim = chunk[(s - 1) % 50] || [];
+  $('main').innerHTML = (sim.length ? paras(sim, true) : '<p class="empty">אין טקסט לסימן הזה.</p>') + pagerOf(s, n, (i) => `#sas-${k}.${i}`, 'סימן');
+}
+
+// Sefer HaChinukh: 613 mitzvot, 100 to a data file
+function renderChinuchIndex() {
+  let groups = `<section class="card"><div class="list"><a href="#chn-0">הקדמת המחבר</a></div></section>`;
+  for (let a = 1; a <= 613; a += 100) groups += `<section class="card"><h2>מצוות ${gematriya(a)}–${gematriya(Math.min(613, a + 99))}</h2>${numList(Math.min(613, a + 99), (i) => `#chn-${i}`, a)}</section>`;
+  page('ספר החינוך', groups, { back: '#books', nav: 'books' });
+}
+async function renderChinuch(b) {
+  const m = Math.max(0, Math.min(613, +b || 0));
+  page(m ? `ספר החינוך · מצווה ${gematriya(m)}` : 'ספר החינוך · הקדמה', '<p class="loading">טוען…</p>', { back: '#chinuch', nav: false, cls: 'reading' });
+  if (!m) { const t = await load('chinuch_i'); $('main').innerHTML = paras(t.l) + paras(t.i) + pagerOf(0, 613, (i) => `#chn-${i}`, 'מצווה', 0); return; }
+  const t = await load('chinuch_' + Math.floor((m - 1) / 100));
+  $('main').innerHTML = paras(t[(m - 1) % 100]) + pagerOf(m, 613, (i) => `#chn-${i}`, 'מצווה', 0);
+}
+
+// Mesilat Yesharim and Orchot Tzadikim
+async function renderMusar(book, b) {
+  const isM = book === 'mesilat';
+  const name = isM ? 'מסילת ישרים' : 'אורחות צדיקים';
+  const t = await load(book);
+  const pre = isM ? 'msy' : 'otz';
+  const label = (i) => (i === 0 ? 'הקדמה' : isM ? `פרק ${gematriya(i)}` : `שער ${ORCHOT_GATES[i - 1] || gematriya(i)}`);
+  if (b === '') {
+    page(name, `<section class="card"><div class="list">${[0, ...t.c.map((_, i) => i + 1)].map((i) => `<a href="#${pre}-${i}">${label(i)}</a>`).join('')}</div></section>`, { back: '#books', nav: 'books' });
+    return;
+  }
+  const i = Math.max(0, Math.min(t.c.length, +b || 0));
+  page(`${name} · ${label(i)}`, paras(i === 0 ? t.i : t.c[i - 1]) + pagerOf(i, t.c.length, (j) => `#${pre}-${j}`, isM ? 'פרק' : 'שער', 0), { back: '#' + pre, nav: false, cls: 'reading' });
 }
 
 /* ---------------- zmanim ---------------- */
@@ -1501,6 +1675,22 @@ function route() {
     if (a === 'tc') return renderTanakhChapter(b);
     if (a === 'zmanim') return renderZmanim(b);
     if (a === 'bookmarks') return renderBookmarks();
+    if (a === 'mishna') return renderMishnaIndex();
+    if (a === 'mt') return renderMishnaTractate(b);
+    if (a === 'mc') return renderMishnaChapter(b);
+    if (a === 'gemara') return renderGemaraIndex();
+    if (a === 'gt') return renderGemaraTractate(b);
+    if (a === 'gd') return renderGemaraDaf(b);
+    if (a === 'rambam') return renderRambamIndex();
+    if (a === 'rh') return renderRambamHilchot(b);
+    if (a === 'rp') return renderRambamPerek(b);
+    if (a === 'sa') return renderSAIndex();
+    if (a === 'sap') return renderSAPart(b);
+    if (a === 'sas') return renderSASiman(b);
+    if (a === 'chinuch') return renderChinuchIndex();
+    if (a === 'chn') return renderChinuch(b);
+    if (a === 'msy') return renderMusar('mesilat', b);
+    if (a === 'otz') return renderMusar('orchot', b);
     if (a === 'azkara') return renderAzkara();
     if (a === 'settings') return renderSettings();
     return renderHome();

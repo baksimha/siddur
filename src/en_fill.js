@@ -80,6 +80,18 @@ export async function prepareEnglish(load) {
   } catch (err) { PS = new Map(); }
 }
 
+// more pairs [hebrew opening, english] (the Selichot translations), loaded only when needed
+let PAIRS_ADDED = false;
+export function addPairs(pairs) {
+  if (!IDX || PAIRS_ADDED || !Array.isArray(pairs)) return;
+  for (const [h, e] of pairs) {
+    const w = norm(h).split(' ');
+    if (w.length < 3 || !e) continue;
+    for (const n of [7, 5, 4]) { const k = w.slice(0, n).join(' '); if (!IDX.has(k)) IDX.set(k, e); }
+  }
+  PAIRS_ADDED = true;
+}
+
 // English for one Hebrew passage, or '' when none is known
 const OWN_N = OWN.map(([h, e]) => [norm(h), e]);
 export function englishFor(he) {
