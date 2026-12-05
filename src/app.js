@@ -2,6 +2,7 @@ import { fixEnglish } from './en_fix.js';
 import { BRACHOT, BRACHOT_CATS } from './brachot.js';
 import { getLeyningForParsha } from '@hebcal/leyning';
 import { parshiot } from '@hebcal/core';
+import { prepareEnglish, englishFor } from './en_fill.js';
 import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey } from './cal.js';
 import { gematriya } from '@hebcal/core';
 import { renderSegments, strip, flatten, transformHtml } from './siddur.js';
@@ -26,6 +27,8 @@ function applyTheme() {
   document.documentElement.setAttribute('lang', S.lang === 'en' ? 'en' : 'he');
   document.documentElement.style.setProperty('--fs', S.font + 'px');
 }
+
+const NATIVE_APP = typeof window.AppStore !== 'undefined' ? window.AppStore : null;
 
 /* ---------------- data loading ---------------- */
 window.D = window.D || {};
@@ -106,6 +109,8 @@ const ICON = {
   star: '<path d="M12 3l2.4 6.1L21 12l-6.6 2.9L12 21l-2.4-6.1L3 12l6.6-2.9z"/>',
   back: '<path d="M9 18l6-6-6-6"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
 };
 const icon = (n, s = 22) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n] || ''}</svg>`;
 const COL = {
@@ -124,7 +129,42 @@ function page(title, body, opts = {}) {
   const back = opts.back ? `<a class="hb" href="${opts.back}" aria-label="חזרה">${icon('back', 24)}</a>` : '';
   app().innerHTML = `<header class="hd">${back}<div class="ht"><h1>${title}</h1>${opts.sub ? `<p>${opts.sub}</p>` : ''}</div>${opts.right || ''}</header>
   <main class="mn ${opts.cls || ''}">${body}</main>${opts.nav === false ? '' : nav(opts.nav || '')}`;
+  const reading = /\breading\b/.test(opts.cls || '');
+  if (reading) addReadTools(title);
+  keepAwake(reading && S.awake !== false);
   window.scrollTo(0, 0);
+}
+
+/* ---------------- reading tools: bigger/smaller text, bookmark; the screen stays on ---------------- */
+function addReadTools(title) {
+  const d = document.createElement('div');
+  d.className = 'rtools';
+  d.innerHTML = `<button data-f="-2" aria-label="הקטנת הכתב">א<small>−</small></button><button data-f="2" aria-label="הגדלת הכתב">א<small>+</small></button><button data-bm aria-label="סימנייה">${icon('bookmark', 18)}</button>`;
+  d.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.f) {
+      const y = window.scrollY / Math.max(1, document.documentElement.scrollHeight);
+      S.font = Math.max(16, Math.min(40, S.font + +b.dataset.f)); save();
+      window.scrollTo(0, y * document.documentElement.scrollHeight);
+      toast((S.lang === 'en' ? 'Text size ' : 'גודל כתב ') + S.font);
+    } else addBookmark(String(title).replace(/<[^>]+>/g, ''));
+  };
+  app().appendChild(d);
+}
+let wakeLock = null;
+function keepAwake(on) {
+  try { if (NATIVE_APP && NATIVE_APP.keepOn) NATIVE_APP.keepOn(!!on); } catch (e) { /* older app */ }
+  try {
+    if (on && !wakeLock && navigator.wakeLock) navigator.wakeLock.request('screen').then((w) => { wakeLock = w; w.addEventListener('release', () => { wakeLock = null; }); }).catch(() => {});
+    else if (!on && wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  } catch (e) { /* not available here */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('.rtools')) keepAwake(S.awake !== false); });
+function toast(t) {
+  const old = $('.toast'); if (old) old.remove();
+  const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t;
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1800);
 }
 
 function ctxFor(prayer, now = NOW()) {
@@ -445,11 +485,23 @@ function itemsToHtml(items) {
   }).join('');
 }
 
+// Birkat Kohanim for the chazzan's repetition (Nusach Sefard): from the siddur's own "Priestly Blessing" section
+function kohanimSegs() {
+  return [
+    '<b>אֱלֹהֵינוּ</b> וֵאלֹהֵי אֲבוֹתֵינוּ, בָּרְכֵנוּ בַּבְּרָכָה הַמְשֻׁלֶּשֶׁת בַּתּוֹרָה הַכְּתוּבָה עַל יְדֵי מֹשֶׁה עַבְדֶּךָ, הָאֲמוּרָה מִפִּי אַהֲרֹן וּבָנָיו, כֹּהֲנִים עַם קְדוֹשֶׁיךָ, כָּאָמוּר:',
+    '<b>בָּרוּךְ</b> אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם, אֲשֶׁר קִדְּשָׁנוּ בִּקְדֻשָּׁתוֹ שֶׁל אַהֲרֹן, וְצִוָּנוּ לְבָרֵךְ אֶת עַמּוֹ יִשְׂרָאֵל בְּאַהֲבָה:',
+    '<b>יְבָרֶכְךָ</b> יְהֹוָה וְיִשְׁמְרֶךָ: (אָמֵן)',
+    '<b>יָאֵר</b> יְהֹוָה פָּנָיו אֵלֶיךָ וִיחֻנֶּךָּ: (אָמֵן)',
+    '<b>יִשָּׂא</b> יְהֹוָה פָּנָיו אֵלֶיךָ וְיָשֵׂם לְךָ שָׁלוֹם: (אָמֵן)',
+  ];
+}
+
 async function renderPrayer(id) {
   const prog = P[id];
   page(prog.title, '<p class="loading">טוען…</p>', { back: '#home', nav: false, cls: 'reading', right: `<button class="jump" id="jumpBtn">${icon('list', 18)}קפיצה</button>` });
   const sid = await load(S.nusach);
   const enSid = showEn() ? await load('en_' + S.nusach).catch(() => null) : null;
+  if (showEn()) await prepareEnglish(load).catch(() => null);
   const ctx = ctxFor(id);
   let html = '';
   const toc = [];
@@ -476,11 +528,28 @@ async function renderPrayer(id) {
       if (!node) continue;
       let enNode = enSid ? getPath(enSid, spec.path) : null;
       if (part.amidah) { node = kedushaFirst(node); enNode = enNode && kedushaFirst(enNode); }
-      const segs = flatten(node);
-      const enSegs = enNode ? flatten(enNode) : null;
+      let segs = flatten(node);
+      let enSegs = enNode ? flatten(enNode) : null;
+      if (enSegs && enSegs.length !== segs.length) enSegs = null;
+      // Birkat Kohanim in the Shacharit repetition, before Sim Shalom: Nusach Sefard keeps it in a section of its own,
+      // and Edot HaMizrach's block is full of instructions, so both get the same short text, folded like the Kedushah
+      if (part.amidah && id === 'shacharit' && (S.nusach === 'sefard' || S.nusach === 'edot') && !ctx.tishabav) {
+        const pl = (x) => strip(x).replace(/[\u0591-\u05C7]/g, '').trim();
+        let at = segs.findIndex((x) => /^שים שלום/.test(pl(x)));
+        if (at > 0) {
+          let from = at;
+          if (S.nusach === 'sefard' && /^שלום$/.test(pl(segs[at - 1]))) from = at = at - 1;
+          if (S.nusach === 'edot') { const k = segs.findIndex((x) => /^ברכת כהנים\s*$/.test(pl(x))); if (k > 0 && k < at) from = k; }
+          const bk = kohanimSegs();
+          segs = [...segs.slice(0, from), ...bk, ...segs.slice(at)];
+          if (enSegs) enSegs = [...enSegs.slice(0, from), ...bk.map(() => ''), ...enSegs.slice(at)];
+        }
+      }
+      // passages with no English of their own get one from the other nusachim or the Psalms
+      if (showEn()) enSegs = segs.map((x, q) => (enSegs && enSegs[q]) || englishFor(x));
       const ranges = spec.ranges || part.ranges || [];
       const items = renderSegments(segs, ctx, S, {
-        en: enSegs && enSegs.length === segs.length ? enSegs : null,
+        en: enSegs,
         ranges, from: spec.from ?? part.from, to: spec.to ?? part.to, amidah: part.amidah,
         omer: part.omer ? ctx.omer : 0, hallel: part.hallel, songDay: spec.songDay ? ctx.dow : undefined,
       });
@@ -578,6 +647,7 @@ function renderHome() {
   if (ctx.rc) row('moonfull', 'purple', 'ראש חודש', 'יעלה ויבוא · הלל · מוסף', true);
   if (ctx.chanukah) row('candles', 'blue', 'חנוכה', 'על הניסים · הלל שלם', true);
   if (ctx.minorFast) row('heart', 'pink', 'תענית ציבור', 'עננו · סליחות · אבינו מלכנו', true);
+  if (isYahrzeit(hd)) row('candles', 'amber', 'יום השנה לסבי', 'תהילים ומשניות לעילוי נשמתו', false, '#azkara');
   if (ctx.ayt) row('heart', 'pink', 'עשרת ימי תשובה', 'זכרנו לחיים · המלך הקדוש', true);
   row('list', 'amber', 'תחנון', ctx.tachanun ? 'אומרים' : 'לא אומרים');
   if (ctx.torah || dayCtx(ctx.hd, { prayer: 'shacharit' }).torah) row('scroll', 'orange', 'קריאת התורה', 'בשחרית', false, '#p-shacharit');
@@ -603,7 +673,7 @@ function renderHome() {
     ${special.length ? `<div class="grid2">${special.join('')}</div>` : ''}
     <section class="card"><h2>היום</h2>${rows.join('')}</section>
     <div class="grid2">${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#s-nefashot', 'drop', 'sky', 'בורא נפשות')}</div>
-    ${S.lang === 'en' ? `<p class="dedic">${DEDICATION_EN.title} ${DEDICATION_EN.rel}, <b>Yehuda son of R. Naftali Hertz Wasserteil</b> <span style="white-space:nowrap">· 8 Elul 5760 (2000)</span></p>` : `<p class="dedic">${DEDICATION.title} ${DEDICATION.rel}, <b>${DEDICATION.name}</b> <span style="white-space:nowrap">· ${DEDICATION.date} · ${DEDICATION.end}</span></p>`}
+    ${S.lang === 'en' ? `<p class="dedic">${DEDICATION_EN.title} ${DEDICATION_EN.rel}, <b>Yehuda son of R. Naftali Hertz Wasserteil</b> <span style="white-space:nowrap">· 8 Elul 5760 (2000)</span></p>` : `<a class="dedic" href="#azkara">${DEDICATION.title} ${DEDICATION.rel}, <b>${DEDICATION.name}</b> <span style="white-space:nowrap">· ${DEDICATION.date} · ${DEDICATION.end}</span></a>`}
   `, { sub, nav: 'home', right: `<a class="hbtn" href="#zmanim" aria-label="זמני היום">${icon('clock', 22)}</a>` });
 }
 
@@ -657,10 +727,15 @@ function renderMenu() {
       ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
       ${tile('#selichot', 'heart', 'red', 'סליחות')}${tile('#s-sheva', 'star', 'pink', 'שבע ברכות')}${tile('#s-brit', 'star', 'blue', 'ברית מילה')}
       ${tile('#s-omer', 'star', 'green', 'ספירת העומר')}${tile('#s-chanukah', 'candles', 'blue', 'נרות חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}
-    </div>`, { nav: 'menu' });
+      ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}
+    </div>
+    <section class="card sres" id="sr" hidden></section>`, { nav: 'menu' });
+  let tm = 0;
   $('#q').oninput = (e) => {
     const q = e.target.value.trim();
     document.querySelectorAll('#mg .tile').forEach((t) => { t.style.display = !q || t.textContent.includes(q) ? '' : 'none'; });
+    clearTimeout(tm);
+    tm = setTimeout(() => searchSiddur(q), 250);
   };
 }
 
@@ -1167,6 +1242,7 @@ function renderBooks() {
       ${tile('#tehillim', 'book', 'green', 'תהילים', 'לפי פרקים, יום וחודש')}
       ${tile('#mbi', 'scroll', 'purple', 'משנה ברורה', 'שולחן ערוך אורח חיים')}
       ${tile('#kitzur', 'book', 'teal', 'קיצור שולחן ערוך', 'לפי סימנים')}
+      ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי', 'מקומות ששמרת')}
     </div>
     <p class="hint">הספרים המלאים. הלימוד היומי נמצא בלשונית ״לימוד״.</p>`, { nav: 'books' });
 }
@@ -1198,14 +1274,142 @@ async function renderMBSiman(n) {
 }
 
 /* ---------------- zmanim ---------------- */
-function renderZmanim() {
+function renderZmanim(arg) {
+  const off = Math.max(-30, Math.min(60, parseInt(arg, 10) || 0));
   const now = NOW();
-  const z = zmanim(S.city, now);
-  page('זמני היום', `<div class="banner">${esc(S.city)} · ${hebDate(new HDate(now))}</div>
-    <section class="card">${z.list.map(([l, v]) => `<div class="zrow"><span>${l}</span><b>${v}</b></div>`).join('')}</section>
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off, 12);
+  const z = zmanim(S.city, day);
+  // the next zman of today is marked
+  const nextAt = off === 0 ? z.times.findIndex((t) => t && t > now) : -1;
+  const dn = DOW[day.getDay()];
+  const nav = `<div class="znav"><a href="#zmanim-${off - 1}">→ ${S.lang === 'en' ? 'Previous day' : 'יום קודם'}</a>${off ? `<a href="#zmanim">${S.lang === 'en' ? 'Today' : 'היום'}</a>` : '<span></span>'}<a href="#zmanim-${off + 1}">${S.lang === 'en' ? 'Next day' : 'יום הבא'} ←</a></div>`;
+  page('זמני היום', `<div class="banner">${esc(S.city)} · יום ${dn} · ${hebDate(new HDate(day))} · ${day.toLocaleDateString('he-IL')}</div>${nav}
+    <section class="card">${z.list.map(([l, v], i) => `<div class="zrow${i === nextAt ? ' znext' : ''}"><span>${l}${i === nextAt ? ' <small>· הבא</small>' : ''}</span><b>${v}</b></div>`).join('')}</section>
     <p class="hint">הזמנים מחושבים לפי העיר שנבחרה בהגדרות, כולל מעבר שעון חורף וקיץ. מומלץ לא לסמוך על הדקה האחרונה.</p>`, { back: '#home', nav: 'home' });
 }
 
+/* ---------------- bookmarks ---------------- */
+const BMK = 'siddur.bookmarks';
+const readBms = () => { try { return JSON.parse(localStorage.getItem(BMK) || '[]'); } catch (e) { return []; } };
+const writeBms = (a) => { try { localStorage.setItem(BMK, JSON.stringify(a.slice(0, 60))); } catch (e) { /* storage off */ } };
+function addBookmark(title) {
+  const h = location.hash || '#home';
+  const y = window.scrollY / Math.max(1, document.documentElement.scrollHeight);
+  const near = [...document.querySelectorAll('main h2, main h3')].filter((e) => e.getBoundingClientRect().top < 120).pop();
+  const where = near ? near.textContent.trim().slice(0, 40) : '';
+  const list = readBms().filter((b) => b.h !== h);
+  list.unshift({ h, t: title, w: where, y, d: Date.now() });
+  writeBms(list);
+  toast(S.lang === 'en' ? 'Bookmark saved' : 'נשמרה סימנייה' + (where ? ' · ' + where : ''));
+}
+function renderBookmarks() {
+  const list = readBms();
+  const rows = list.map((b, i) => `<div class="bmrow"><a href="${esc(b.h)}" data-i="${i}"><b>${esc(b.t)}</b><small>${esc(b.w || '')}${b.w ? ' · ' : ''}${new Date(b.d).toLocaleDateString('he-IL')}</small></a><button data-del="${i}" aria-label="מחיקה">${icon('trash', 18)}</button></div>`).join('');
+  page('הסימניות שלי', `<section class="card">${rows || '<p class="empty">אין עדיין סימניות. בתוך תפילה או ספר לחצו על סמל הסימנייה בפינה כדי לשמור את המקום.</p>'}</section>
+    <p class="hint">סימנייה אחת לכל דף; שמירה חוזרת באותו דף מעדכנת את המקום.</p>`, { back: '#books', nav: 'books' });
+  $('main').onclick = (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) { const a = readBms(); a.splice(+del.dataset.del, 1); writeBms(a); renderBookmarks(); return; }
+    const a = e.target.closest('a[data-i]');
+    if (a) pendingScroll = { h: a.getAttribute('href'), y: list[+a.dataset.i].y };
+  };
+}
+let pendingScroll = null;
+let pendingFind = null;
+// after a page renders (some load their text a moment later): go to the saved place or the searched words
+function afterRoute() {
+  if (!pendingScroll && !pendingFind) return;
+  const job = { s: pendingScroll && pendingScroll.h === location.hash ? pendingScroll : null, f: pendingFind && pendingFind.h === location.hash ? pendingFind.q : '' };
+  pendingScroll = null; pendingFind = null;
+  if (!job.s && !job.f) return;
+  let tries = 0;
+  const tick = () => {
+    const m = $('main');
+    if ((!m || $('.loading', m) || m.textContent.length < 50) && tries++ < 60) { setTimeout(tick, 100); return; }
+    if (job.s) { window.scrollTo(0, job.s.y * document.documentElement.scrollHeight); return; }
+    const want = noNikud(job.f);
+    const el = [...document.querySelectorAll('main p.tx, main h2, main h3, main .bcard')].find((e) => noNikud(e.textContent).includes(want));
+    if (el) {
+      const d = el.closest('details'); if (d) d.open = true;
+      el.scrollIntoView({ block: 'center' }); el.classList.add('found'); setTimeout(() => el.classList.remove('found'), 2500);
+    }
+  };
+  setTimeout(tick, 50);
+}
+
+/* ---------------- search inside the siddur ---------------- */
+const noNikud = (t) => String(t || '').replace(/<[^>]+>/g, ' ').replace(/[\u0591-\u05C7]/g, '').replace(/[״"׳'.,:;()\-־]/g, ' ').replace(/\s+/g, ' ').trim();
+let SIDX = null;
+async function siddurIndex() {
+  if (SIDX && SIDX.n === S.nusach) return SIDX.list;
+  const sid = await load(S.nusach);
+  const list = [];
+  for (const [id, prog] of Object.entries(PROGS[S.nusach] || P_SEFARD)) {
+    for (const part of prog.parts || []) {
+      const t = typeof part.t === 'function' ? '' : part.t;
+      for (const pth of part.p || []) {
+        const spec = Array.isArray(pth) ? { path: [pth[0], pth[1]] } : pth;
+        const node = getPath(sid, spec.path || []);
+        if (!node) continue;
+        for (const x of flatten(node)) list.push({ h: '#p-' + id, where: prog.title + (t ? ' · ' + t : ''), x: noNikud(x) });
+      }
+    }
+  }
+  for (const [id, title] of Object.entries(OTHER_TITLES)) {
+    const own = (OTHER_PATHS[S.nusach] || {})[id];
+    const node = own ? getPath(sid, own) : (OTHER_PATHS.sefard[id] ? getPath(await load('sefard'), OTHER_PATHS.sefard[id]) : null);
+    if (node) for (const x of flatten(node)) list.push({ h: '#s-' + id, where: title, x: noNikud(x) });
+  }
+  for (const b of BRACHOT) list.push({ h: '#brachot', where: 'ברכות · ' + b.he, x: noNikud(b.he + ' ' + (b.text || '')), name: b.he });
+  SIDX = { n: S.nusach, list };
+  return list;
+}
+async function searchSiddur(q) {
+  const box = $('#sr');
+  if (!box) return;
+  const want = noNikud(q);
+  if (want.length < 2) { box.hidden = true; return; }
+  const list = await siddurIndex();
+  if (!$('#sr') || noNikud($('#q').value) !== want) return;
+  const seen = new Set();
+  const hits = [];
+  for (const it of list) {
+    const at = it.x.indexOf(want);
+    if (at < 0) continue;
+    const key = it.where + '|' + it.h;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const a = Math.max(0, at - 30);
+    hits.push({ ...it, snip: (a ? '…' : '') + it.x.slice(a, at) + '<mark>' + esc(it.x.slice(at, at + want.length)) + '</mark>' + esc(it.x.slice(at + want.length, at + want.length + 50)) + '…' });
+    if (hits.length >= 25) break;
+  }
+  box.hidden = false;
+  box.innerHTML = `<h2>${S.lang === 'en' ? 'In the siddur' : 'בתוך הסידור'}</h2>` + (hits.length ? hits.map((h, i) => `<a class="srow" href="${h.h}" data-i="${i}"><b>${esc(h.where)}</b><small>${h.snip}</small></a>`).join('') : `<p class="empty">${S.lang === 'en' ? 'Nothing found' : 'לא נמצא'}</p>`);
+  box.onclick = (e) => { const a = e.target.closest('a[data-i]'); if (a) pendingFind = { h: a.getAttribute('href'), q: hits[+a.dataset.i].name || q }; };
+}
+
+/* ---------------- yahrzeit (8 Elul): Tehillim, Mishnayot and El Malei Rachamim ---------------- */
+const isYahrzeit = (hd) => hd.getMonth() === months.ELUL && hd.getDate() === 8;
+const AZKARA_PSALMS = [33, 16, 17, 72, 91, 104, 130];
+const NAME_LETTERS = ['י', 'ה', 'ו', 'ד', 'ה'];
+const NESHAMA = ['נ', 'ש', 'מ', 'ה'];
+const ALEPH_BET = 'אבגדהוזחטיכלמנסעפצקרשת';
+async function renderAzkara() {
+  page('לעילוי נשמת', '<p class="loading">טוען…</p>', { back: '#home', nav: false, cls: 'reading' });
+  const [ps, mik] = await Promise.all([loadBook('Psalms'), load('mishnah_Mishnah_Mikvaot').catch(() => null)]);
+  let h = `<div class="azk"><div class="azk-c">${CANDLE_SVG}</div><p>${DEDICATION.title} ${DEDICATION.rel}</p><p class="azk-n">${DEDICATION.name}</p><p class="azk-d">${DEDICATION.date}</p></div>`;
+  h += '<section><h2 class="ph">תהילים</h2>';
+  for (const c of AZKARA_PSALMS) h += `<h3 class="sh">מזמור ${gematriya(c)}</h3><p class="tx">${refText('Psalms', c + ':1', c + ':' + ps[c - 1].length)}</p>`;
+  h += '</section><section><h2 class="ph">תהילים קי״ט · אותיות השם ״יהודה״ ואותיות ״נשמה״</h2>';
+  for (const l of [...NAME_LETTERS, ...NESHAMA]) {
+    const k = ALEPH_BET.indexOf(l);
+    h += `<h3 class="sh">אות ${l}</h3><p class="tx">${refText('Psalms', '119:' + (k * 8 + 1), '119:' + (k * 8 + 8))}</p>`;
+  }
+  h += '</section>';
+  if (mik && mik[6]) h += `<section><h2 class="ph">משניות · מסכת מקוואות פרק ז׳</h2>${mik[6].map((m, i) => `<p class="tx"><sup>${gematriya(i + 1)}</sup>${m}</p>`).join('')}</section>`;
+  h += `<section><h2 class="ph">אל מלא רחמים</h2><p class="tx">אֵל מָלֵא רַחֲמִים, שׁוֹכֵן בַּמְּרוֹמִים, הַמְצֵא מְנוּחָה נְכוֹנָה תַּחַת כַּנְפֵי הַשְּׁכִינָה, בְּמַעֲלוֹת קְדוֹשִׁים וּטְהוֹרִים כְּזֹהַר הָרָקִיעַ מַזְהִירִים, אֶת נִשְׁמַת <b>יְהוּדָה בֶּן נַפְתָּלִי הֶרְץ</b> שֶׁהָלַךְ לְעוֹלָמוֹ, בַּעֲבוּר שֶׁבְּלִי נֶדֶר אֶתֵּן צְדָקָה בְּעַד הַזְכָּרַת נִשְׁמָתוֹ. בְּגַן עֵדֶן תְּהֵא מְנוּחָתוֹ. לָכֵן בַּעַל הָרַחֲמִים יַסְתִּירֵהוּ בְּסֵתֶר כְּנָפָיו לְעוֹלָמִים, וְיִצְרֹר בִּצְרוֹר הַחַיִּים אֶת נִשְׁמָתוֹ, יְהֹוָה הוּא נַחֲלָתוֹ, וְיָנוּחַ בְּשָׁלוֹם עַל מִשְׁכָּבוֹ, וְנֹאמַר אָמֵן.</p></section><div class="end">${DEDICATION.end}</div>`;
+  $('main').innerHTML = h;
+}
 /* ---------------- settings ---------------- */
 function renderSettings() {
   page('הגדרות', `
@@ -1231,6 +1435,7 @@ function renderSettings() {
       <label class="sw"><span>תרגום לאנגלית מתחת לטקסט</span><input type="checkbox" id="trans" ${S.trans ? 'checked' : ''}></label>
       <label class="sw"><span>טעמי המקרא בקריאת התורה</span><input type="checkbox" id="taamim" ${S.taamim ? 'checked' : ''}></label>
       <label class="sw"><span>הצג הוראות והלכות קטנות</span><input type="checkbox" id="notes" ${S.notes ? 'checked' : ''}></label>
+      <label class="sw"><span>המסך נשאר דלוק בתפילה ובקריאה</span><input type="checkbox" id="awake" ${S.awake !== false ? 'checked' : ''}></label>
       <label>גודל כתב <input type="range" id="font" min="16" max="36" step="1" value="${S.font}"></label>
       <p id="sample" style="margin:0">בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם</p>
     </section>
@@ -1244,6 +1449,7 @@ function renderSettings() {
   $('#purim').value = S.purim;
   $('#nusach').value = S.nusach;
   $('#gender').value = S.gender || 'm';
+  $('#awake').onchange = (e) => { S.awake = e.target.checked; save(); };
   $('#gender').onchange = (e) => { S.gender = e.target.value; save(); };
   $('#lang').value = S.lang;
   $('#lang').onchange = (e) => { S.lang = e.target.value; if (S.lang === 'en' && S.trans === false && !S._transSet) S.trans = true; save(); route(); };
@@ -1293,7 +1499,9 @@ function route() {
     if (a === 'ks') return renderKitzurSiman(b);
     if (a === 'tn') return renderTanakhBook(b);
     if (a === 'tc') return renderTanakhChapter(b);
-    if (a === 'zmanim') return renderZmanim();
+    if (a === 'zmanim') return renderZmanim(b);
+    if (a === 'bookmarks') return renderBookmarks();
+    if (a === 'azkara') return renderAzkara();
     if (a === 'settings') return renderSettings();
     return renderHome();
   } catch (e) {
@@ -1302,6 +1510,7 @@ function route() {
   }
 }
 window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', afterRoute);
 window.addEventListener('unhandledrejection', (e) => { const m = $('main'); if (m) m.innerHTML = `<p class="empty">שגיאה בטעינה: ${esc(e.reason && e.reason.message)}</p>`; });
 applyTheme();
 startTranslating(() => S.lang === 'en');
@@ -1409,9 +1618,12 @@ function showDedication() {
   d.innerHTML = `<div class="splash-in"><div class="splash-candle">${CANDLE_SVG}</div><p class="splash-t">${DEDICATION.title}</p><p class="splash-r">${DEDICATION.rel}</p><p class="splash-n">${DEDICATION.name}</p><p class="splash-d">${DEDICATION.date}</p><p class="splash-e">${DEDICATION.end}</p></div>`;
   }
   const close = () => { if (!d.parentNode) return; d.classList.add('out'); setTimeout(() => d.remove(), 450); };
+  // on the yahrzeit the window stays open, with a way to the Tehillim and Mishnayot
+  const yz = isYahrzeit(nowHDate(S.city, NOW()).hd);
+  if (yz) $('.splash-in', d).insertAdjacentHTML('beforeend', `<p class="splash-y">${S.lang === 'en' ? 'Today is his yahrzeit' : 'היום יום השנה לפטירתו'}</p><a class="splash-b" href="#azkara">${S.lang === 'en' ? 'Tehillim and Mishnayot in his memory' : 'תהילים ומשניות לעילוי נשמתו'}</a>`);
   d.addEventListener('click', close);
   document.body.appendChild(d);
-  setTimeout(close, 3000);
+  if (!yz) setTimeout(close, 3000);
 }
 
 // tapping an opened halacha folds it back

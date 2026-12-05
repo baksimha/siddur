@@ -23,7 +23,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
         web.setWebViewClient(new WebViewClient());
-        web.addJavascriptInterface(new AppStore(getSharedPreferences("place", MODE_PRIVATE)), "AppStore");
+        web.addJavascriptInterface(new AppStore(this, getSharedPreferences("place", MODE_PRIVATE)), "AppStore");
         setContentView(web);
         // after an app update, drop the WebView cache so the new app code is used, not the old cached one
         int vc = 0;
@@ -70,7 +70,15 @@ public class MainActivity extends Activity {
     /** Small key-value store for the page; commit() writes at once, so the place survives the app being closed. */
     static class AppStore {
         private final SharedPreferences p;
-        AppStore(SharedPreferences p) { this.p = p; }
+        private final Activity a;
+        AppStore(Activity a, SharedPreferences p) { this.a = a; this.p = p; }
+        /** The screen stays on while a prayer or a book is open (the page asks; it lets go on other pages). */
+        @JavascriptInterface public void keepOn(boolean on) {
+            a.runOnUiThread(() -> {
+                if (on) a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
         @JavascriptInterface public void set(String k, String v) { p.edit().putString(k, v).commit(); }
         @JavascriptInterface public String get(String k) { return p.getString(k, null); }
     }
