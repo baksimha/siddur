@@ -2,7 +2,7 @@ import { fixEnglish } from './en_fix.js';
 import { BRACHOT, BRACHOT_CATS } from './brachot.js';
 import { getLeyningForParsha } from '@hebcal/leyning';
 import { parshiot } from '@hebcal/core';
-import { prepareEnglish, englishFor } from './en_fill.js';
+import { prepareEnglish, englishFor, addPairs } from './en_fill.js';
 import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey } from './cal.js';
 import { gematriya } from '@hebcal/core';
 import { renderSegments, strip, flatten, transformHtml } from './siddur.js';
@@ -514,10 +514,10 @@ async function renderPrayer(id) {
       const ref = k && fs[k];
       if (ref === 'polin') {
         const sel = await load('selichot');
-        body += itemsToHtml(renderSegments(flatten(sel['Fast of Gedaliah']), ctx, S));
+        body += await selichotHtml(flatten(sel['Fast of Gedaliah']), ctx);
       } else if (ref) {
         const node = getPath(sid, ref);
-        if (node) body += itemsToHtml(renderSegments(flatten(node), ctx, S));
+        if (node) body += await selichotHtml(flatten(node), ctx);
       }
     }
     for (const pth of part.p || []) {
@@ -837,6 +837,18 @@ async function renderChatzot() {
   $('main').innerHTML = Object.entries(d).map(([k, v]) => `<h2 class="ph">${T[k] || k}</h2>${itemsToHtml(renderSegments(v, ctx, S))}`).join('');
 }
 
+// Selichot with the English under each passage when the translation is switched on
+async function selichotHtml(segs, ctx) {
+  segs = segs.filter((x) => typeof x === 'string');
+  let en = null;
+  if (showEn()) {
+    await prepareEnglish(load).catch(() => null);
+    addPairs(await load('en_selichot').catch(() => null));
+    en = segs.map((x) => englishFor(x));
+  }
+  return itemsToHtml(renderSegments(segs, ctx, S, { en }));
+}
+
 async function renderSelichot() {
   page('סליחות', '<p class="loading">טוען…</p>', { back: '#home', nav: false, cls: 'reading' });
   const ctx = ctxFor(null);
@@ -857,7 +869,7 @@ async function renderSelichot() {
     let segs = [];
     if (ref === 'polin') segs = flatten(sel['Fast of Gedaliah']);
     else if (ref) segs = flatten(getPath(await load(S.nusach), ref) || []);
-    $('main').innerHTML = `<h2 class="ph">סליחות ל${FAST_HE[fastKey]}</h2>` + (segs.length ? itemsToHtml(renderSegments(segs.filter((x) => typeof x === 'string'), ctx, S)) : '<p class="empty">אין סליחות לצום הזה בנוסח הזה.</p>');
+    $('main').innerHTML = `<h2 class="ph">סליחות ל${FAST_HE[fastKey]}</h2>` + (segs.length ? await selichotHtml(segs, ctx) : '<p class="empty">אין סליחות לצום הזה בנוסח הזה.</p>');
     return;
   }
   const fastList = `<h2 class="ph">תעניות ציבור</h2><div class="list">${Object.keys(FAST_HE).map((k) => `<a href="#selichot-fast-${k}">${FAST_HE[k]}</a>`).join('')}</div>`;
@@ -869,18 +881,19 @@ async function renderSelichot() {
     }
     const em = await load('selichot_edot');
     const intro = '';
-    $('main').innerHTML = intro + itemsToHtml(renderSegments(flatten(em), ctx, S));
+    $('main').innerHTML = intro + await selichotHtml(flatten(em), ctx);
     return;
   }
-  const key = ctx.selichot ? selichotKey(ctx.hd) : (location.hash.includes('-') ? decodeURIComponent(location.hash.slice(location.hash.indexOf('-') + 1)).replace(/_/g, ' ') : null);
+  let key = ctx.selichot ? selichotKey(ctx.hd) : (location.hash.includes('-') ? decodeURIComponent(location.hash.slice(location.hash.indexOf('-') + 1)).replace(/_/g, ' ') : null);
+  if (key && !sel[key]) key = null;
   if (!key) {
     $('main').innerHTML = `<p class="empty">היום לא אומרים סליחות. בימים שאומרים – בתעניות ציבור, וממוצאי השבת שלפני ראש השנה ועד ערב יום כיפור – הן יופיעו לבד במסך הבית.</p>
       ${fastList}<h2 class="ph">ימי הרחמים</h2><div class="list">${Object.keys(sel).map((k) => `<a href="#selichot-${k.replace(/ /g, '_')}">${HE[k] || k}</a>`).join('')}</div>`;
     return;
   }
   const node = sel[key];
-  const segs = Array.isArray(node) ? node : Object.values(node).flat(3);
-  $('main').innerHTML = `<h2 class="ph">${HE[key] || key}</h2>` + itemsToHtml(renderSegments(segs.filter((x) => typeof x === 'string'), ctx, S));
+  const segs = flatten(node);
+  $('main').innerHTML = `<h2 class="ph">${HE[key] || key}</h2>` + await selichotHtml(segs, ctx);
 }
 
 /* ---------------- tehillim & tanakh ---------------- */
