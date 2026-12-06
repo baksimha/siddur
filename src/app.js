@@ -130,7 +130,7 @@ function page(title, body, opts = {}) {
   <main class="mn ${opts.cls || ''}">${body}</main>${opts.nav === false ? '' : nav(opts.nav || '')}`;
   const reading = /\breading\b/.test(opts.cls || '');
   if (reading) addReadTools(title);
-  keepAwake(reading && S.awake !== false);
+  keepAwake(S.awake !== false);
   window.scrollTo(0, 0);
 }
 
@@ -159,7 +159,7 @@ function keepAwake(on) {
     else if (!on && wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
   } catch (e) { /* not available here */ }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('.rtools')) keepAwake(S.awake !== false); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(S.awake !== false); });
 function toast(t) {
   const old = $('.toast'); if (old) old.remove();
   const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t;
@@ -473,6 +473,7 @@ function itemsToHtml(items) {
     }
     if (it.k === 'heading') return `<h3 class="sh">${esc(it.html)}</h3>`;
     if (it.k === 'label') return `<p class="lbl">${esc(it.html)}</p>`;
+    if (it.k === 'fold') return `<details class="hal"><summary><b>${S.lang === 'en' ? 'Addition' : 'תוספת'}</b> ${esc(it.title)}</summary><p class="tx">${it.html}</p>${it.en ? enText(it.en) : ''}</details>`;
     if (it.k === 'note') {
       const t = String(it.html || '');
       if (t.length <= 45) return `<p class="note">${esc(t)}</p>`;
@@ -482,6 +483,21 @@ function itemsToHtml(items) {
     }
     return `<p class="tx${it.red ? ' ins' : ''}">${it.html}</p>` + (showEn() ? enText(it.en) : '');
   }).join('');
+}
+
+const ADDITIONS = [[/^אתה הוא יהוה האלהים הזן ומפרנס/, 'תפילה על הפרנסה (רשות, בשומע תפילה)']];
+function foldAdditions(items) {
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.k === 'note' || it.k === 'heading') continue;
+    const pl = strip(it.html || '').replace(/[\u0591-\u05C7]/g, '').trim();
+    const hit = ADDITIONS.find(([re]) => re.test(pl));
+    if (!hit) continue;
+    items[i] = { k: 'fold', title: hit[1], html: it.html, en: it.en };
+    // its own one-line instruction just above is no longer needed
+    const prev = items[i - 1];
+    if (prev && (prev.k === 'note' || prev.k === 'label') && /על מזונו|פרנס/.test(strip(prev.html || ''))) items.splice(i - 1, 1);
+  }
 }
 
 // Birkat Kohanim for the chazzan's repetition (Nusach Sefard): from the siddur's own "Priestly Blessing" section
@@ -507,6 +523,7 @@ async function renderPrayer(id) {
   let n = 0;
   for (const part of prog.parts) {
     if (part.cond && !evalPart(part.cond, ctx)) continue;
+    let readDone = false;
     let body = '';
     if (part.fastSelichot) {
       const fs = FAST_SEL[S.nusach] || FAST_SEL.sefard;
@@ -552,9 +569,18 @@ async function renderPrayer(id) {
         ranges, from: spec.from ?? part.from, to: spec.to ?? part.to, amidah: part.amidah,
         omer: part.omer ? ctx.omer : 0, hallel: part.hallel, songDay: spec.songDay ? ctx.dow : undefined,
       });
-      body += itemsToHtml(part.amidah ? groupRepetition(items) : items);
+      // optional personal additions inside the Amidah (the prayer for livelihood in Shome'a Tefilah) fold into one line, like a halacha
+      if (part.amidah) foldAdditions(items);
+      // the reading itself goes right after the oleh's first blessing ("...ונתן לנו את תורתו"), not after the whole service
+      const at = part.reading && !readDone ? items.findIndex((it) => /בחר בנו מכל העמים ונתן לנו את תורתו/.test(strip(it.html || '').replace(/[\u0591-\u05C7]/g, ''))) : -1;
+      if (at >= 0) {
+        let rd = '';
+        try { rd = await readingHtml(getLeyningOnDate(ctx.hd, true)); } catch (e) { /* no reading */ }
+        body += itemsToHtml(items.slice(0, at + 1)) + rd + itemsToHtml(items.slice(at + 1));
+        readDone = true;
+      } else body += itemsToHtml(part.amidah ? groupRepetition(items) : items);
     }
-    if (part.reading) {
+    if (part.reading && !readDone) {
       try { body += await readingHtml(getLeyningOnDate(ctx.hd, true)); } catch (e) { /* no reading */ }
     }
     if (!/class="tx/.test(body)) continue;
@@ -781,7 +807,7 @@ function renderBrachot() {
     const he = transformHtml(edot ? b.edot : b.text, ctx, S);
     return `<div class="bcard" data-k="${esc(key)}"><div class="brow">${head}</div><p class="tx">${he}</p>${showEn() || en ? enText(b.tr) : ''}</div>`;
   };
-  const chips = BRACHOT_CATS.map((c, i) => `<button class="bchip${i ? '' : ' on'}" data-cat="${c.id}" style="--c:${COL[c.color][0]}">${icon(c.icon, 16)}${L(c.he, c.en)}</button>`).join('');
+  const chips = `<button class="bchip on" data-cat="all" style="--c:${COL.blue[0]}">${L('הכל', 'All')}</button>` + BRACHOT_CATS.map((c) => `<button class="bchip" data-cat="${c.id}" style="--c:${COL[c.color][0]}">${icon(c.icon, 16)}${L(c.he, c.en)}</button>`).join('');
   const secs = BRACHOT_CATS.map((c) => `<section class="bsec" id="bc-${c.id}"><h2 class="bsh" style="--c:${COL[c.color][0]}">${icon(c.icon, 18)}${L(c.he, c.en)}</h2>${BRACHOT.filter((b) => b.cat === c.id).map(card).join('')}</section>`).join('');
   page(L('ברכות', 'Blessings'), `
     <div class="bbar"><label class="search">${icon('search', 20)}<input id="bq" type="search" placeholder="${L('חיפוש: ברק, מלך, שהכל…', 'Search: lightning, king, Shehakol…')}" aria-label="${L('חיפוש ברכה', 'Search a blessing')}"></label><nav class="bchips" aria-label="${L('קטגוריות', 'Categories')}">${chips}</nav></div>
@@ -789,34 +815,25 @@ function renderBrachot() {
   const bar = $('.bbar');
   const top = () => (document.querySelector('.hd') || { offsetHeight: 0 }).offsetHeight;
   bar.style.top = top() + 'px';
-  let lockUntil = 0;
+  // a category chip shows that category alone, so the page ends where the category ends; "All" shows everything
   const setOn = (id) => document.querySelectorAll('.bchip').forEach((x) => x.classList.toggle('on', x.dataset.cat === id));
-  document.querySelectorAll('.bchip').forEach((b) => b.addEventListener('click', () => {
-    const sec = document.getElementById('bc-' + b.dataset.cat);
-    if (!sec) return;
-    setOn(b.dataset.cat);
-    lockUntil = Date.now() + 1200;
-    window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - top() - bar.offsetHeight - 6, behavior: 'smooth' });
-  }));
-  // the chip follows the section being read
-  window.addEventListener('scroll', function onScroll() {
-    if (!document.querySelector('.brachot')) { window.removeEventListener('scroll', onScroll); return; }
-    if (Date.now() < lockUntil) return;
-    const y = top() + bar.offsetHeight + 60;
-    let cur = null;
-    document.querySelectorAll('.bsec').forEach((sec) => { if (!sec.hidden && sec.getBoundingClientRect().top <= y) cur = sec.id.slice(3); });
-    if (cur) setOn(cur);
-  }, { passive: true });
-  $('#bq').addEventListener('input', (e) => {
-    const q = norm(e.target.value.trim());
+  let cat = 'all';
+  const show = () => {
+    const q = norm($('#bq').value.trim());
     let any = false;
     document.querySelectorAll('.bsec').forEach((sec) => {
       let n = 0;
-      sec.querySelectorAll('.bcard').forEach((c) => { const ok = !q || c.dataset.k.includes(q); c.hidden = !ok; if (ok) n++; });
+      const inCat = cat === 'all' || sec.id === 'bc-' + cat;
+      sec.querySelectorAll('.bcard').forEach((c) => { const ok = inCat && (!q || c.dataset.k.includes(q)); c.hidden = !ok; if (ok) n++; });
       sec.hidden = !n; if (n) any = true;
     });
     $('.bnone').hidden = any;
-  });
+  };
+  document.querySelectorAll('.bchip').forEach((b) => b.addEventListener('click', () => {
+    cat = b.dataset.cat; setOn(cat); show();
+    window.scrollTo({ top: 0 });
+  }));
+  $('#bq').addEventListener('input', () => { if ($('#bq').value.trim() && cat !== 'all') { cat = 'all'; setOn(cat); } show(); });
 }
 
 async function renderTzara() {
@@ -1402,7 +1419,7 @@ function renderSettings() {
       <label class="sw"><span>תרגום לאנגלית מתחת לטקסט</span><input type="checkbox" id="trans" ${S.trans ? 'checked' : ''}></label>
       <label class="sw"><span>טעמי המקרא בקריאת התורה</span><input type="checkbox" id="taamim" ${S.taamim ? 'checked' : ''}></label>
       <label class="sw"><span>הצג הוראות והלכות קטנות</span><input type="checkbox" id="notes" ${S.notes ? 'checked' : ''}></label>
-      <label class="sw"><span>המסך נשאר דלוק בתפילה ובקריאה</span><input type="checkbox" id="awake" ${S.awake !== false ? 'checked' : ''}></label>
+      <label class="sw"><span>המסך לא נכבה כל עוד האפליקציה פתוחה</span><input type="checkbox" id="awake" ${S.awake !== false ? 'checked' : ''}></label>
       <label>גודל כתב <input type="range" id="font" min="16" max="36" step="1" value="${S.font}"></label>
       <p id="sample" style="margin:0">בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם</p>
     </section>
@@ -1418,7 +1435,7 @@ function renderSettings() {
   $('#hatima').value = S.hatima;
   $('#hatima').onchange = (e) => { S.hatima = e.target.value; save(); };
   $('#gender').value = S.gender || 'm';
-  $('#awake').onchange = (e) => { S.awake = e.target.checked; save(); };
+  $('#awake').onchange = (e) => { S.awake = e.target.checked; save(); keepAwake(S.awake); };
   $('#gender').onchange = (e) => { S.gender = e.target.value; save(); };
   $('#lang').value = S.lang;
   $('#lang').onchange = (e) => { S.lang = e.target.value; if (S.lang === 'en' && S.trans === false && !S._transSet) S.trans = true; save(); route(); };
@@ -1567,6 +1584,6 @@ function showDedication() {
 
 // tapping an opened halacha folds it back
 document.addEventListener('click', (e) => {
-  const n = e.target.closest && e.target.closest('details.hal[open] > .note');
+  const n = e.target.closest && e.target.closest('details.hal[open] > .note, details.hal[open] > .tx, details.hal[open] > .en');
   if (n) n.parentElement.open = false;
 });
