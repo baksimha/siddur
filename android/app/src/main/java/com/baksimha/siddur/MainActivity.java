@@ -72,6 +72,17 @@ public class MainActivity extends Activity {
         private final SharedPreferences p;
         private final Activity a;
         AppStore(Activity a, SharedPreferences p) { this.a = a; this.p = p; }
+        /** Vibrate for a number of minutes (asked when a prayer is opened); false if the phone did not allow it. */
+        @JavascriptInterface public boolean vibrateFor(int minutes) { return RingerReceiver.vibrateFor(a, minutes); }
+        /** Ring again now, ending the vibrate time early. */
+        @JavascriptInterface public void ringAgain() { RingerReceiver.restore(a); }
+        /** Until when the phone is on vibrate by this app (ms since 1970), or 0. */
+        @JavascriptInterface public String vibrateUntil() { return String.valueOf(RingerReceiver.until(a)); }
+        /** The current ringer: 0 silent, 1 vibrate, 2 normal. */
+        @JavascriptInterface public int ringerMode() {
+            android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(android.content.Context.AUDIO_SERVICE);
+            return am == null ? 2 : am.getRingerMode();
+        }
         /** The screen stays on while a prayer or a book is open (the page asks; it lets go on other pages). */
         @JavascriptInterface public void keepOn(boolean on) {
             a.runOnUiThread(() -> {
