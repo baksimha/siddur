@@ -1484,15 +1484,20 @@ function askVibrate(id, force) {
   if (!force && Date.now() - vibAskedAt < 20 * 60000) return; // asked a moment ago
   vibAskedAt = Date.now();
   let kind = hasDnd && (S.quietKind === 'dnd' || !ringing) ? 'dnd' : 'vib';
-  const rec = VIB_MIN[id] || 30;
-  const opts = [...new Set([rec, 15, 30, 60])].sort((x, y) => x - y);
+  // the last time chosen for this prayer is suggested next time
+  const last = (S.quietMin || {})[id];
+  const rec = last || VIB_MIN[id] || 30;
+  const opts = [...new Set([15, 30, 45, 60, 90, 120, rec])].filter((m) => m <= 120).sort((x, y) => x - y);
+  const lab = (m) => (m === 60 ? 'שעה' : m === 90 ? 'שעה וחצי' : m === 120 ? 'שעתיים' : m + ' דק׳');
   const d = document.createElement('div');
   d.className = 'sheet-bg';
   const title = () => (kind === 'dnd' ? 'להעביר את הטלפון ל"נא לא להפריע"?' : 'להעביר את הטלפון לרטט?');
   d.innerHTML = `<div class="wn vib" role="dialog" aria-label="שקט בזמן תפילה"><h2 id="vibt">${title()}</h2>
     ${hasDnd ? `<div class="vib-k" role="radiogroup"><button data-k="vib" role="radio">רטט</button><button data-k="dnd" role="radio">נא לא להפריע</button></div>` : ''}
     <p class="hint" id="vibh">הטלפון יחזור לבד למצב הרגיל אחרי הזמן שתבחרו.</p>
-    <div class="vib-b">${opts.map((m) => `<button data-m="${m}" class="${m === rec ? 'rec' : ''}">${m === 60 ? 'שעה' : m + ' דק׳'}</button>`).join('')}</div>
+    <div class="vib-b">${opts.map((m) => `<button data-m="${m}" class="${m === rec ? 'rec' : ''}">${lab(m)}</button>`).join('')}</div>
+    <div class="vib-c"><label for="vibmin">זמן אחר:</label><input id="vibmin" type="number" inputmode="numeric" min="5" max="720" step="5" placeholder="דקות"><button data-custom>אישור</button></div>
+    <button class="vib-long" data-m="720">עד שאחזיר בעצמי (לכל היותר 12 שעות)</button>
     <div class="vib-p" id="vibp" hidden><p>כדי שהסידור יוכל להפעיל "נא לא להפריע", צריך לאשר לו את זה פעם אחת בהגדרות הטלפון: מוצאים את "סידור" ברשימה ומפעילים. אחר כך חוזרים לכאן ובוחרים זמן.</p><button data-perm>לפתוח את ההגדרות</button></div>
     <label class="vib-n"><input type="checkbox" id="vibno"> לא לשאול שוב (אפשר להחזיר בהגדרות)</label>
     <div class="wn-b"><span></span><button data-m="0" class="no">לא תודה</button></div></div>`;
@@ -1507,7 +1512,11 @@ function askVibrate(id, force) {
     if (b && b.dataset.k) { if (b.disabled) return; kind = b.dataset.k; S.quietKind = kind; save(); mark(); return; }
     if (b && b.dataset.perm !== undefined) { try { n.askDndAccess(); } catch (err) { /* older app */ } return; }
     if (e.target !== d && !b) return;
-    const m = b ? +b.dataset.m : 0;
+    let m = b ? +b.dataset.m : 0;
+    if (b && b.dataset.custom !== undefined) {
+      m = Math.round(+$('#vibmin', d).value);
+      if (!(m >= 5 && m <= 720)) { $('#vibmin', d).focus(); toast('בחרו בין 5 ל-720 דקות'); return; }
+    }
     if (m && kind === 'dnd') {
       let allowed = false;
       try { allowed = n.dndAllowed(); } catch (err) { allowed = false; }
@@ -1516,10 +1525,11 @@ function askVibrate(id, force) {
     if ($('#vibno', d) && $('#vibno', d).checked) { S.vibAsk = false; save(); }
     d.remove();
     if (!m) return;
+    if (id && m < 720) { S.quietMin = { ...(S.quietMin || {}), [id]: m }; save(); }
     let ok = false;
     try { ok = kind === 'dnd' ? n.dndFor(m) : n.vibrateFor(m); } catch (err) { ok = false; }
     const until = new Date(Date.now() + m * 60000).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
-    toast(ok ? `${kind === 'dnd' ? '"נא לא להפריע" פועל' : 'הטלפון ברטט'} עד ${until}` : 'הטלפון לא אפשר את השינוי');
+    toast(ok ? `${kind === 'dnd' ? '"נא לא להפריע" פועל' : 'הטלפון ברטט'} ${m >= 720 ? 'עד שתחזירו בהגדרות' : 'עד ' + until}` : 'הטלפון לא אפשר את השינוי');
   });
   if (force) { document.body.appendChild(d); return; }
   setTimeout(() => { if (!document.querySelector('.splash')) document.body.appendChild(d); else setTimeout(() => document.body.appendChild(d), 2600); }, 400);
@@ -1529,7 +1539,7 @@ function askVibrate(id, force) {
 const APP_VER = '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
-  { d: '6.12.2026', items: ['כשפותחים תפילה, האפליקציה שואלת אם להשקיט את הטלפון – רטט או "נא לא להפריע" – והוא חוזר לבד למצב הרגיל אחרי הזמן שבחרתם'] },
+  { d: '6.12.2026', items: ['זמני שקט ארוכים יותר: עד שעתיים, זמן אחר לבחירה, או עד שתחזירו בעצמכם; הזמן האחרון שבחרתם לכל תפילה מוצע שוב', 'כשפותחים תפילה, האפליקציה שואלת אם להשקיט את הטלפון – רטט או "נא לא להפריע" – והוא חוזר לבד למצב הרגיל אחרי הזמן שבחרתם'] },
   { d: '6.12.2026', items: ['על הניסים כולו באדום, כולל הפתיחה, ומופיע רק בחנוכה ובפורים', 'הקריאה בתורה מופיעה במקומה, מיד אחרי ברכת העולה', 'דף הברכות: לחיצה על קטגוריה מציגה רק אותה, וכפתור "הכל"', 'התפילה על הפרנסה בשומע תפילה מקופלת כמו הלכה', 'המסך לא נכבה כל עוד האפליקציה פתוחה (אפשר לכבות בהגדרות)', 'דף "אודות" ו"מה חדש"'] },
   { d: '6.12.2026', items: ['ספרים חדשים: משנה, גמרא, רמב״ם, שולחן ערוך מלא, ספר החינוך, מסילת ישרים, אורחות צדיקים', 'סליחות באנגלית', 'סליחות ימי הרחמים הופיעו ריקות – תוקן'], books: true },
   { d: '5.12.2026', items: ['זמני היום: הדלקת נרות, צאת השבת, חצות הלילה, מעבר בין ימים', 'כפתורי גודל כתב וסימנייה בתוך כל תפילה וספר', 'הסימניות שלי', 'חיפוש בתוך הטקסט של הסידור', 'דף לעילוי נשמת, וחלון מיוחד ביום השנה', 'ברכת כהנים בחזרת הש״ץ בספרד ובעדות המזרח', 'תרגום לאנגלית להלל, למוסף ראש חודש ועוד', 'תהילים יומי באותיות עבריות'] },
