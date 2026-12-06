@@ -1278,16 +1278,17 @@ function askVibrate(id, force) {
   // the last time chosen for this prayer is suggested next time
   const last = (S.quietMin || {})[id];
   const rec = last || VIB_MIN[id] || 30;
-  const opts = [...new Set([15, 30, 45, 60, 90, 120, rec])].filter((m) => m <= 120).sort((x, y) => x - y);
-  const lab = (m) => (m === 60 ? 'שעה' : m === 90 ? 'שעה וחצי' : m === 120 ? 'שעתיים' : m + ' דק׳');
+  const dur = (m) => { const h = Math.floor(m / 60), r = m % 60; return (h ? (h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h + ' שעות') : '') + (h && r ? ' ו-' : '') + (r ? r + ' דק׳' : ''); };
   const d = document.createElement('div');
   d.className = 'sheet-bg';
   const title = () => (kind === 'dnd' ? 'להעביר את הטלפון ל"נא לא להפריע"?' : 'להעביר את הטלפון לרטט?');
   d.innerHTML = `<div class="wn vib" role="dialog" aria-label="שקט בזמן תפילה"><h2 id="vibt">${title()}</h2>
     ${hasDnd ? `<div class="vib-k" role="radiogroup"><button data-k="vib" role="radio">רטט</button><button data-k="dnd" role="radio">נא לא להפריע</button></div>` : ''}
     <p class="hint" id="vibh">הטלפון יחזור לבד למצב הרגיל אחרי הזמן שתבחרו.</p>
-    <div class="vib-b">${opts.map((m) => `<button data-m="${m}" class="${m === rec ? 'rec' : ''}">${lab(m)}</button>`).join('')}</div>
-    <div class="vib-c"><label for="vibmin">זמן אחר:</label><input id="vibmin" type="number" inputmode="numeric" min="5" max="720" step="5" placeholder="דקות"><button data-custom>אישור</button></div>
+    <div class="vib-s"><div class="vib-v" id="vibv" aria-live="polite"></div>
+      <input type="range" id="vibr" min="5" max="240" step="5" value="${Math.min(240, rec)}" aria-label="כמה זמן">
+      <div class="vib-ends"><span>5 דק׳</span><span>4 שעות</span></div>
+      <button class="vib-go" data-go>להשקיט</button></div>
     <button class="vib-long" data-m="720">עד שאחזיר בעצמי (לכל היותר 12 שעות)</button>
     <div class="vib-p" id="vibp" hidden><p>כדי שהסידור יוכל להפעיל "נא לא להפריע", צריך לאשר לו את זה פעם אחת בהגדרות הטלפון: מוצאים את "סידור להר הבית" ברשימה ומפעילים. אחר כך חוזרים לכאן ובוחרים זמן.</p><button data-perm>לפתוח את ההגדרות</button></div>
     <label class="vib-n"><input type="checkbox" id="vibno"> לא לשאול שוב (אפשר להחזיר בהגדרות)</label>
@@ -1298,16 +1299,20 @@ function askVibrate(id, force) {
     $('#vibp', d).hidden = true;
   };
   mark();
+  const showV = () => {
+    const m = +$('#vibr', d).value;
+    const t = new Date(Date.now() + m * 60000).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+    $('#vibv', d).innerHTML = `<b>${dur(m)}</b> · עד ${t}`;
+  };
+  $('#vibr', d).addEventListener('input', showV);
+  showV();
   d.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (b && b.dataset.k) { if (b.disabled) return; kind = b.dataset.k; S.quietKind = kind; save(); mark(); return; }
     if (b && b.dataset.perm !== undefined) { try { n.askDndAccess(); } catch (err) { /* older app */ } return; }
     if (e.target !== d && !b) return;
     let m = b ? +b.dataset.m : 0;
-    if (b && b.dataset.custom !== undefined) {
-      m = Math.round(+$('#vibmin', d).value);
-      if (!(m >= 5 && m <= 720)) { $('#vibmin', d).focus(); toast('בחרו בין 5 ל-720 דקות'); return; }
-    }
+    if (b && b.dataset.go !== undefined) m = +$('#vibr', d).value;
     if (m && kind === 'dnd') {
       let allowed = false;
       try { allowed = n.dndAllowed(); } catch (err) { allowed = false; }
