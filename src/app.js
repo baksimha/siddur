@@ -513,6 +513,7 @@ function kohanimSegs() {
 }
 
 async function renderPrayer(id) {
+  askVibrate(id);
   const prog = P[id];
   page(prog.title, '<p class="loading">טוען…</p>', { back: '#home', nav: false, cls: 'reading', right: `<button class="jump" id="jumpBtn">${icon('list', 18)}קפיצה</button>` });
   const sid = await load(S.nusach);
@@ -1464,10 +1465,47 @@ async function renderMusar(book, b) {
   page(`${name} · ${label(i)}`, paras(i === 0 ? t.i : t.c[i - 1]) + pagerOf(i, t.c.length, (j) => `#${pre}-${j}`, isM ? 'פרק' : 'שער', 0), { back: '#' + pre, nav: false, cls: 'reading' });
 }
 
+/* ---------------- vibrate during prayer (Android app only) ---------------- */
+const VIB_MIN = { shacharit: 45, mincha: 15, maariv: 20 };
+let vibAskedAt = 0;
+function askVibrate(id) {
+  const n = NATIVE_APP;
+  if (!n || !n.vibrateFor || S.vibAsk === false) return;
+  try {
+    if (n.ringerMode() !== 2) return; // already on vibrate or silent
+    if (+n.vibrateUntil() > Date.now()) return;
+  } catch (e) { return; }
+  if (Date.now() - vibAskedAt < 20 * 60000) return; // asked a moment ago
+  vibAskedAt = Date.now();
+  const rec = VIB_MIN[id] || 30;
+  const opts = [...new Set([rec, 15, 30, 60])].sort((a, b) => a - b);
+  const d = document.createElement('div');
+  d.className = 'sheet-bg';
+  d.innerHTML = `<div class="wn vib" role="dialog" aria-label="רטט"><h2>להעביר את הטלפון לרטט?</h2>
+    <p class="hint">הצלצול יחזור לבד אחרי הזמן שתבחרו.</p>
+    <div class="vib-b">${opts.map((m) => `<button data-m="${m}" class="${m === rec ? 'rec' : ''}">${m === 60 ? 'שעה' : m + ' דק׳'}</button>`).join('')}</div>
+    <label class="vib-n"><input type="checkbox" id="vibno"> לא לשאול שוב (אפשר להחזיר בהגדרות)</label>
+    <div class="wn-b"><span></span><button data-m="0" class="no">לא תודה</button></div></div>`;
+  d.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (e.target !== d && !b) return;
+    if ($('#vibno', d) && $('#vibno', d).checked) { S.vibAsk = false; save(); }
+    const m = b ? +b.dataset.m : 0;
+    d.remove();
+    if (!m) return;
+    let ok = false;
+    try { ok = n.vibrateFor(m); } catch (err) { ok = false; }
+    const until = new Date(Date.now() + m * 60000).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+    toast(ok ? `הטלפון ברטט עד ${until}` : 'הטלפון לא אפשר להעביר לרטט');
+  });
+  setTimeout(() => { if (!document.querySelector('.splash')) document.body.appendChild(d); else setTimeout(() => document.body.appendChild(d), 2600); }, 400);
+}
+
 /* ---------------- about and what's new ---------------- */
 const APP_VER = '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '6.12.2026', items: ['כשפותחים תפילה, האפליקציה שואלת אם להעביר את הטלפון לרטט, והצלצול חוזר לבד אחרי הזמן שבחרתם'] },
   { d: '6.12.2026', items: ['על הניסים כולו באדום, כולל הפתיחה, ומופיע רק בחנוכה ובפורים', 'הקריאה בתורה מופיעה במקומה, מיד אחרי ברכת העולה', 'דף הברכות: לחיצה על קטגוריה מציגה רק אותה, וכפתור "הכל"', 'התפילה על הפרנסה בשומע תפילה מקופלת כמו הלכה', 'המסך לא נכבה כל עוד האפליקציה פתוחה (אפשר לכבות בהגדרות)', 'דף "אודות" ו"מה חדש"'] },
   { d: '6.12.2026', items: ['ספרים חדשים: משנה, גמרא, רמב״ם, שולחן ערוך מלא, ספר החינוך, מסילת ישרים, אורחות צדיקים', 'סליחות באנגלית', 'סליחות ימי הרחמים הופיעו ריקות – תוקן'], books: true },
   { d: '5.12.2026', items: ['זמני היום: הדלקת נרות, צאת השבת, חצות הלילה, מעבר בין ימים', 'כפתורי גודל כתב וסימנייה בתוך כל תפילה וספר', 'הסימניות שלי', 'חיפוש בתוך הטקסט של הסידור', 'דף לעילוי נשמת, וחלון מיוחד ביום השנה', 'ברכת כהנים בחזרת הש״ץ בספרד ובעדות המזרח', 'תרגום לאנגלית להלל, למוסף ראש חודש ועוד', 'תהילים יומי באותיות עבריות'] },
@@ -1646,6 +1684,12 @@ async function renderAzkara() {
   $('main').innerHTML = h;
 }
 /* ---------------- settings ---------------- */
+function vibUntilText() {
+  let u = 0;
+  try { u = +NATIVE_APP.vibrateUntil(); } catch (e) { u = 0; }
+  if (!u || u < Date.now()) return '';
+  return `<p class="hint">הטלפון ברטט עד ${new Date(u).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })} · <button type="button" id="ringnow" class="linkbtn">להחזיר צלצול עכשיו</button></p>`;
+}
 function renderSettings() {
   page('הגדרות', `
     <section class="card form">
@@ -1671,6 +1715,7 @@ function renderSettings() {
       <label class="sw"><span>טעמי המקרא בקריאת התורה</span><input type="checkbox" id="taamim" ${S.taamim ? 'checked' : ''}></label>
       <label class="sw"><span>הצג הוראות והלכות קטנות</span><input type="checkbox" id="notes" ${S.notes ? 'checked' : ''}></label>
       <label class="sw"><span>המסך לא נכבה כל עוד האפליקציה פתוחה</span><input type="checkbox" id="awake" ${S.awake !== false ? 'checked' : ''}></label>
+      ${NATIVE_APP && NATIVE_APP.vibrateFor ? `<label class="sw"><span>לשאול אם להעביר לרטט כשפותחים תפילה</span><input type="checkbox" id="vibask" ${S.vibAsk !== false ? 'checked' : ''}></label>${vibUntilText()}` : ''}
       <label>גודל כתב <input type="range" id="font" min="16" max="36" step="1" value="${S.font}"></label>
       <p id="sample" style="margin:0">בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם</p>
     </section>
@@ -1684,6 +1729,8 @@ function renderSettings() {
   $('#nusach').value = S.nusach;
   $('#gender').value = S.gender || 'm';
   $('#awake').onchange = (e) => { S.awake = e.target.checked; save(); keepAwake(S.awake); };
+  if ($('#vibask')) $('#vibask').onchange = (e) => { S.vibAsk = e.target.checked; save(); };
+  if ($('#ringnow')) $('#ringnow').onclick = () => { try { NATIVE_APP.ringAgain(); } catch (e) { /* older app */ } toast('הצלצול חזר'); renderSettings(); };
   $('#gender').onchange = (e) => { S.gender = e.target.value; save(); };
   $('#lang').value = S.lang;
   $('#lang').onchange = (e) => { S.lang = e.target.value; if (S.lang === 'en' && S.trans === false && !S._transSet) S.trans = true; save(); route(); };
