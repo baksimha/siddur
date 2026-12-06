@@ -1468,17 +1468,22 @@ async function renderMusar(book, b) {
 /* ---------------- quiet phone during prayer: vibrate or Do Not Disturb (Android app only) ---------------- */
 const VIB_MIN = { shacharit: 45, mincha: 15, maariv: 20 };
 let vibAskedAt = 0;
-function askVibrate(id) {
+// force: opened from Settings by hand, so it is shown whatever the phone's state
+function askVibrate(id, force) {
   const n = NATIVE_APP;
-  if (!n || !n.vibrateFor || S.vibAsk === false) return;
-  try {
-    if (n.ringerMode() !== 2) return; // already on vibrate or silent
-    if (+n.vibrateUntil() > Date.now()) return;
-  } catch (e) { return; }
-  if (Date.now() - vibAskedAt < 20 * 60000) return; // asked a moment ago
-  vibAskedAt = Date.now();
+  if (!n || !n.vibrateFor || (!force && S.vibAsk === false)) return;
   const hasDnd = !!n.dndFor;
-  let kind = hasDnd && S.quietKind === 'dnd' ? 'dnd' : 'vib';
+  let ringing = true, dndOn = false;
+  try {
+    ringing = n.ringerMode() === 2;
+    dndOn = hasDnd && n.dndOn ? n.dndOn() : false;
+    if (!force && +n.vibrateUntil() > Date.now()) return; // already quiet by this app
+  } catch (e) { return; }
+  // a phone that is already on vibrate or silent can still be offered Do Not Disturb; one already in Do Not Disturb is left alone
+  if (!force && (dndOn || (!ringing && !hasDnd))) return;
+  if (!force && Date.now() - vibAskedAt < 20 * 60000) return; // asked a moment ago
+  vibAskedAt = Date.now();
+  let kind = hasDnd && (S.quietKind === 'dnd' || !ringing) ? 'dnd' : 'vib';
   const rec = VIB_MIN[id] || 30;
   const opts = [...new Set([rec, 15, 30, 60])].sort((x, y) => x - y);
   const d = document.createElement('div');
@@ -1492,14 +1497,14 @@ function askVibrate(id) {
     <label class="vib-n"><input type="checkbox" id="vibno"> לא לשאול שוב (אפשר להחזיר בהגדרות)</label>
     <div class="wn-b"><span></span><button data-m="0" class="no">לא תודה</button></div></div>`;
   const mark = () => {
-    d.querySelectorAll('.vib-k button').forEach((x) => { const on = x.dataset.k === kind; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+    d.querySelectorAll('.vib-k button').forEach((x) => { const on = x.dataset.k === kind; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); if (x.dataset.k === 'vib' && !ringing) { x.disabled = true; x.textContent = 'רטט (כבר פועל)'; } });
     $('#vibt', d).textContent = title();
     $('#vibp', d).hidden = true;
   };
   mark();
   d.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (b && b.dataset.k) { kind = b.dataset.k; S.quietKind = kind; save(); mark(); return; }
+    if (b && b.dataset.k) { if (b.disabled) return; kind = b.dataset.k; S.quietKind = kind; save(); mark(); return; }
     if (b && b.dataset.perm !== undefined) { try { n.askDndAccess(); } catch (err) { /* older app */ } return; }
     if (e.target !== d && !b) return;
     const m = b ? +b.dataset.m : 0;
@@ -1516,6 +1521,7 @@ function askVibrate(id) {
     const until = new Date(Date.now() + m * 60000).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
     toast(ok ? `${kind === 'dnd' ? '"נא לא להפריע" פועל' : 'הטלפון ברטט'} עד ${until}` : 'הטלפון לא אפשר את השינוי');
   });
+  if (force) { document.body.appendChild(d); return; }
   setTimeout(() => { if (!document.querySelector('.splash')) document.body.appendChild(d); else setTimeout(() => document.body.appendChild(d), 2600); }, 400);
 }
 
@@ -1733,7 +1739,7 @@ function renderSettings() {
       <label class="sw"><span>טעמי המקרא בקריאת התורה</span><input type="checkbox" id="taamim" ${S.taamim ? 'checked' : ''}></label>
       <label class="sw"><span>הצג הוראות והלכות קטנות</span><input type="checkbox" id="notes" ${S.notes ? 'checked' : ''}></label>
       <label class="sw"><span>המסך לא נכבה כל עוד האפליקציה פתוחה</span><input type="checkbox" id="awake" ${S.awake !== false ? 'checked' : ''}></label>
-      ${NATIVE_APP && NATIVE_APP.vibrateFor ? `<label class="sw"><span>לשאול אם להשקיט את הטלפון (רטט / נא לא להפריע) כשפותחים תפילה</span><input type="checkbox" id="vibask" ${S.vibAsk !== false ? 'checked' : ''}></label>${vibUntilText()}` : ''}
+      ${NATIVE_APP && NATIVE_APP.vibrateFor ? `<label class="sw"><span>לשאול אם להשקיט את הטלפון (רטט / נא לא להפריע) כשפותחים תפילה</span><input type="checkbox" id="vibask" ${S.vibAsk !== false ? 'checked' : ''}></label>${vibUntilText()}<button type="button" class="qbtn" id="quietnow">להשקיט את הטלפון עכשיו…</button>` : ''}
       <label>גודל כתב <input type="range" id="font" min="16" max="36" step="1" value="${S.font}"></label>
       <p id="sample" style="margin:0">בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם</p>
     </section>
@@ -1748,6 +1754,7 @@ function renderSettings() {
   $('#gender').value = S.gender || 'm';
   $('#awake').onchange = (e) => { S.awake = e.target.checked; save(); keepAwake(S.awake); };
   if ($('#vibask')) $('#vibask').onchange = (e) => { S.vibAsk = e.target.checked; save(); };
+  if ($('#quietnow')) $('#quietnow').onclick = () => askVibrate('', true);
   if ($('#ringnow')) $('#ringnow').onclick = () => { try { NATIVE_APP.ringAgain(); } catch (e) { /* older app */ } toast('הטלפון חזר למצב רגיל'); renderSettings(); };
   $('#gender').onchange = (e) => { S.gender = e.target.value; save(); };
   $('#lang').value = S.lang;
