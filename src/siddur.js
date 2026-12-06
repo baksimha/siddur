@@ -51,6 +51,12 @@ export function classify(seg) {
   if (ib && !NIK.test(ib[1]) && NIK.test(strip(ib[2]))) {
     return { t: 'text', html: ib[2].replace(/(<\/small>\s*)+$/, ''), small: false, cond: condFromLabel(ib[1]) || null, inlineLabel: ib[1] };
   }
+  // "<small>בפורים אומרים <b>בִּימֵי…</b>…": the day's paragraph with its label run in, no colon
+  const dl = plain.match(/^\s*(בחנוכה|בפורים)\s+אומרים:?\s*/);
+  if (dl && NIK.test(plain.slice(dl[0].length, dl[0].length + 20))) {
+    const body = s.replace(/^((?:\s*<small>)*)\s*(בחנוכה|בפורים)\s+אומרים:?\s*(<\/small>)?\s*/, '$1');
+    return { t: 'text', html: body, small: false, cond: dl[1] === 'בחנוכה' ? 'chanukah' : 'purim' };
+  }
   // a small paragraph that opens with plain (unvocalized) words is an instruction, unless it is a known variant
   if (smallWrapped && !NIK.test(plain.slice(0, 22))) {
     const lm = plain.match(/^\s*\(?([^:\u05B0-\u05BC]{2,40}):/);

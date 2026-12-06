@@ -310,7 +310,7 @@ export function condFromLabel(raw) {
 }
 
 export const RED = new Set(['ayt', '!winter', 'winter', '!talumatar', 'talumatar', 'rc', 'rc|cholhamoed', 'cholPesach',
-  'cholSukkot', 'chanukah', 'purim', 'fast', 'tishabav', 'sick']);
+  'cholSukkot', 'chanukah', 'purim', 'chanukah|purim', 'fast', 'tishabav', 'sick']);
 export const SINGLE = new Set(['!winter', 'winter', '!talumatar', 'talumatar']);
 
 export function evalCond(c, ctx) {
