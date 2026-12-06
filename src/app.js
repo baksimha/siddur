@@ -1496,7 +1496,10 @@ function renderAbout() {
 function showWhatsNew() {
   let seen = null;
   try { seen = localStorage.getItem('siddur.seenVer'); localStorage.setItem('siddur.seenVer', APP_VER); } catch (e) { return; }
-  if (!seen || seen === APP_VER || /__APP/.test(APP_VER)) return;
+  // no record yet: a fresh install says nothing, but an update from a version before this window (settings already saved) shows it
+  let updated = !!seen;
+  if (!seen) { try { updated = !!localStorage.getItem('siddur.settings'); } catch (e) { /* storage off */ } }
+  if (!updated || seen === APP_VER || /__APP/.test(APP_VER)) return;
   const c = changesFor()[0];
   const d = document.createElement('div');
   d.className = 'sheet-bg';
