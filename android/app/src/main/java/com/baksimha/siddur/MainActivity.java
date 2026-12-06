@@ -74,6 +74,16 @@ public class MainActivity extends Activity {
         AppStore(Activity a, SharedPreferences p) { this.a = a; this.p = p; }
         /** Vibrate for a number of minutes (asked when a prayer is opened); false if the phone did not allow it. */
         @JavascriptInterface public boolean vibrateFor(int minutes) { return RingerReceiver.vibrateFor(a, minutes); }
+        /** Do Not Disturb for a number of minutes; false if the user has not allowed the app to set it. */
+        @JavascriptInterface public boolean dndFor(int minutes) { return RingerReceiver.dndFor(a, minutes); }
+        /** Whether the user has allowed this app to turn Do Not Disturb on and off. */
+        @JavascriptInterface public boolean dndAllowed() { return RingerReceiver.dndAllowed(a); }
+        /** Opens the system screen where the user allows the app to use Do Not Disturb. */
+        @JavascriptInterface public void askDndAccess() {
+            a.runOnUiThread(() -> {
+                try { a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); } catch (Exception e) { /* not on this phone */ }
+            });
+        }
         /** Ring again now, ending the vibrate time early. */
         @JavascriptInterface public void ringAgain() { RingerReceiver.restore(a); }
         /** Until when the phone is on vibrate by this app (ms since 1970), or 0. */
