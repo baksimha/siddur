@@ -1335,6 +1335,7 @@ function askVibrate(id, force) {
 const APP_VER = '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '6.12.2026', items: ['בהגדרות: כמה זמן אחרי שיוצאים האפליקציה עדיין חוזרת לאותו מקום (מדקה ועד תמיד)', 'בחירת זמן השקט בפס גלילה'] },
   { d: '6.12.2026', items: ['זמני שקט ארוכים יותר: עד שעתיים, זמן אחר לבחירה, או עד שתחזירו בעצמכם; הזמן האחרון שבחרתם לכל תפילה מוצע שוב', 'כשפותחים תפילה, האפליקציה שואלת אם להשקיט את הטלפון – רטט או "נא לא להפריע" – והוא חוזר לבד למצב הרגיל אחרי הזמן שבחרתם'] },
   { d: '6.12.2026', items: ['על הניסים כולו באדום, כולל הפתיחה, ומופיע רק בחנוכה ובפורים', 'הקריאה בתורה מופיעה במקומה, מיד אחרי ברכת העולה', 'דף הברכות: לחיצה על קטגוריה מציגה רק אותה, וכפתור "הכל"', 'התפילה על הפרנסה בשומע תפילה מקופלת כמו הלכה', 'המסך לא נכבה כל עוד האפליקציה פתוחה (אפשר לכבות בהגדרות)', 'דף "אודות" ו"מה חדש"'] },
   { d: '6.12.2026', items: ['ספרים חדשים: משנה, גמרא, רמב״ם, שולחן ערוך מלא, ספר החינוך, מסילת ישרים, אורחות צדיקים', 'סליחות באנגלית', 'סליחות ימי הרחמים הופיעו ריקות – תוקן'], books: true },
@@ -1547,6 +1548,8 @@ function renderSettings() {
       <label class="sw"><span>תרגום לאנגלית מתחת לטקסט</span><input type="checkbox" id="trans" ${S.trans ? 'checked' : ''}></label>
       <label class="sw"><span>טעמי המקרא בקריאת התורה</span><input type="checkbox" id="taamim" ${S.taamim ? 'checked' : ''}></label>
       <label class="sw"><span>הצג הוראות והלכות קטנות</span><input type="checkbox" id="notes" ${S.notes ? 'checked' : ''}></label>
+      <label>חזרה לאותו מקום<select id="resume">${[[0, 'אף פעם – תמיד לדף הבית'], [1, 'אם חוזרים תוך דקה'], [3, 'אם חוזרים תוך 3 דקות'], [5, 'אם חוזרים תוך 5 דקות'], [10, 'אם חוזרים תוך 10 דקות'], [15, 'אם חוזרים תוך רבע שעה'], [30, 'אם חוזרים תוך חצי שעה'], [60, 'אם חוזרים תוך שעה'], [1440, 'אם חוזרים באותו יום (24 שעות)'], [-1, 'תמיד – לאותו מקום']].map(([v, t]) => `<option value="${v}" ${+(S.resumeMin === undefined ? 3 : S.resumeMin) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <small>כשפותחים את האפליקציה מחדש: אחרי הזמן הזה היא נפתחת בדף הבית, ולפניו באותו מקום שבו הייתם</small></label>
       <label class="sw"><span>המסך לא נכבה כל עוד האפליקציה פתוחה</span><input type="checkbox" id="awake" ${S.awake !== false ? 'checked' : ''}></label>
       ${NATIVE_APP && NATIVE_APP.vibrateFor ? `<label class="sw"><span>לשאול אם להשקיט את הטלפון (רטט / נא לא להפריע) כשפותחים תפילה</span><input type="checkbox" id="vibask" ${S.vibAsk !== false ? 'checked' : ''}></label>${vibUntilText()}<button type="button" class="qbtn" id="quietnow">להשקיט את הטלפון עכשיו…</button>` : ''}
       <label>גודל כתב <input type="range" id="font" min="16" max="36" step="1" value="${S.font}"></label>
@@ -1563,6 +1566,7 @@ function renderSettings() {
   $('#hatima').value = S.hatima;
   $('#hatima').onchange = (e) => { S.hatima = e.target.value; save(); };
   $('#gender').value = S.gender || 'm';
+  $('#resume').onchange = (e) => { S.resumeMin = +e.target.value; save(); };
   $('#awake').onchange = (e) => { S.awake = e.target.checked; save(); keepAwake(S.awake); };
   if ($('#vibask')) $('#vibask').onchange = (e) => { S.vibAsk = e.target.checked; save(); };
   if ($('#quietnow')) $('#quietnow').onclick = () => askVibrate('', true);
@@ -1630,7 +1634,8 @@ applyTheme();
 startTranslating(() => S.lang === 'en');
 
 /* ---------------- resume: within 3 minutes back to the same place, otherwise the home page ---------------- */
-const RESUME_MS = 3 * 60 * 1000;
+// how long after leaving the app it reopens at the same place (Settings; default 3 minutes; -1 always, 0 never)
+const resumeMs = () => { const m = S.resumeMin === undefined ? 3 : +S.resumeMin; return m < 0 ? Infinity : m * 60 * 1000; };
 const RK = 'siddur.resume';
 // the Android app keeps the place in its own storage too (written at once, so it survives the app being closed)
 const NATIVE = typeof window.AppStore !== 'undefined' ? window.AppStore : null;
@@ -1651,7 +1656,7 @@ function restoreScroll(y) {
 }
 function goHomeIfStale() {
   const p = readPlace();
-  if (!p || Date.now() - p.t <= RESUME_MS) return;
+  if (!p || Date.now() - p.t <= resumeMs()) return;
   savePlace();
   if (location.hash && location.hash !== '#home') location.hash = '#home';
   else { route(); window.scrollTo(0, 0); }
@@ -1680,7 +1685,7 @@ window.__hide = () => { hiddenAt = Date.now(); savePlace(); }; // called by the 
 window.__resume = () => { goHomeIfStale(); if (hiddenAt && Date.now() - hiddenAt > 5000) showDedication(); hiddenAt = 0; };
 
 const start = readPlace();
-if (start && Date.now() - start.t <= RESUME_MS) {
+if (start && Date.now() - start.t <= resumeMs()) {
   if (start.h && start.h !== location.hash) history.replaceState(null, '', location.pathname + location.search + start.h);
   route();
   restoreScroll(start.y);
