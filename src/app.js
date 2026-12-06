@@ -1255,6 +1255,48 @@ async function renderMB() {
   $('main').innerHTML = h;
 }
 
+/* ---------------- about and what's new ---------------- */
+const APP_VER = '__APP_BUILD__';
+// newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
+const CHANGES = [
+  { d: '6.12.2026', items: ['על הניסים כולו באדום, כולל הפתיחה, ומופיע רק בחנוכה ובפורים', 'הקריאה בתורה מופיעה במקומה, מיד אחרי ברכת העולה', 'דף הברכות: לחיצה על קטגוריה מציגה רק אותה, וכפתור "הכל"', 'התפילה על הפרנסה בשומע תפילה מקופלת כמו הלכה', 'המסך לא נכבה כל עוד האפליקציה פתוחה (אפשר לכבות בהגדרות)', 'דף "אודות" ו"מה חדש"'] },
+  { d: '6.12.2026', items: ['ספרים חדשים: משנה, גמרא, רמב״ם, שולחן ערוך מלא, ספר החינוך, מסילת ישרים, אורחות צדיקים', 'סליחות באנגלית', 'סליחות ימי הרחמים הופיעו ריקות – תוקן'], books: true },
+  { d: '5.12.2026', items: ['זמני היום: הדלקת נרות, צאת השבת, חצות הלילה, מעבר בין ימים', 'כפתורי גודל כתב וסימנייה בתוך כל תפילה וספר', 'הסימניות שלי', 'חיפוש בתוך הטקסט של הסידור', 'דף לעילוי נשמת, וחלון מיוחד ביום השנה', 'ברכת כהנים בחזרת הש״ץ בספרד ובעדות המזרח', 'תרגום לאנגלית להלל, למוסף ראש חודש ועוד', 'תהילים יומי באותיות עבריות'] },
+  { d: '4.12.2026', items: ['ברכות השחר בלשון נקבה (בהגדרות)', 'הלכות ארוכות בתוך התפילה מקופלות לשורה אחת'] },
+  { d: 'נובמבר–דצמבר 2026', items: ['סליחות לתעניות ציבור', 'קדושה, מודים דרבנן וברכת כהנים של חזרת הש״ץ בכפתור מתקפל', 'כפתור "חזור" שחוזר דף אחרי דף', 'דף ברכות הנהנין והראייה, עם חיפוש ותרגום', 'ברכת המזון המלאה', 'חלון הקדשה בפתיחה', 'חזרה לאותו מקום אם חוזרים תוך 3 דקות'] },
+];
+const changesFor = () => CHANGES.filter((c) => !c.books || typeof renderBooks === 'function');
+const FEATURES = [
+  ['הר הבית', 'נוסח החתימות של הר הבית: "ברוך ה׳ אלוהי ישראל מן העולם ועד העולם" לפני כל חתימה, ועניית "ברוך שם כבוד מלכותו לעולם ועד"'],
+  ['תפילות', 'שחרית, מנחה וערבית בנוסח ספרד, אשכנז ועדות המזרח, מותאמות אוטומטית ליום: ראש חודש, חנוכה, פורים, תעניות, חול המועד, עשרת ימי תשובה, ספירת העומר, תחנון והלל'],
+  ['בתוך התפילה', 'קפיצה לחלקים, חזרת הש״ץ מקופלת, הלכות מקופלות, קריאת התורה של היום, תרגום לאנגלית, כפתורי גודל כתב וסימנייה'],
+  ['ברכות', 'ברכת המזון, ברכות הנהנין, הראייה והשמיעה עם חיפוש, תפילת הדרך ועוד'],
+  ['לוח', 'תאריך עברי, זמני היום לפי העיר, הדלקת נרות, סליחות, לימוד יומי (דף יומי, משנה יומית, רמב״ם, תהילים ועוד)'],
+  ['ספרים', 'תנ״ך, תהילים, משנה ברורה, קיצור שולחן ערוך, משנה, גמרא, רמב״ם, שולחן ערוך, ספר החינוך, מסילת ישרים, אורחות צדיקים'],
+  ['כלים', 'חיפוש בתוך הסידור, הסימניות שלי, צנזור שמות ה׳, מצב לילה, מסך דלוק, חזרה למקום'],
+];
+function renderAbout() {
+  const feats = FEATURES.filter(([t]) => t !== 'ספרים' || typeof renderBooks === 'function');
+  page(S.lang === 'en' ? 'About' : 'אודות', `
+    <section class="card about-top"><div class="azk-c">${CANDLE_SVG}</div><h2>סידור להר הבית</h2><p>גרסה ${esc(APP_VER)}</p>
+      <p class="dedic">${DEDICATION.title} ${DEDICATION.rel}, <b>${DEDICATION.name}</b> · ${DEDICATION.date} · ${DEDICATION.end}</p></section>
+    <section class="card"><h2>מה יש בסידור</h2>${feats.map(([t, d]) => `<div class="feat"><b>${t}</b><span>${d}</span></div>`).join('')}</section>
+    <section class="card"><h2>מה חדש</h2>${changesFor().map((c) => `<div class="chg"><small>${c.d}</small><ul>${c.items.map((x) => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</section>
+    <section class="card"><h2>מקורות</h2><p class="hint">הטקסטים מספריא (Sefaria), כל טקסט לפי הרישיון שלו. הלוח, הזמנים והלימוד היומי מ-Hebcal. תרגום התהילים לאנגלית: JPS 1917. תרגום הסליחות: מצודה (אשכנז) והרב אליהו נטף (עדות המזרח), דרך ספריא.</p></section>`, { back: '#settings', nav: 'set' });
+}
+// after an update, the new things are shown once
+function showWhatsNew() {
+  let seen = null;
+  try { seen = localStorage.getItem('siddur.seenVer'); localStorage.setItem('siddur.seenVer', APP_VER); } catch (e) { return; }
+  if (!seen || seen === APP_VER || /__APP/.test(APP_VER)) return;
+  const c = changesFor()[0];
+  const d = document.createElement('div');
+  d.className = 'sheet-bg';
+  d.innerHTML = `<div class="wn" role="dialog" aria-label="מה חדש"><h2>מה חדש בגרסה ${esc(APP_VER)}</h2><ul>${c.items.map((x) => `<li>${x}</li>`).join('')}</ul><div class="wn-b"><a href="#about">כל השינויים</a><button>סגירה</button></div></div>`;
+  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('button') || e.target.closest('a')) d.remove(); });
+  document.body.appendChild(d);
+}
+
 /* ---------------- zmanim ---------------- */
 function renderZmanim(arg) {
   const off = Math.max(-30, Math.min(60, parseInt(arg, 10) || 0));
@@ -1427,9 +1469,8 @@ function renderSettings() {
       <h2>לימוד יומי</h2>
       ${LEARN.map(([k, n]) => `<label class="sw"><span>${n}</span><input type="checkbox" data-learn="${k}" ${S.learning.includes(k) ? 'checked' : ''}></label>`).join('')}
     </section>
-    <p class="hint">גרסה ראשונה · הטקסטים מספריא (Sefaria), הלוח מ-Hebcal</p>
     <p class="hint" dir="ltr">English: Metsudah Siddur by Avrohom Davis (CC-BY), The Standard Prayer Book by Simeon Singer (1915), JPS 1917 Tanakh, Metsudah Kitzur Shulchan Aruch (CC-BY) and the Sefaria Community Translation (CC0).</p>
-    <p class="dedic">גרסה __APP_BUILD__</p>`, { nav: 'set' });
+    <a class="tile about-tile" href="#about"><b>אודות ומה חדש</b><small>גרסה ${esc(APP_VER)} · מה יש בסידור ומה השתנה</small></a>`, { nav: 'set' });
   $('#purim').value = S.purim;
   $('#nusach').value = S.nusach;
   $('#hatima').value = S.hatima;
@@ -1483,6 +1524,7 @@ function route() {
     if (a === 'tc') return renderTanakhChapter(b);
     if (a === 'zmanim') return renderZmanim(b);
     if (a === 'bookmarks') return renderBookmarks();
+    if (a === 'about') return renderAbout();
     if (a === 'azkara') return renderAzkara();
     if (a === 'settings') return renderSettings();
     return renderHome();
@@ -1558,6 +1600,7 @@ if (start && Date.now() - start.t <= RESUME_MS) {
   route();
   showDedication();
 }
+setTimeout(showWhatsNew, 3600);
 // opening screen with the dedication; not shown when coming back to the same place within 3 minutes
 
 function showDedication() {

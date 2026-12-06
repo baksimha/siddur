@@ -6,8 +6,8 @@ android {
         applicationId 'com.baksimha.siddur.harhabayit'
         minSdk 26
         targetSdk 34
-        versionCode 24
-        versionName '2.6.1'
+        versionCode 25
+        versionName '2.7.0'
     }
     // One fixed signing key, so every new build installs as an update over the previous one.
     // The key and its passwords come from GitHub Actions secrets at build time; they are not kept in the code.
