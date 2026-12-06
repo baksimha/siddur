@@ -76,6 +76,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean vibrateFor(int minutes) { return RingerReceiver.vibrateFor(a, minutes); }
         /** Do Not Disturb for a number of minutes; false if the user has not allowed the app to set it. */
         @JavascriptInterface public boolean dndFor(int minutes) { return RingerReceiver.dndFor(a, minutes); }
+        /** Whether Do Not Disturb is on now (any mode other than "all notifications"). */
+        @JavascriptInterface public boolean dndOn() {
+            android.app.NotificationManager nm = (android.app.NotificationManager) a.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+            return nm != null && nm.getCurrentInterruptionFilter() != android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
+        }
         /** Whether the user has allowed this app to turn Do Not Disturb on and off. */
         @JavascriptInterface public boolean dndAllowed() { return RingerReceiver.dndAllowed(a); }
         /** Opens the system screen where the user allows the app to use Do Not Disturb. */
