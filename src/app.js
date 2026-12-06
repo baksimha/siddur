@@ -168,14 +168,10 @@ function toast(t) {
 
 function ctxFor(prayer, now = NOW()) {
   const ci = cityInfo(S.city);
-  let hd = new HDate(now);
-  let motzash = false;
-  if (prayer === 'maariv') {
-    if (now.getHours() >= 12) { hd = hd.next(); motzash = now.getDay() === 6; }
-  } else if (!prayer) {
-    const n = nowHDate(S.city, now);
-    hd = n.hd;
-  }
+  // one rule for every page: the Hebrew day starts at sunset (home page, Shacharit, Mincha and Maariv alike)
+  const n = nowHDate(S.city, now);
+  const hd = n.hd;
+  const motzash = prayer === 'maariv' && n.evening && now.getDay() === 6;
   return dayCtx(hd, { prayer, walled: ci.walled, purim: S.purim, motzash, nusach: S.nusach });
 }
 
@@ -1016,10 +1012,11 @@ function renderTorahMenu() {
   const shab = nextShabbat();
   const ley = getLeyningOnDate(shab, true);
   const cur = ley && ley.parsha ? ley.parsha.join('-') : null;
-  const today = getLeyningOnDate(new HDate(NOW()), true);
+  const todayHd = nowHDate(S.city, NOW()).hd;
+  const today = getLeyningOnDate(todayHd, true);
   // the weekday reading is part of the weekly parasha (and appears in Shacharit), so show it only when it is a different reading (Rosh Chodesh, fast, festival)
   const todayName = today && today.name && today.name.he;
-  const todayTile = today && (today.weekday || today.fullkriyah) && new HDate(NOW()).getDay() !== 6 && todayName && !(ley && ley.name && ley.name.he === todayName)
+  const todayTile = today && (today.weekday || today.fullkriyah) && todayHd.getDay() !== 6 && todayName && !(ley && ley.name && ley.name.he === todayName)
     ? tile('#torah-today', 'scroll', 'orange', 'הקריאה של היום', esc(todayName)) : '';
   const list = parshiot.map((p) => {
     let he = p;
@@ -1034,7 +1031,7 @@ function renderTorahMenu() {
 async function renderParasha(name) {
   page('קריאת התורה', '<p class="loading">טוען…</p>', { back: '#torah', nav: false, cls: 'reading' });
   let ley;
-  try { ley = name === 'today' ? getLeyningOnDate(new HDate(NOW()), true) : getLeyningForParsha(name); } catch (e) { ley = null; }
+  try { ley = name === 'today' ? getLeyningOnDate(nowHDate(S.city, NOW()).hd, true) : getLeyningForParsha(name); } catch (e) { ley = null; }
   if (!ley) { $('main').innerHTML = '<p class="empty">לא נמצאה קריאה.</p>'; return; }
   const shabbat = name !== 'today';
   const mode = S.torahMode || 'regular';
@@ -1332,9 +1329,11 @@ function askVibrate(id, force) {
 }
 
 /* ---------------- about and what's new ---------------- */
-const APP_VER = '__APP_BUILD__';
+// the version is put in when the code is bundled (and again by the Android build); a plain copy of the site shows it too
+const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '6.12.2026', items: ['כל התפילות מתחלפות לתאריך העברי של מחר בשקיעה, כמו דף הבית (עד עכשיו שחרית ומנחה נשארו על התאריך הלועזי)', 'קישור ישיר לדף (למשל ‎#selichot‎) נפתח בדף הזה ולא מועבר לדף הבית', 'מספר הגרסה מופיע נכון גם באתר'] },
   { d: '6.12.2026', items: ['בהגדרות: כמה זמן אחרי שיוצאים האפליקציה עדיין חוזרת לאותו מקום (מדקה ועד תמיד)', 'בחירת זמן השקט בפס גלילה'] },
   { d: '6.12.2026', items: ['זמני שקט ארוכים יותר: עד שעתיים, זמן אחר לבחירה, או עד שתחזירו בעצמכם; הזמן האחרון שבחרתם לכל תפילה מוצע שוב', 'כשפותחים תפילה, האפליקציה שואלת אם להשקיט את הטלפון – רטט או "נא לא להפריע" – והוא חוזר לבד למצב הרגיל אחרי הזמן שבחרתם'] },
   { d: '6.12.2026', items: ['על הניסים כולו באדום, כולל הפתיחה, ומופיע רק בחנוכה ובפורים', 'הקריאה בתורה מופיעה במקומה, מיד אחרי ברכת העולה', 'דף הברכות: לחיצה על קטגוריה מציגה רק אותה, וכפתור "הכל"', 'התפילה על הפרנסה בשומע תפילה מקופלת כמו הלכה', 'המסך לא נכבה כל עוד האפליקציה פתוחה (אפשר לכבות בהגדרות)', 'דף "אודות" ו"מה חדש"'] },
@@ -1685,7 +1684,12 @@ window.__hide = () => { hiddenAt = Date.now(); savePlace(); }; // called by the 
 window.__resume = () => { goHomeIfStale(); if (hiddenAt && Date.now() - hiddenAt > 5000) showDedication(); hiddenAt = 0; };
 
 const start = readPlace();
-if (start && Date.now() - start.t <= resumeMs()) {
+// a link straight to a page (…/#selichot) opens that page; the saved place is only for opening the app plainly
+const linked = !!location.hash && location.hash !== '#home';
+if (linked) {
+  route();
+  showDedication();
+} else if (start && Date.now() - start.t <= resumeMs()) {
   if (start.h && start.h !== location.hash) history.replaceState(null, '', location.pathname + location.search + start.h);
   route();
   restoreScroll(start.y);
