@@ -419,7 +419,7 @@ function kedushaFirst(node) {
   return out;
 }
 // the chazzan's repetition passages (Kedushah, Modim DeRabanan, Birkat Kohanim) become buttons that open on tap
-const REP_TITLES = { kedusha: ['קדושה', 'Kedushah'], modim: ['מודים דרבנן', 'Modim DeRabanan'], kohanim: ['ברכת כהנים', 'Priestly Blessing'] };
+const REP_TITLES = { anenu: ['עננו (תענית ציבור)', 'Aneinu (public fast)'], kedusha: ['קדושה', 'Kedushah'], modim: ['מודים דרבנן', 'Modim DeRabanan'], kohanim: ['ברכת כהנים', 'Priestly Blessing'] };
 function groupRepetition(items) {
   const P = (it) => strip(it.html || '').replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
   const isText = (it) => !it.k || it.k === 'text';
@@ -445,6 +445,12 @@ function groupRepetition(items) {
       out.splice(out.length - (i - a), i - a);
       take('modim', a, i + 1);
       continue;
+    }
+    // the chazzan's Aneinu on a fast day (it has its own blessing "...העונה בעת צרה"; the individual's version in Shome'a Tefilah does not)
+    if (isText(items[i]) && /^עננו (יהוה|אבינו) עננו ביום צום/.test(t) && (/ברוך אתה יהוה העונה/.test(t) || (items[i + 1] && /ברוך אתה יהוה העונה/.test(P(items[i + 1]))))) {
+      const j = /ברוך אתה יהוה העונה/.test(t) ? i + 1 : i + 2;
+      for (let q = i; q < j; q++) items[q] = { ...items[q], red: true };
+      take('anenu', i, j); continue;
     }
     // Birkat Kohanim: from its title / "Elokeinu... barchenu" through "veyasem lecha shalom"
     if ((items[i].k !== 'note' && /^ברכת כהנים/.test(t)) || (isText(items[i]) && /^אלהינו ואלהי אבותינו,? ברכנו/.test(t))) {
@@ -494,6 +500,21 @@ function foldAdditions(items) {
     const prev = items[i - 1];
     if (prev && (prev.k === 'note' || prev.k === 'label') && /על מזונו|פרנס/.test(strip(prev.html || ''))) items.splice(i - 1, 1);
   }
+}
+
+// the chazzan's Aneinu: Nusach Sefard's and Edot HaMizrach's own wording from their siddur, Ashkenaz with its own blessing
+function anenuSegs(sid) {
+  const all = flatten(sid);
+  const pl = (x) => strip(x).replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
+  const unsmall = (x) => x.replace(/^\s*<small>|<\/small>\s*$/g, '');
+  if (S.nusach === 'edot') {
+    const i = all.findIndex((x) => /^עננו אבינו עננו ביום צום/.test(pl(unsmall(x))) && !/בתענית אומר/.test(pl(x)));
+    if (i >= 0 && /^ברוך אתה יהוה העונה/.test(pl(unsmall(all[i + 1] || '')))) return [unsmall(all[i]), unsmall(all[i + 1])];
+  }
+  const sef = all.find((x) => /^עננו יהוה עננו ביום צום/.test(pl(x)) && /ברוך אתה יהוה העונה/.test(pl(x)));
+  const text = sef || 'עֲנֵנוּ יְהֹוָה עֲנֵנוּ בְּיוֹם צוֹם תַּעֲנִיתֵנוּ, כִּי בְצָרָה גְדוֹלָה אֲנָחְנוּ. אַל תֵּפֶן אֶל רִשְׁעֵנוּ, וְאַל תַּסְתֵּר פָּנֶיךָ מִמֶּנּוּ, וְאַל תִּתְעַלַּם מִתְּחִנָּתֵנוּ. הֱיֵה נָא קָרוֹב לְשַׁוְעָתֵנוּ, יְהִי נָא חַסְדְּךָ לְנַחֲמֵנוּ, טֶרֶם נִקְרָא אֵלֶיךָ עֲנֵנוּ, כַּדָּבָר שֶׁנֶּאֱמַר: וְהָיָה טֶרֶם יִקְרָאוּ וַאֲנִי אֶעֱנֶה, עוֹד הֵם מְדַבְּרִים וַאֲנִי אֶשְׁמָע. כִּי אַתָּה יְהֹוָה הָעוֹנֶה בְּעֵת צָרָה, פּוֹדֶה וּמַצִּיל בְּכָל עֵת צָרָה וְצוּקָה: בָּרוּךְ אַתָּה יְהֹוָה הָעוֹנֶה לְעַמּוֹ יִשְׂרָאֵל בְּעֵת צָרָה:';
+  // Ashkenaz closes "העונה בעת צרה"
+  return [S.nusach === 'ashkenaz' ? text.replace(/הָעוֹנֶה לְעַמּוֹ יִשְׂרָאֵל בְּעֵת צָרָה/, 'הָעוֹנֶה בְּעֵת צָרָה') : text];
 }
 
 // Birkat Kohanim for the chazzan's repetition (Nusach Sefard): from the siddur's own "Priestly Blessing" section
@@ -556,6 +577,22 @@ async function renderPrayer(id) {
           const bk = kohanimSegs();
           segs = [...segs.slice(0, from), ...bk, ...segs.slice(at)];
           if (enSegs) enSegs = [...enSegs.slice(0, from), ...bk.map(() => ''), ...enSegs.slice(at)];
+        }
+      }
+      // fast day: the chazzan's Aneinu between Go'el Yisrael and Refa'enu (the siddurim only mark the place, or hide it)
+      if (part.amidah && ctx.fast && (id === 'shacharit' || id === 'mincha')) {
+        const pl = (x) => strip(x).replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
+        const g = segs.findIndex((x) => /גואל ישראל:?$/.test(pl(x)));
+        if (g > 0) {
+          let r = g + 1;
+          while (r < segs.length && r < g + 8 && !/^(רפאנו|רפואה)/.test(pl(segs[r]))) r++;
+          if (r < segs.length && r < g + 8) {
+            // what stood there (a "the chazzan says Aneinu here" line, a hidden copy) makes way for the full text
+            const keep = segs.slice(g + 1, r).filter((x) => !/עננו|הש"ץ|השליח ציבור|שליח ציבור|העונה/.test(pl(x)));
+            const an = anenuSegs(sid);
+            segs = [...segs.slice(0, g + 1), ...an, ...keep, ...segs.slice(r)];
+            if (enSegs) enSegs = [...enSegs.slice(0, g + 1), ...an.map(() => ''), ...keep.map(() => ''), ...enSegs.slice(r)];
+          }
         }
       }
       // passages with no English of their own get one from the other nusachim or the Psalms
@@ -1333,6 +1370,7 @@ function askVibrate(id, force) {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '6.12.2026', items: ['בתענית ציבור: עננו של שליח הציבור בין גואל ישראל לרפאנו, בכפתור מתקפל של חזרת הש״ץ'] },
   { d: '6.12.2026', items: ['כל התפילות מתחלפות לתאריך העברי של מחר בשקיעה, כמו דף הבית (עד עכשיו שחרית ומנחה נשארו על התאריך הלועזי)', 'קישור ישיר לדף (למשל ‎#selichot‎) נפתח בדף הזה ולא מועבר לדף הבית', 'מספר הגרסה מופיע נכון גם באתר'] },
   { d: '6.12.2026', items: ['בהגדרות: כמה זמן אחרי שיוצאים האפליקציה עדיין חוזרת לאותו מקום (מדקה ועד תמיד)', 'בחירת זמן השקט בפס גלילה'] },
   { d: '6.12.2026', items: ['זמני שקט ארוכים יותר: עד שעתיים, זמן אחר לבחירה, או עד שתחזירו בעצמכם; הזמן האחרון שבחרתם לכל תפילה מוצע שוב', 'כשפותחים תפילה, האפליקציה שואלת אם להשקיט את הטלפון – רטט או "נא לא להפריע" – והוא חוזר לבד למצב הרגיל אחרי הזמן שבחרתם'] },
