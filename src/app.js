@@ -109,6 +109,8 @@ const ICON = {
   back: '<path d="M9 18l6-6-6-6"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+  play: '<path d="M8 5l11 7-11 7z"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
 };
 const icon = (n, s = 22) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n] || ''}</svg>`;
@@ -138,10 +140,12 @@ function page(title, body, opts = {}) {
 function addReadTools(title) {
   const d = document.createElement('div');
   d.className = 'rtools';
-  d.innerHTML = `<button data-f="-2" aria-label="הקטנת הכתב">א<small>−</small></button><button data-f="2" aria-label="הגדלת הכתב">א<small>+</small></button><button data-bm aria-label="סימנייה">${icon('bookmark', 18)}</button>`;
+  d.innerHTML = `<span class="as-ctl" hidden><button data-sp="-1" aria-label="לאט יותר">−</button><b class="as-v"></b><button data-sp="1" aria-label="מהר יותר">+</button></span><button data-as aria-label="גלילה אוטומטית">${icon('play', 18)}</button><button data-f="-2" aria-label="הקטנת הכתב">א<small>−</small></button><button data-f="2" aria-label="הגדלת הכתב">א<small>+</small></button><button data-bm aria-label="סימנייה">${icon('bookmark', 18)}</button>`;
   d.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.as !== undefined) { autoScroll(!AUTO.on); return; }
+    if (b.dataset.sp) { setSpeed((S.scrollSpeed || 3) + +b.dataset.sp); return; }
     if (b.dataset.f) {
       const y = window.scrollY / Math.max(1, document.documentElement.scrollHeight);
       S.font = Math.max(16, Math.min(40, S.font + +b.dataset.f)); save();
@@ -151,6 +155,44 @@ function addReadTools(title) {
   };
   app().appendChild(d);
 }
+// automatic scrolling: speed 1 (slow reading) to 10, remembered; touching the text pauses it
+const AUTO = { on: false, raf: 0, last: 0, acc: 0 };
+const SPEED_PX = [0, 8, 14, 20, 28, 38, 50, 65, 85, 110, 140]; // pixels a second at the default text size
+function setSpeed(v) {
+  S.scrollSpeed = Math.max(1, Math.min(10, v)); save();
+  const el = $('.rtools .as-v'); if (el) el.textContent = S.scrollSpeed;
+}
+function autoScroll(on) {
+  AUTO.on = on;
+  cancelAnimationFrame(AUTO.raf);
+  const t = $('.rtools');
+  if (t) {
+    $('.as-ctl', t).hidden = !on;
+    $('[data-as]', t).innerHTML = icon(on ? 'pause' : 'play', 18);
+    $('[data-as]', t).setAttribute('aria-label', on ? 'עצירת הגלילה' : 'גלילה אוטומטית');
+    $('.as-v', t).textContent = S.scrollSpeed || 3;
+  }
+  if (!on) return;
+  AUTO.last = 0; AUTO.acc = 0;
+  const step = (ts) => {
+    if (!AUTO.on) return;
+    if (AUTO.last) {
+      // bigger text moves a little faster, so the reading pace stays about the same
+      AUTO.acc += (SPEED_PX[S.scrollSpeed || 3] * (S.font / 22)) * (ts - AUTO.last) / 1000;
+      const px = Math.floor(AUTO.acc);
+      if (px >= 1) { AUTO.acc -= px; window.scrollBy(0, px); }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) { autoScroll(false); toast('סוף הדף'); return; }
+    }
+    AUTO.last = ts;
+    AUTO.raf = requestAnimationFrame(step);
+  };
+  AUTO.raf = requestAnimationFrame(step);
+}
+// a touch on the text stops the scrolling; leaving the page stops it too
+document.addEventListener('touchstart', (e) => { if (AUTO.on && !e.target.closest('.rtools')) { autoScroll(false); toast('הגלילה נעצרה'); } }, { passive: true });
+document.addEventListener('wheel', () => { if (AUTO.on) autoScroll(false); }, { passive: true });
+window.addEventListener('hashchange', () => { if (AUTO.on) autoScroll(false); });
+
 let wakeLock = null;
 function keepAwake(on) {
   try { if (NATIVE_APP && NATIVE_APP.keepOn) NATIVE_APP.keepOn(!!on); } catch (e) { /* older app */ }
@@ -1370,6 +1412,7 @@ function askVibrate(id, force) {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '9.12.2026', items: ['גלילה אוטומטית בתוך כל תפילה וספר, עם שליטה במהירות (1–10); נגיעה בטקסט עוצרת'] },
   { d: '6.12.2026', items: ['בתענית ציבור: עננו של שליח הציבור בין גואל ישראל לרפאנו, בכפתור מתקפל של חזרת הש״ץ'] },
   { d: '6.12.2026', items: ['כל התפילות מתחלפות לתאריך העברי של מחר בשקיעה, כמו דף הבית (עד עכשיו שחרית ומנחה נשארו על התאריך הלועזי)', 'קישור ישיר לדף (למשל ‎#selichot‎) נפתח בדף הזה ולא מועבר לדף הבית', 'מספר הגרסה מופיע נכון גם באתר'] },
   { d: '6.12.2026', items: ['בהגדרות: כמה זמן אחרי שיוצאים האפליקציה עדיין חוזרת לאותו מקום (מדקה ועד תמיד)', 'בחירת זמן השקט בפס גלילה'] },
