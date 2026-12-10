@@ -2533,7 +2533,7 @@ async function checkUpdate(manual) {
   if (mine.length !== 3 || mine.some(isNaN)) return;
   let rel;
   try {
-    const r = await fetch('https://api.github.com/repos/baksimha/siddur/releases?per_page=30', { headers: { Accept: 'application/vnd.github+json' } });
+    const r = await fetch('https://api.github.com/repos/baksimha/siddur/releases?per_page=100', { headers: { Accept: 'application/vnd.github+json' } });
     if (!r.ok) throw new Error(r.status);
     rel = await r.json();
   } catch (e) { if (manual) toast('אין חיבור לבדיקת עדכונים'); return; }
@@ -2699,7 +2699,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
-  { d: '10.12.2026 (13)', items: ['תיקונים קטנים, וגרסה לבדיקת העדכון מתוך האפליקציה'], en: ['Small fixes, and a version to try updating from inside the app'] },
+  { d: '10.12.2026 (13)', items: ['בדיקת העדכונים מוצאת את הגרסה החדשה גם כשיש הרבה גרסאות ישנות'], en: ['The update check finds the new version even among many old ones'] },
   { d: '10.12.2026 (12)', items: ['כל האפליקציה באנגלית: מה מברכים, הלוח, המועדים, הכלים, אודות ומה חדש', 'לחיצה ארוכה על ריבוע עובדת גם בטלפונים שפותחים תפריט משלהם, ויש גם כפתור "לסדר את הריבועים"'],
     en: ['The whole app in English: foods, calendar, festivals, tools, About and What\'s new', 'Holding a tile works also on phones that open their own menu, and there is an "Arrange the tiles" button'] },
   { d: '10.12.2026 (11)', items: ['לחיצה ארוכה על ריבוע ב״כל התפילות״ – ואפשר לסדר את הריבועים בגרירה', 'כפתור "חזרה" מחזיר לרשימה שממנה נכנסתם (למשל למועדים), לא תמיד לדף הבית', 'באנגלית: ההגדרות, החלונות, ההודעות, התזכורות, הסיור והווידג\'ט באנגלית'],
