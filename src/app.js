@@ -1718,17 +1718,22 @@ function scheduleReminders() {
     const sunset = at('שקיעה'), tzeit = at('צאת הכוכבים'), candle = at('הדלקת נרות'), motzash = at('צאת השבת / החג');
     const hd = new HDate(date);
     const eve = dayCtx(hd.next(), { walled: cityInfo(S.city).walled, purim: S.purim, nusach: S.nusach });
+    const isRest = (h) => h.getDay() === 6 || dayCtx(h, { walled: cityInfo(S.city).walled, purim: S.purim, nusach: S.nusach }).yomtov;
+    const restNow = isRest(hd), restNext = isRest(hd.next());
     const key = date.toISOString().slice(0, 10);
     // on Friday and before a festival, Mincha comes before candle lighting
     const mEnd = candle || sunset;
     if (cfg.mincha && sunset && date.getDay() !== 6 && !motzash) out.push({ id: 'mincha-' + key, at: mEnd.getTime() - cfg.mincha * 60000, title: 'מנחה', text: candle ? `הדלקת נרות היום ב-${tm(candle)}, השקיעה ב-${tm(sunset)}` : `השקיעה היום ב-${tm(sunset)}`, hash: '#p-mincha' });
     if (cfg.candles && candle) out.push({ id: 'candles-' + key, at: candle.getTime() - cfg.candles * 60000, title: 'הדלקת נרות', text: `הדלקת נרות היום ב-${tm(candle)}`, hash: '#zmanim' });
+    // nothing may ring on Shabbat or a festival: no Omer reminder on their nights, and after them only once they are out
     const om = omerDay(hd.next());
-    if (cfg.omer && om && tzeit && !omerDone(hd.next().getFullYear(), om)) out.push({ id: `omer-${hd.next().getFullYear()}-${om}`, at: tzeit.getTime(), title: 'ספירת העומר', text: `הלילה ${om} לעומר`, hash: '#s-omer' });
+    const omAt = restNow ? motzash : tzeit;
+    if (cfg.omer && om && omAt && !restNext && !omerDone(hd.next().getFullYear(), om)) out.push({ id: `omer-${hd.next().getFullYear()}-${om}`, at: omAt.getTime(), title: 'ספירת העומר', text: `הלילה ${om} לעומר`, hash: '#s-omer' });
     if (cfg.chanukah && eve.chanukah) {
       const t = date.getDay() === 5 && candle ? new Date(candle.getTime() - 10 * 60000) : date.getDay() === 6 && motzash ? motzash : sunset;
       if (t) out.push({ id: 'chanukah-' + key, at: t.getTime(), title: 'נרות חנוכה', text: `הלילה נר ${gematriya(eve.chanukahDay)}`, hash: '#s-chanukah' });
     }
+    // 8 Elul never falls on Shabbat (it is always Sunday, Monday, Wednesday or Friday)
     if (cfg.yahrzeit && isYahrzeit(hd)) out.push({ id: 'yahrzeit-' + key, at: new Date(date.getFullYear(), date.getMonth(), date.getDate(), 9).getTime(), title: DEDICATION.title + ' ' + DEDICATION.rel, text: `היום יום השנה · ${DEDICATION.name}`, hash: '#azkara' });
   }
   try { n.schedule(JSON.stringify(out.filter((x) => x.at > Date.now()))); } catch (e) { /* older app */ }
@@ -1795,7 +1800,7 @@ async function checkUpdate(manual) {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
-  { d: '10.12.2026', items: ['לוח שנה עברי: חודש שלם עם חגים, ראשי חודשים, תעניות ופרשות', 'ספירת העומר: סימון "ספרתי הלילה" ומעקב', 'מצב שליח ציבור בהגדרות: חזרת הש״ץ פתוחה וכתב גדול יותר', 'התראות: מנחה, הדלקת נרות, ספירת העומר, נרות חנוכה ויום השנה', 'האפליקציה בודקת לבד אם יש גרסה חדשה ומציעה להוריד אותה', 'תוקנו אותיות "שבורות" (ריבועים) בנוסח ספרד, למשל בברכת הגומל וב״ברוך שפטרני״'] },
+  { d: '10.12.2026', items: ['לוח שנה עברי: חודש שלם עם חגים, ראשי חודשים, תעניות ופרשות', 'ספירת העומר: סימון "ספרתי הלילה" ומעקב', 'מצב שליח ציבור בהגדרות: חזרת הש״ץ פתוחה וכתב גדול יותר', 'התראות: מנחה, הדלקת נרות, ספירת העומר, נרות חנוכה ויום השנה', 'האפליקציה בודקת לבד אם יש גרסה חדשה ומציעה להוריד אותה', 'תזכורת ספירת העומר לא מצלצלת בשבת ובחג: בליל שבת וחג היא מדלגת, ובמוצאי שבת וחג היא מגיעה בצאת השבת', 'תוקנו אותיות "שבורות" (ריבועים) בנוסח ספרד, למשל בברכת הגומל וב״ברוך שפטרני״'] },
   { d: '9.12.2026', items: ['גלילה אוטומטית בתוך כל תפילה וספר, עם שליטה במהירות (1–10); נגיעה בטקסט עוצרת'] },
   { d: '6.12.2026', items: ['בתענית ציבור: עננו של שליח הציבור בין גואל ישראל לרפאנו, בכפתור מתקפל של חזרת הש״ץ'] },
   { d: '6.12.2026', items: ['כל התפילות מתחלפות לתאריך העברי של מחר בשקיעה, כמו דף הבית (עד עכשיו שחרית ומנחה נשארו על התאריך הלועזי)', 'קישור ישיר לדף (למשל ‎#selichot‎) נפתח בדף הזה ולא מועבר לדף הבית', 'מספר הגרסה מופיע נכון גם באתר'] },
