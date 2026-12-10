@@ -7,7 +7,7 @@ import { FOODS, FOOD_CATS, RISHONA, RISHONA_SHORT, ACHRONA } from './foods.js';
 import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey, monthInfo, omerDay, MYLOC, setMyLoc, distKm, chametzTimes } from './cal.js';
 import { gematriya } from '@hebcal/core';
 import { renderSegments, strip, flatten, transformHtml } from './siddur.js';
-import { startTranslating } from './i18n.js';
+import { startTranslating, tr } from './i18n.js';
 
 /* ---------------- clock (a ?date=YYYY-MM-DDTHH:MM param lets you preview another day) ---------------- */
 const TEST = (location.search.match(/[?&]date=([^&]+)/) || [])[1];
@@ -143,7 +143,12 @@ function nav(active) {
   const items = [['home', 'home', 'היום', '#home'], ['menu', 'grid', 'כל התפילות', '#menu'], ['learn', 'book', 'לימוד', '#learn'], ['set', 'gear', 'הגדרות', '#settings']];
   return `<nav class="nav">${items.map(([k, ic, l, h]) => `<a href="${h}" class="${k === active ? 'on' : ''}">${icon(ic)}<span>${l}</span></a>`).join('')}</nav>`;
 }
+// "back" returns to the list the page was opened from (the festivals, the menu, home…), not always to its default parent
+const HUBS = new Set(['#home', '#menu', '#moadim', '#brachot', '#learn', '#megillot', '#calendar', '#books', '#tehillim', '#food', '#minyan', '#bookmarks', '#zmanim', '#settings', '#about']);
+let cameFrom = '';
+window.addEventListener('hashchange', (e) => { try { cameFrom = new URL(e.oldURL).hash || '#home'; } catch (err) { cameFrom = ''; } });
 function page(title, body, opts = {}) {
+  if (opts.back && HUBS.has(cameFrom) && cameFrom !== (location.hash || '#home')) opts = { ...opts, back: cameFrom };
   const back = opts.back ? `<a class="hb" href="${opts.back}" aria-label="חזרה">${icon('back', 24)}</a>` : '';
   app().innerHTML = `<header class="hd">${back}<div class="ht"><h1>${title}</h1>${opts.sub ? `<p>${opts.sub}</p>` : ''}</div>${opts.right || ''}</header>
   <main class="mn ${opts.cls || ''}">${body}</main>${opts.nav === false ? '' : nav(opts.nav || '')}`;
@@ -221,7 +226,7 @@ function keepAwake(on) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(S.awake !== false); });
 function toast(t) {
   const old = $('.toast'); if (old) old.remove();
-  const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t;
+  const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = S.lang === 'en' ? tr(t) : t;
   document.body.appendChild(d); setTimeout(() => d.remove(), 1800);
 }
 
@@ -862,6 +867,7 @@ function renderMenu() {
     </div>
     <section class="card sres" id="zr" hidden></section>
     <section class="card sres" id="sr" hidden></section>`, { nav: 'menu' });
+  orderMenu();
   let tm = 0;
   $('#q').oninput = (e) => {
     const q = e.target.value.trim();
@@ -870,6 +876,53 @@ function renderMenu() {
     clearTimeout(tm);
     tm = setTimeout(() => searchSiddur(q), 250);
   };
+}
+
+/* ---------------- arranging the menu: hold a tile, then drag the tiles into the order you like ---------------- */
+function orderMenu() {
+  const g = $('#mg');
+  if (!g) return;
+  const order = Array.isArray(S.menuOrder) ? S.menuOrder : [];
+  const tiles = [...g.querySelectorAll('.tile')];
+  const pos = (t) => { const i = order.indexOf(t.getAttribute('href')); return i < 0 ? 1000 + tiles.indexOf(t) : i; };
+  tiles.sort((a, b) => pos(a) - pos(b)).forEach((t) => g.appendChild(t));
+  let hold = 0, editing = false, drag = null, moved = false;
+  const saveOrder = () => { S.menuOrder = [...g.querySelectorAll('.tile')].map((t) => t.getAttribute('href')); save(); };
+  const bar = document.createElement('div');
+  bar.className = 'mg-bar';
+  bar.hidden = true;
+  bar.innerHTML = '<span>גררו את הריבועים לסדר שאתם רוצים</span><span><button type="button" class="no" data-reset>לסדר המקורי</button><button type="button" data-done>סיום</button></span>';
+  g.before(bar);
+  const start = () => { editing = true; g.classList.add('editing'); bar.hidden = false; try { navigator.vibrate && navigator.vibrate(30); } catch (e) { /* no vibration */ } };
+  const stop = () => { editing = false; g.classList.remove('editing'); bar.hidden = true; saveOrder(); };
+  bar.onclick = (e) => {
+    if (e.target.closest('[data-done]')) { stop(); toast('הסדר נשמר'); }
+    if (e.target.closest('[data-reset]')) { S.menuOrder = []; save(); renderMenu(); toast('חזר לסדר המקורי'); }
+  };
+  g.addEventListener('pointerdown', (e) => {
+    const t = e.target.closest('.tile');
+    if (!t) return;
+    moved = false;
+    if (!editing) { clearTimeout(hold); hold = setTimeout(start, 600); return; }
+    e.preventDefault();
+    drag = t; t.classList.add('dragging'); g.setPointerCapture(e.pointerId);
+  });
+  g.addEventListener('pointermove', (e) => {
+    if (!editing) { clearTimeout(hold); return; }
+    if (!drag) return;
+    moved = true;
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    const t = over && over.closest('#mg .tile');
+    if (!t || t === drag) return;
+    const all = [...g.querySelectorAll('.tile')];
+    if (all.indexOf(t) < all.indexOf(drag)) t.before(drag); else t.after(drag);
+  });
+  const end = () => { clearTimeout(hold); if (drag) { drag.classList.remove('dragging'); drag = null; saveOrder(); } };
+  g.addEventListener('pointerup', end);
+  g.addEventListener('pointercancel', end);
+  // while arranging, a tap does not open the page
+  g.addEventListener('click', (e) => { if (editing || moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+  g.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 async function renderOther(id) {
@@ -1719,6 +1772,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* ---------------- the widget on the phone's home screen ---------------- */
+const ZEN = { 'עלות השחר': 'Dawn', 'הנץ החמה': 'Sunrise', 'סוף זמן ק״ש (גר״א)': 'End of Shema', 'סוף זמן תפילה (גר״א)': 'End of Shacharit', 'חצות היום': 'Midday', 'מנחה גדולה': 'Mincha Gedola', 'פלג המנחה': 'Plag HaMincha', 'הדלקת נרות': 'Candle lighting', 'שקיעה': 'Sunset', 'צאת הכוכבים': 'Nightfall', 'צאת השבת / החג': 'Shabbat ends' };
 function pushWidget() {
   const n = NATIVE_APP;
   if (!n || !n.widgetData) return;
@@ -1733,17 +1787,20 @@ function pushWidget() {
     const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
     const sunset = t('שקיעה');
     // the Hebrew day begins at sunset
-    days.push({ start, end: sunset || start + 864e5, heb: `יום ${DOW[date.getDay()]} · ${hebDate(new HDate(date))}` });
-    if (sunset) days.push({ start: sunset, end: start + 864e5, heb: `ליל ${DOW[(date.getDay() + 1) % 7]} · ${hebDate(new HDate(date).next())}` });
-    for (const l of SHOW) { const v = t(l); if (v) items.push([SHORT[l] || l, v]); }
+    const en = S.lang === 'en';
+    const DEN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Shabbat'];
+    days.push({ start, end: sunset || start + 864e5, heb: en ? `${DEN[date.getDay()]} · ${new HDate(date).render('en')}` : `יום ${DOW[date.getDay()]} · ${hebDate(new HDate(date))}` });
+    if (sunset) days.push({ start: sunset, end: start + 864e5, heb: en ? `${DEN[(date.getDay() + 1) % 7]} night · ${new HDate(date).next().render('en')}` : `ליל ${DOW[(date.getDay() + 1) % 7]} · ${hebDate(new HDate(date).next())}` });
+    for (const l of SHOW) { const v = t(l); if (v) items.push([en ? (ZEN[l] || l) : SHORT[l] || l, v]); }
     const alot = t('עלות השחר'), tef = t('סוף זמן תפילה (גר״א)'), chatz = t('חצות היום'), mg = t('מנחה גדולה'), tz = t('צאת הכוכבים');
-    if (alot && tef) periods.push(['זמן שחרית', alot, tef]);
-    if (tef && chatz) periods.push(['שחרית (בדיעבד, עד חצות)', tef, chatz]);
-    if (mg && sunset) periods.push(['זמן מנחה', mg, sunset]);
-    if (tz) periods.push(['זמן ערבית', tz, start + 864e5 + 3 * 3600e3]);
+    if (alot && tef) periods.push([en ? 'Shacharit' : 'זמן שחרית', alot, tef]);
+    if (tef && chatz) periods.push([en ? 'Shacharit (bedieved, until midday)' : 'שחרית (בדיעבד, עד חצות)', tef, chatz]);
+    if (mg && sunset) periods.push([en ? 'Mincha' : 'זמן מנחה', mg, sunset]);
+    if (tz) periods.push([en ? 'Maariv' : 'זמן ערבית', tz, start + 864e5 + 3 * 3600e3]);
   }
   items.sort((a, b) => a[1] - b[1]);
-  try { n.widgetData(JSON.stringify({ days, items, periods, ...ongoingData(now), ongoing: !!S.ongoing })); } catch (e) { /* older app */ }
+  const words = S.lang === 'en' ? { now: 'Now: ', until: 'until ', open: 'Open the app to update the times', title: 'Zmanim', left: 'Time left' } : {};
+  try { n.widgetData(JSON.stringify({ days, items, periods, ...ongoingData(now), ongoing: !!S.ongoing, words })); } catch (e) { /* older app */ }
 }
 
 /* ---------------- search: zmanim and screens ---------------- */
@@ -1925,6 +1982,7 @@ function cleanSettings(o) {
       case 'lang': out.lang = bkOne(v, ['he', 'en'], 'he'); break;
       case 'gender': out.gender = bkOne(v, ['m', 'f'], 'm'); break;
       case 'quietKind': out.quietKind = bkOne(v, ['vib', 'dnd'], 'vib'); break;
+      case 'menuOrder': out.menuOrder = bkArr(v, 80, (x) => (typeof x === 'string' && /^#[\w.-]{0,40}$/.test(x) ? x : null)); break;
       case 'megMode': out.megMode = bkOne(v, ['regular', 'taamim', 'tikkun'], 'regular'); break;
       case 'torahMode': if (bkStr(v, 20) && /^[a-z]+$/.test(v)) out.torahMode = v; break;
       case 'font': out.font = bkInt(v, 12, 48, DEFAULTS.font); break;
@@ -2140,7 +2198,7 @@ const nextCheck = (iso) => { if (!iso) return null; const [y, m, d] = iso.split(
 /* ---------------- a standing notification with the next zman (Android) ---------------- */
 function ongoingData(now) {
   const LBL = ['סוף זמן ק״ש (גר״א)', 'סוף זמן תפילה (גר״א)', 'חצות היום', 'הדלקת נרות', 'שקיעה', 'צאת הכוכבים'];
-  const SH = { 'סוף זמן ק״ש (גר״א)': 'סוף זמן ק״ש', 'סוף זמן תפילה (גר״א)': 'סוף זמן תפילה' };
+  const SH = S.lang === 'en' ? { 'סוף זמן ק״ש (גר״א)': 'End of Shema', 'סוף זמן תפילה (גר״א)': 'End of Shacharit', 'חצות היום': 'Midday', 'הדלקת נרות': 'Candle lighting', 'שקיעה': 'Sunset', 'צאת הכוכבים': 'Nightfall' } : { 'סוף זמן ק״ש (גר״א)': 'סוף זמן ק״ש', 'סוף זמן תפילה (גר״א)': 'סוף זמן תפילה' };
   const ong = [], quiet = [];
   const walled = cityInfo(S.city).walled;
   for (let k = -1; k < 8; k++) {
@@ -2431,7 +2489,9 @@ function scheduleReminders() {
     if (cfg.yahrzeit && isYahrzeit(hd)) out.push({ id: 'yahrzeit-' + key, at: new Date(date.getFullYear(), date.getMonth(), date.getDate(), 9).getTime(), title: DEDICATION.title + ' ' + DEDICATION.rel, text: `היום יום השנה · ${DEDICATION.name}`, hash: '#azkara' });
   }
   if (meatEnd()) out.push({ id: 'meat', at: meatEnd(), title: 'אפשר לאכול חלבי', text: 'עבר הזמן מהסעודה הבשרית', hash: '#meat' });
-  try { n.schedule(JSON.stringify(out.filter((x) => x.at > Date.now()))); } catch (e) { /* older app */ }
+  const en = S.lang === 'en';
+  const list = out.filter((x) => x.at > Date.now()).map((x) => (en ? { ...x, title: tr(x.title), text: tr(x.text) } : x));
+  try { n.schedule(JSON.stringify(list)); } catch (e) { /* older app */ }
 }
 window.__notifPerm = () => { if (location.hash === '#settings') renderSettings(); };
 function notifPermText() {
@@ -2530,7 +2590,8 @@ function tourSlides() {
       <label>העיר (לזמני היום)<select id="tr-city"><option value="${MYLOC}">📍 ${MYLOC} (GPS)</option>${CITIES.map((c) => `<option ${c[0] === S.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></label>` },
     { ic: 'home', c: 'green', t: 'דף הבית', b: `<p>בראש הדף: התפילה של עכשיו, מה מיוחד היום, וכמה זמן נשאר עד השקיעה או כניסת שבת.</p>
       <p>בתפריט <b>כל התפילות</b> יש הכל, ושורת החיפוש מוצאת תפילות, זמנים (״שקיעה״) ואפילו מה מברכים על מאכל (״במבה״).</p>
-      <p>בתוך תפילה: ▶ לגלילה אוטומטית, א+ להגדלת הכתב, וסימנייה.</p>` },
+      <p>בתוך תפילה: ▶ לגלילה אוטומטית, א+ להגדלת הכתב, וסימנייה.</p>
+      <p>לחיצה ארוכה על ריבוע ב״כל התפילות״ – ואפשר לגרור ולסדר אותם כמו שנוח לכם.</p>` },
     { ic: 'compass', c: 'indigo', t: 'כלים שימושיים', b: `<div class="tr-grid">
       <span>${icon('compass', 22)}מצפן לתפילה</span><span>${icon('timer', 22)}בשרי-חלבי</span><span>${icon('list', 22)}הכנות לשבת</span>
       <span>${icon('pin', 22)}בתי כנסת ומניינים</span><span>${icon('calendar', 22)}לוח שנה ואירועים</span><span>${icon('leaf', 22)}מה מברכים?</span>
@@ -2546,9 +2607,34 @@ function tourSlides() {
       <p class="hint">אפשר לראות את הסיור שוב ב״אודות ומה חדש״.</p>` });
   return sl;
 }
+function tourSlidesEn() {
+  const app = !!NATIVE_APP;
+  const sl = [
+    { ic: 'book', c: 'blue', t: 'Welcome to the Har HaBayit Siddur', b: `<p>The siddur arranges itself by the day: Rosh Chodesh, Chanukah, fasts, days without Tachanun – everything changes by itself, and moves to the next day at sunset.</p>
+      <label>Your nusach<select id="tr-nus"><option value="sefard">Sefard</option><option value="ashkenaz">Ashkenaz</option><option value="edot">Edot HaMizrach</option></select></label>
+      <label>Your city (for zmanim)<select id="tr-city"><option value="${MYLOC}">📍 My location (GPS)</option>${CITIES.map((c) => `<option value="${c[0]}" ${c[0] === S.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></label>` },
+    { ic: 'home', c: 'green', t: 'The home page', b: `<p>At the top: the prayer for now, what is special today, and how long until sunset or Shabbat.</p>
+      <p><b>All prayers</b> has everything, and its search finds prayers, zmanim ("שקיעה") and even the blessing on a food ("במבה").</p>
+      <p>Inside a prayer: ▶ scrolls by itself, א+ makes the text bigger, and the bookmark saves your place.</p>
+      <p>Hold a tile in "All prayers" – then drag the tiles into the order you like.</p>` },
+    { ic: 'compass', c: 'indigo', t: 'Useful tools', b: `<div class="tr-grid">
+      <span>${icon('compass', 22)}Prayer compass</span><span>${icon('timer', 22)}Meat → dairy</span><span>${icon('list', 22)}Shabbat prep</span>
+      <span>${icon('pin', 22)}Synagogues</span><span>${icon('calendar', 22)}Calendar & events</span><span>${icon('leaf', 22)}Which blessing?</span>
+      <span>${icon('candles', 22)}Mourning & Kaddish</span><span>${icon('heart', 22)}Maaser</span><span>${icon('book', 22)}Daily learning</span></div>
+      <p class="hint">All of them are in "All prayers".</p>` },
+  ];
+  if (app) sl.push({ ic: 'bell', c: 'amber', t: 'On your phone', b: `<p><b>Widget:</b> hold an empty spot on the home screen → Widgets → Siddur. It shows the Hebrew date, the prayer for now and the next zman.</p>
+      <p><b>Shortcuts:</b> hold the app's icon – Birkat HaMazon, zmanim, compass.</p>
+      <p><b>Reminders:</b> Mincha, candle lighting, the Omer, minyanim and more – in Settings. Nothing rings on Shabbat or Yom Tov.</p>
+      <p><b>Quiet phone:</b> when you open a prayer, the phone can go on vibrate until the end of the prayer.</p>` });
+  sl.push({ ic: 'star', c: 'teal', t: 'That\'s it!', b: `<p>${app ? 'Updates come from inside the app – when there is a new version, a message with "Update now" appears.' : 'The siddur works in the browser and as an Android app.'}</p>
+      <p>Everything is kept on this phone only. Settings has <b>Backup & restore</b> – worth saving a backup, e.g. before changing phones.</p>
+      <p class="hint">You can see this tour again in "About & what's new".</p>` });
+  return sl;
+}
 function showTour() {
   try { localStorage.setItem(TOUR_K, '1'); localStorage.setItem('siddur.seenVer', APP_VER); } catch (e) { /* storage off */ }
-  const sl = tourSlides();
+  const sl = S.lang === 'en' ? tourSlidesEn() : tourSlides();
   let i = 0;
   const d = document.createElement('div');
   d.className = 'tour-bg';
@@ -2557,7 +2643,7 @@ function showTour() {
     d.innerHTML = `<div class="tour" role="dialog" aria-label="סיור באפליקציה">
       <span class="tr-ic" style="--c:${c[0]};--t:${c[1]}">${icon(x.ic, 34)}</span><h2>${x.t}</h2><div class="tr-b">${x.b}</div>
       <div class="tr-dots">${sl.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="tr-nav">${i < sl.length - 1 ? '<button class="no" data-skip>דילוג</button>' : '<span></span>'}<span>${i ? '<button class="no" data-prev>הקודם</button>' : ''}<button data-next>${i < sl.length - 1 ? 'הבא' : 'מתחילים'}</button></span></div></div>`;
+      <div class="tr-nav">${i < sl.length - 1 ? `<button class="no" data-skip>${S.lang === 'en' ? 'Skip' : 'דילוג'}</button>` : '<span></span>'}<span>${i ? `<button class="no" data-prev>${S.lang === 'en' ? 'Back' : 'הקודם'}</button>` : ''}<button data-next>${i < sl.length - 1 ? (S.lang === 'en' ? 'Next' : 'הבא') : (S.lang === 'en' ? 'Start' : 'מתחילים')}</button></span></div></div>`;
     const nus = d.querySelector('#tr-nus');
     if (nus) {
       nus.value = S.nusach;
@@ -2598,6 +2684,8 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (11)', items: ['לחיצה ארוכה על ריבוע ב״כל התפילות״ – ואפשר לסדר את הריבועים בגרירה', 'כפתור "חזרה" מחזיר לרשימה שממנה נכנסתם (למשל למועדים), לא תמיד לדף הבית', 'באנגלית: ההגדרות, החלונות, ההודעות, התזכורות, הסיור והווידג\'ט באנגלית'],
+    en: ['Hold a tile in "All prayers" and drag the tiles into your own order', 'Back returns to the list you came from (e.g. Festivals), not always home', 'In English: settings, windows, messages, reminders, the tour and the widget are in English', 'The five megillot: plain, with cantillation, or cantillation beside Ashurit script'] },
   { d: '10.12.2026 (10)', items: ['חמש מגילות: אפשר לקרוא רגיל, עם טעמים, או טעמים מול כתב אשורית'] },
   { d: '10.12.2026 (9)', items: ['מועדים: בדיקת חמץ, ביעור חמץ עם הזמנים, סדר קרבן פסח, פרשת הנשיא של היום, כניסה לסוכה ואושפיזין, נטילת לולב, הושענות לכל יום, עירוב תבשילין', 'תזכורות: בדיקת חמץ, מכירת חמץ, סוף זמן אכילת חמץ ועירוב תבשילין'] },
   { d: '10.12.2026 (8)', items: ['שחזור מגיבוי בודק כל ערך בקובץ לפני שהוא נשמר, ומציג אותו כטקסט בלבד', 'מקורות וקרדיטים ב״אודות״'] },
@@ -2641,7 +2729,7 @@ function renderAbout() {
       <div class="feat"><b>לוח וזמנים</b><span>Hebcal (GPL / BSD) – לוח עברי, זמני היום ולימוד יומי</span></div>
       <div class="feat"><b>גופנים</b><span>Frank Ruhl Libre, Heebo, Noto Serif Hebrew (OFL) · גופני סת״ם של יורם גנת / Culmus (GPL)</span></div>
       <p class="hint">הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur</p></section>
-    <section class="card"><h2>מה חדש</h2>${changesFor().map((c) => `<div class="chg"><small>${c.d}</small><ul>${c.items.map((x) => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</section>
+    <section class="card"><h2>מה חדש</h2>${changesFor().map((c) => `<div class="chg"><small>${c.d}</small><ul>${(S.lang === 'en' && c.en ? c.en : c.items).map((x) => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</section>
     <section class="card"><h2>מקורות</h2><p class="hint">הטקסטים מספריא (Sefaria), כל טקסט לפי הרישיון שלו. הלוח, הזמנים והלימוד היומי מ-Hebcal. תרגום התהילים לאנגלית: JPS 1917. תרגום הסליחות: מצודה (אשכנז) והרב אליהו נטף (עדות המזרח), דרך ספריא.</p></section>`, { back: '#settings', nav: 'set' });
 }
 // after an update, the new things are shown once
@@ -2655,7 +2743,7 @@ function showWhatsNew() {
   const c = changesFor()[0];
   const d = document.createElement('div');
   d.className = 'sheet-bg';
-  d.innerHTML = `<div class="wn" role="dialog" aria-label="מה חדש"><h2>מה חדש בגרסה ${esc(APP_VER)}</h2><ul>${c.items.map((x) => `<li>${x}</li>`).join('')}</ul><div class="wn-b"><a href="#about">כל השינויים</a><button>סגירה</button></div></div>`;
+  d.innerHTML = `<div class="wn" role="dialog" aria-label="מה חדש"><h2>מה חדש בגרסה ${esc(APP_VER)}</h2><ul>${(S.lang === 'en' && c.en ? c.en : c.items).map((x) => `<li>${x}</li>`).join('')}</ul><div class="wn-b"><a href="#about">כל השינויים</a><button>סגירה</button></div></div>`;
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('button') || e.target.closest('a')) d.remove(); });
   document.body.appendChild(d);
 }
@@ -2915,7 +3003,7 @@ function renderSettings() {
   if ($('#ringnow')) $('#ringnow').onclick = () => { try { NATIVE_APP.ringAgain(); } catch (e) { /* older app */ } toast('הטלפון חזר למצב רגיל'); renderSettings(); };
   $('#gender').onchange = (e) => { S.gender = e.target.value; save(); };
   $('#lang').value = S.lang;
-  $('#lang').onchange = (e) => { S.lang = e.target.value; if (S.lang === 'en' && S.trans === false && !S._transSet) S.trans = true; save(); route(); };
+  $('#lang').onchange = (e) => { S.lang = e.target.value; if (S.lang === 'en' && S.trans === false && !S._transSet) S.trans = true; save(); pushWidget(); if (notifOn()) scheduleReminders(); if (S.lang === 'he') location.reload(); else route(); };
   $('#trans').addEventListener('change', () => { S._transSet = true; save(); });
   $('#nusach').onchange = (e) => { S.nusach = e.target.value; save(); };
   $('#city').onchange = (e) => {
