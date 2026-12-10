@@ -2300,11 +2300,85 @@ async function checkUpdate(manual) {
   document.body.appendChild(d);
 }
 
+/* ---------------- a short tour: once, and again from "About" ---------------- */
+const TOUR_K = 'siddur.tour';
+function tourSlides() {
+  const app = !!NATIVE_APP;
+  const sl = [
+    { ic: 'book', c: 'blue', t: 'ברוכים הבאים לסידור להר הבית', b: `<p>הסידור מסדר את עצמו לפי היום: ראש חודש, חנוכה, תעניות, ימים שלא אומרים בהם תחנון – הכל מתחלף לבד, וגם עובר ליום הבא בשקיעה.</p>
+      <label>הנוסח שלכם<select id="tr-nus"><option value="sefard">ספרד</option><option value="ashkenaz">אשכנז</option><option value="edot">עדות המזרח</option></select></label>
+      <label>העיר (לזמני היום)<select id="tr-city"><option value="${MYLOC}">📍 ${MYLOC} (GPS)</option>${CITIES.map((c) => `<option ${c[0] === S.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></label>` },
+    { ic: 'home', c: 'green', t: 'דף הבית', b: `<p>בראש הדף: התפילה של עכשיו, מה מיוחד היום, וכמה זמן נשאר עד השקיעה או כניסת שבת.</p>
+      <p>בתפריט <b>כל התפילות</b> יש הכל, ושורת החיפוש מוצאת תפילות, זמנים (״שקיעה״) ואפילו מה מברכים על מאכל (״במבה״).</p>
+      <p>בתוך תפילה: ▶ לגלילה אוטומטית, א+ להגדלת הכתב, וסימנייה.</p>` },
+    { ic: 'compass', c: 'indigo', t: 'כלים שימושיים', b: `<div class="tr-grid">
+      <span>${icon('compass', 22)}מצפן לתפילה</span><span>${icon('timer', 22)}בשרי-חלבי</span><span>${icon('list', 22)}הכנות לשבת</span>
+      <span>${icon('pin', 22)}בתי כנסת ומניינים</span><span>${icon('calendar', 22)}לוח שנה ואירועים</span><span>${icon('leaf', 22)}מה מברכים?</span>
+      <span>${icon('candles', 22)}אבלות וקדיש</span><span>${icon('heart', 22)}מעשר כספים</span><span>${icon('book', 22)}לימוד יומי</span></div>
+      <p class="hint">כולם נמצאים ב״כל התפילות״.</p>` },
+  ];
+  if (app) sl.push({ ic: 'bell', c: 'amber', t: 'בטלפון', b: `<p><b>ווידג'ט:</b> לחיצה ארוכה על מקום ריק במסך הבית ← ווידג'טים ← סידור. מראה את התאריך העברי, התפילה של עכשיו והזמן הבא.</p>
+      <p><b>קיצורי דרך:</b> לחיצה ארוכה על האייקון של האפליקציה – ברכת המזון, זמנים, מצפן.</p>
+      <p><b>התראות:</b> מנחה, הדלקת נרות, ספירת העומר, מניינים ועוד – בהגדרות. אף התראה לא מגיעה בשבת ובחג.</p>
+      <p><b>השקטת הטלפון:</b> כשפותחים תפילה, אפשר להעביר את הטלפון לרטט עד סוף התפילה.</p>` });
+  sl.push({ ic: 'star', c: 'teal', t: 'וזהו!', b: `<p>${app ? 'עדכונים מגיעים מתוך האפליקציה – כשיש גרסה חדשה, תופיע הודעה עם כפתור "לעדכן עכשיו".' : 'הסידור עובד גם בדפדפן וגם כאפליקציה לאנדרואיד.'}</p>
+      <p>כל הנתונים נשמרים בטלפון בלבד. בהגדרות יש <b>גיבוי ושחזור</b> – כדאי לשמור גיבוי, למשל לפני החלפת טלפון.</p>
+      <p class="hint">אפשר לראות את הסיור שוב ב״אודות ומה חדש״.</p>` });
+  return sl;
+}
+function showTour() {
+  try { localStorage.setItem(TOUR_K, '1'); localStorage.setItem('siddur.seenVer', APP_VER); } catch (e) { /* storage off */ }
+  const sl = tourSlides();
+  let i = 0;
+  const d = document.createElement('div');
+  d.className = 'tour-bg';
+  const draw = () => {
+    const x = sl[i], c = COL[x.c] || COL.blue;
+    d.innerHTML = `<div class="tour" role="dialog" aria-label="סיור באפליקציה">
+      <span class="tr-ic" style="--c:${c[0]};--t:${c[1]}">${icon(x.ic, 34)}</span><h2>${x.t}</h2><div class="tr-b">${x.b}</div>
+      <div class="tr-dots">${sl.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="tr-nav">${i < sl.length - 1 ? '<button class="no" data-skip>דילוג</button>' : '<span></span>'}<span>${i ? '<button class="no" data-prev>הקודם</button>' : ''}<button data-next>${i < sl.length - 1 ? 'הבא' : 'מתחילים'}</button></span></div></div>`;
+    const nus = d.querySelector('#tr-nus');
+    if (nus) {
+      nus.value = S.nusach;
+      nus.onchange = () => { S.nusach = nus.value; save(); };
+      const city = d.querySelector('#tr-city');
+      city.value = S.city;
+      city.onchange = () => { if (city.value === MYLOC) useMyLocation((ok) => { if (!ok) city.value = S.city; }); else { S.city = city.value; save(); } };
+    }
+  };
+  const close = () => { d.remove(); route(); };
+  d.addEventListener('click', (e) => {
+    if (e.target.closest('[data-next]')) { if (i < sl.length - 1) { i++; draw(); } else close(); }
+    else if (e.target.closest('[data-prev]')) { i--; draw(); }
+    else if (e.target.closest('[data-skip]')) close();
+  });
+  // swipe between slides (right-to-left reading: a swipe to the right goes forward)
+  let x0 = null;
+  d.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  d.addEventListener('touchend', (e) => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) < 60 || e.target.closest('select,input')) return;
+    if (dx > 0 && i < sl.length - 1) { i++; draw(); } else if (dx < 0 && i > 0) { i--; draw(); }
+  });
+  draw();
+  document.body.appendChild(d);
+}
+window.__tour = () => showTour();
+function showStartSheet() {
+  let toured = false;
+  try { toured = !!localStorage.getItem(TOUR_K); } catch (e) { toured = true; }
+  if (!toured && !/^#(p-|s-|l-|azkara)/.test(location.hash)) showTour();
+  else showWhatsNew();
+}
+
 /* ---------------- about and what's new ---------------- */
 // the version is put in when the code is bundled (and again by the Android build); a plain copy of the site shows it too
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (7)', items: ['סיור קצר באפליקציה בפתיחה הראשונה (ואפשר שוב מ״אודות״)'] },
   { d: '10.12.2026 (6)', items: ['מה מברכים? ברכה ראשונה ואחרונה על כ-130 מאכלים, גם מתוך החיפוש', 'גיבוי ושחזור של כל הנתונים לקובץ', 'אבלות וקדיש: שלושים, 11 חודשי קדיש, יארצייט, ותהילים ומשניות לפי אותיות השם', 'מעשר כספים: הכנסות, צדקה וכמה נשאר', 'תזכורות מיוחדות: ברכת האילנות, יום כיפור קטן, תפילת השל״ה, בדיקת מזוזות ותפילין', 'התראה קבועה עם הזמן הבא וספירה לאחור (בימות החול)'] },
   { d: '10.12.2026 (5)', items: ['בתי כנסת ומניינים: כפתור לבתי כנסת קרובים במפה, ורשימת "המניינים שלי" עם זמנים (גם לפי השקיעה) ותזכורת'] },
   { d: '10.12.2026 (4)', items: ['הכנות לשבת: רשימה לסימון (שעון שבת, פלטה ועוד) ותזכורת לפני הדלקת נרות', 'חיפוש זמנים ומסכים: כותבים "שקיעה" ורואים את השעה'] },
@@ -2337,6 +2411,7 @@ function renderAbout() {
   page(S.lang === 'en' ? 'About' : 'אודות', `
     <section class="card about-top"><div class="azk-c">${CANDLE_SVG}</div><h2>סידור להר הבית</h2><p>גרסה ${esc(APP_VER)}</p>
       <p class="dedic">${DEDICATION.title} ${DEDICATION.rel}, <b>${DEDICATION.name}</b> · ${DEDICATION.date} · ${DEDICATION.end}</p></section>
+    <button type="button" class="qbtn wide" onclick="window.__tour()">${icon('star', 18)} סיור קצר באפליקציה</button>
     <section class="card"><h2>מה יש בסידור</h2>${feats.map(([t, d]) => `<div class="feat"><b>${t}</b><span>${d}</span></div>`).join('')}</section>
     <section class="card"><h2>מה חדש</h2>${changesFor().map((c) => `<div class="chg"><small>${c.d}</small><ul>${c.items.map((x) => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</section>
     <section class="card"><h2>מקורות</h2><p class="hint">הטקסטים מספריא (Sefaria), כל טקסט לפי הרישיון שלו. הלוח, הזמנים והלימוד היומי מ-Hebcal. תרגום התהילים לאנגלית: JPS 1917. תרגום הסליחות: מצודה (אשכנז) והרב אליהו נטף (עדות המזרח), דרך ספריא.</p></section>`, { back: '#settings', nav: 'set' });
@@ -2750,7 +2825,7 @@ if (linked) {
   route();
   showDedication();
 }
-setTimeout(showWhatsNew, 3600);
+setTimeout(showStartSheet, 3600);
 setTimeout(() => {
   if (notifOn()) scheduleReminders();
   pushWidget();
