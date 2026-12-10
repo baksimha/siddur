@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="birkat" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_birkat">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.baksimha.siddur" android:targetClass="com.baksimha.siddur.MainActivity">
+            <extra android:name="hash" android:value="#s-birkat" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="zmanim" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_zmanim">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.baksimha.siddur" android:targetClass="com.baksimha.siddur.MainActivity">
+            <extra android:name="hash" android:value="#zmanim" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="compass" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_compass">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.baksimha.siddur" android:targetClass="com.baksimha.siddur.MainActivity">
+            <extra android:name="hash" android:value="#compass" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="meat" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sc_meat">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.baksimha.siddur" android:targetClass="com.baksimha.siddur.MainActivity">
+            <extra android:name="hash" android:value="#meat" />
+        </intent>
+    </shortcut>
+</shortcuts>
