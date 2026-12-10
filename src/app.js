@@ -2103,11 +2103,12 @@ function monthsLater(hd, k) {
 function avelInfo(a, today) {
   const hd = avelHd(a);
   const day = today.abs() - hd.abs() + 1;
+  const shiva = new HDate(hd.abs() + 6);
   const shloshim = new HDate(hd.abs() + 29);
   const kaddish = new HDate(monthsLater(hd, 11).abs() - 1);
   const year12 = monthsLater(hd, 12);
   const yahr = new HDate(hd.getDate(), hd.getMonth(), hd.getFullYear() + 1);
-  return { hd, day, shloshim, kaddish, year12, yahr };
+  return { hd, day, shiva, shloshim, kaddish, year12, yahr };
 }
 const gdate = (h) => h.greg().toLocaleDateString('he-IL');
 const HEB_FINAL = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
@@ -2121,6 +2122,7 @@ function renderAvel() {
     return `<section class="card avel"><h2>${esc(a.name)}${a.parent ? ` <small>${esc(a.parent)}</small>` : ''}</h2>
       <p class="big">${x.day > 0 ? `היום ה-${x.day} מהפטירה` : ''}</p>
       ${row('יום הפטירה', x.hd, true)}
+      ${row('סוף השבעה', x.shiva, today.abs() > x.shiva.abs())}
       ${row('סוף השלושים', x.shloshim, today.abs() > x.shloshim.abs())}
       ${a.rel === 'parent' ? row('קדיש: סוף 11 חודשים', x.kaddish, today.abs() > x.kaddish.abs()) + row('סוף 12 חודשי אבלות', x.year12, today.abs() >= x.year12.abs()) : ''}
       ${row('יארצייט ראשון', x.yahr, today.abs() > x.yahr.abs())}
@@ -2129,18 +2131,48 @@ function renderAvel() {
     <section class="card form"><h2>${list.length ? 'הוספת נפטר' : 'לעילוי נשמת'}</h2>
       <label>שם הנפטר<input id="av-name" placeholder="למשל: אברהם" maxlength="40"></label>
       <label>בן / בת (שם האב, לאל מלא רחמים)<input id="av-par" placeholder="למשל: בן יצחק" maxlength="40"></label>
-      <label>יום הפטירה (לועזי)<input type="date" id="av-g" value="${dayKey(NOW())}"></label>
-      <label class="sw"><span>הפטירה הייתה אחרי השקיעה</span><input type="checkbox" id="av-after"></label>
+      <div class="seg" role="group" aria-label="סוג התאריך"><button type="button" data-dk="h" class="on">תאריך עברי</button><button type="button" data-dk="g">תאריך לועזי</button></div>
+      <div id="av-hd"><label>יום הפטירה (עברי)<span class="cv-h"><select id="av-d">${Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}" ${i + 1 === today.getDate() ? 'selected' : ''}>${S.lang === 'en' ? i + 1 : gematriya(i + 1)}</option>`).join('')}</select><select id="av-m"></select><select id="av-y">${Array.from({ length: 40 }, (_, i) => today.getFullYear() - i).map((y) => `<option value="${y}">${S.lang === 'en' ? y : gematriya(y).replace(/^ה׳?/, '')}</option>`).join('')}</select></span></label></div>
+      <div id="av-gd" hidden><label>יום הפטירה (לועזי)<input type="date" id="av-g" value="${dayKey(NOW())}"></label>
+      <label class="sw"><span>הפטירה הייתה אחרי השקיעה</span><input type="checkbox" id="av-after"></label></div>
       <label class="sw"><span>אבלות על אב או אם (קדיש 11 חודשים)</span><input type="checkbox" id="av-par1" checked></label>
       <p class="cv-out" id="av-h"></p>
       <button type="button" class="omer-btn on" id="av-save">שמירה</button>
-      <p class="hint">היארצייט יתווסף לאירועים שלכם בלוח, עם תזכורת. מנהגי הקדיש והאבלות שונים; שאלו רב.</p></section>`, { back: '#home', nav: false });
-  const show = () => { const g = $('#av-g').value; if (!g) return; $('#av-h').textContent = 'התאריך העברי: ' + hebDate(avelHd({ g, after: $('#av-after').checked })); };
-  $('#av-g').oninput = show; $('#av-after').onchange = show; show();
+      <p class="hint">היארצייט יתווסף לאירועים שלכם בלוח, עם תזכורת. השבעה והשלושים נמנים מיום הקבורה; כאן הם מחושבים מיום הפטירה. מנהגי הקדיש והאבלות שונים; שאלו רב.</p></section>`, { back: '#home', nav: false });
+  let kind = 'h';
+  const MNA = [[months.TISHREI, 'תשרי'], [months.CHESHVAN, 'חשוון'], [months.KISLEV, 'כסלו'], [months.TEVET, 'טבת'], [months.SHVAT, 'שבט'], [months.ADAR_I, 'אדר'], [months.ADAR_II, 'אדר ב׳'], [months.NISAN, 'ניסן'], [months.IYYAR, 'אייר'], [months.SIVAN, 'סיוון'], [months.TAMUZ, 'תמוז'], [months.AV, 'אב'], [months.ELUL, 'אלול']];
+  const fillM = () => {
+    const y = +$('#av-y').value, leap = HDate.isLeapYear(y), cur = +$('#av-m').value || today.getMonth();
+    $('#av-m').innerHTML = MNA.filter(([v]) => leap || v !== months.ADAR_II).map(([v, t]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${leap && v === months.ADAR_I ? 'אדר א׳' : t}</option>`).join('');
+  };
+  // the chosen date as {g, after}: a Hebrew date is kept as the civil day on which it falls
+  const picked = () => {
+    if (kind === 'g') { const g = $('#av-g').value; return g ? { g, after: $('#av-after').checked } : null; }
+    const y = +$('#av-y').value, m = +$('#av-m').value, d = Math.min(+$('#av-d').value, HDate.daysInMonth(m, y));
+    return { g: dayKey(new HDate(d, m, y).greg()), after: false };
+  };
+  const show = () => {
+    const p = picked();
+    if (!p) return;
+    const h = avelHd(p);
+    $('#av-h').textContent = (kind === 'h' ? 'התאריך הלועזי: ' + gdate(h) : 'התאריך העברי: ' + hebDate(h)) + (h.abs() > today.abs() ? ' – התאריך עוד לא הגיע' : '');
+  };
+  fillM();
+  $('#av-y').onchange = () => { fillM(); show(); };
+  ['#av-d', '#av-m', '#av-after'].forEach((k) => { $(k).onchange = show; });
+  $('#av-g').oninput = show;
+  document.querySelectorAll('[data-dk]').forEach((b) => { b.onclick = () => {
+    kind = b.dataset.dk;
+    document.querySelectorAll('[data-dk]').forEach((x) => x.classList.toggle('on', x === b));
+    $('#av-hd').hidden = kind !== 'h'; $('#av-gd').hidden = kind !== 'g'; show();
+  }; });
+  show();
   $('#av-save').onclick = () => {
     const name = $('#av-name').value.trim();
-    if (!name || !$('#av-g').value) { toast('כתבו שם ותאריך'); return; }
-    const a = { id: Date.now().toString(36), name, parent: $('#av-par').value.trim(), g: $('#av-g').value, after: $('#av-after').checked, rel: $('#av-par1').checked ? 'parent' : 'other' };
+    const p = picked();
+    if (!name || !p) { toast('כתבו שם ותאריך'); return; }
+    if (avelHd(p).abs() > today.abs()) { toast('התאריך עוד לא הגיע'); return; }
+    const a = { id: Date.now().toString(36), name, parent: $('#av-par').value.trim(), g: p.g, after: p.after, rel: $('#av-par1').checked ? 'parent' : 'other' };
     saveAvel([...avelList(), a]);
     const hd = avelHd(a);
     saveEvents([...myEvents(), { id: 'av' + a.id, name: a.name, type: 'yahr', d: hd.getDate(), m: hd.getMonth(), leap: HDate.isLeapYear(hd.getFullYear()), y: hd.getFullYear() }]);
@@ -2699,6 +2731,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (15)', items: ['אבלות וקדיש: אפשר להזין את יום הפטירה בתאריך עברי, ונוסף סוף השבעה'], en: ['Mourning & Kaddish: the date of passing can be entered as a Hebrew date, and the end of Shiva was added'] },
   { d: '10.12.2026 (14)', items: ['תוקן: בחירת הלימודים היומיים בהגדרות לא נשמרה'], en: ['Fixed: choosing the daily learning in Settings was not saved'] },
   { d: '10.12.2026 (13)', items: ['בדיקת העדכונים מוצאת את הגרסה החדשה גם כשיש הרבה גרסאות ישנות'], en: ['The update check finds the new version even among many old ones'] },
   { d: '10.12.2026 (12)', items: ['כל האפליקציה באנגלית: מה מברכים, הלוח, המועדים, הכלים, אודות ומה חדש', 'לחיצה ארוכה על ריבוע עובדת גם בטלפונים שפותחים תפריט משלהם, ויש גם כפתור "לסדר את הריבועים"'],
