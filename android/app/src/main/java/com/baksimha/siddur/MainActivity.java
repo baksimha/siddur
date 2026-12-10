@@ -58,6 +58,44 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.__notifPerm && window.__notifPerm()", null);
     }
 
+    /* ---- backup file: save with the phone's own "save as", open with its file picker ---- */
+    private String backupText;
+    void backupSave(String name, String text) {
+        backupText = text;
+        runOnUiThread(() -> {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(android.content.Intent.EXTRA_TITLE, name);
+            try { startActivityForResult(i, 31); } catch (Exception e) { js("window.__backupSaved && window.__backupSaved(false)"); }
+        });
+    }
+    void backupOpen() {
+        runOnUiThread(() -> {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*");
+            try { startActivityForResult(i, 32); } catch (Exception e) { /* no file picker */ }
+        });
+    }
+    @Override
+    protected void onActivityResult(int code, int result, android.content.Intent data) {
+        super.onActivityResult(code, result, data);
+        if (result != RESULT_OK || data == null || data.getData() == null) { if (code == 31) js("window.__backupSaved && window.__backupSaved(false)"); return; }
+        try {
+            if (code == 31 && backupText != null) {
+                try (java.io.OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) { out.write(backupText.getBytes("UTF-8")); }
+                backupText = null;
+                js("window.__backupSaved && window.__backupSaved(true)");
+            } else if (code == 32) {
+                java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
+                    byte[] buf = new byte[8192]; int n; long total = 0;
+                    while ((n = in.read(buf)) > 0) { b.write(buf, 0, n); total += n; if (total > 5_000_000) break; }
+                }
+                String text = b.toString("UTF-8");
+                js("window.__restore && window.__restore(" + org.json.JSONObject.quote(text) + ")");
+            }
+        } catch (Exception e) { if (code == 31) js("window.__backupSaved && window.__backupSaved(false)"); else js("window.__restore && window.__restore('')"); }
+    }
+
     void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
 
     /* ---- where the phone is: for zmanim and the prayer compass ---- */
@@ -184,6 +222,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void compassStop() { ((MainActivity) a).compassStop(); }
         /** Downloads and installs a new version from inside the app (progress to window.__upd(percent)). */
         @JavascriptInterface public void installUpdate(String url) { Updater.start((MainActivity) a, url); }
+        /** Saves a backup file where the user chooses; the answer comes to window.__backupSaved(ok). */
+        @JavascriptInterface public void backupSave(String name, String text) { ((MainActivity) a).backupSave(name, text); }
+        /** Lets the user pick a backup file; its text comes to window.__restore(text). */
+        @JavascriptInterface public void backupOpen() { ((MainActivity) a).backupOpen(); }
         /** The coming days' zmanim for the home-screen widget. */
         @JavascriptInterface public void widgetData(String json) { ZmanimWidget.save(a, json); }
         /** Drops one scheduled reminder. */

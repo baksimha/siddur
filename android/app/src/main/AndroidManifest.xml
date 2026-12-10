@@ -29,6 +29,7 @@
         </receiver>
         <receiver android:name=".RingerReceiver" android:exported="false" />
         <receiver android:name=".Updater" android:exported="false" />
+        <receiver android:name=".Ongoing" android:exported="false" />
         <receiver android:name=".NotifyReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
