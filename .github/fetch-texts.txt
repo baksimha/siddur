@@ -1,14 +1,5 @@
-mesilat|https://storage.googleapis.com/sefaria-export/json/Musar/Acharonim/Mesillat%20Yesharim/Hebrew/Sefaria%20Vocalized%20Edition.json
-orchot|https://storage.googleapis.com/sefaria-export/json/Musar/Rishonim/Orchot%20Tzadikim/Hebrew/Orchot%20Tzadikim%20--%20Vocalized.json
-chinuch|https://storage.googleapis.com/sefaria-export/json/Halakhah/Sifrei%20Mitzvot/Sefer%20HaChinukh/Hebrew/Sefaria%20Vocalized%20Edition.json
-sa_oc|https://storage.googleapis.com/sefaria-export/json/Halakhah/Shulchan%20Arukh/Shulchan%20Arukh%2C%20Orach%20Chayim/Hebrew/merged.json
-sa_yd|https://storage.googleapis.com/sefaria-export/json/Halakhah/Shulchan%20Arukh/Shulchan%20Arukh%2C%20Yoreh%20De%27ah/Hebrew/merged.json
-sa_eh|https://storage.googleapis.com/sefaria-export/json/Halakhah/Shulchan%20Arukh/Shulchan%20Arukh%2C%20Even%20HaEzer/Hebrew/merged.json
-sa_cm|https://storage.googleapis.com/sefaria-export/json/Halakhah/Shulchan%20Arukh/Shulchan%20Arukh%2C%20Choshen%20Mishpat/Hebrew/merged.json
-selp_he|https://storage.googleapis.com/sefaria-export/json/Liturgy/High%20Holidays/Selichot%20Nusach%20Polin/Hebrew/merged.json
-selp_en|https://storage.googleapis.com/sefaria-export/json/Liturgy/High%20Holidays/Selichot%20Nusach%20Polin/English/merged.json
-sell_he|https://storage.googleapis.com/sefaria-export/json/Liturgy/High%20Holidays/Selichot%20Nusach%20Ashkenaz%20Lita/Hebrew/merged.json
-sell_en|https://storage.googleapis.com/sefaria-export/json/Liturgy/High%20Holidays/Selichot%20Nusach%20Ashkenaz%20Lita/English/merged.json
-sele_he|https://storage.googleapis.com/sefaria-export/json/Liturgy/High%20Holidays/Selichot%20Edot%20HaMizrach/Hebrew/merged.json
-sele_en|https://storage.googleapis.com/sefaria-export/json/Liturgy/High%20Holidays/Selichot%20Edot%20HaMizrach/English/merged.json
-# 1796511620
+meg_Esther|https://storage.googleapis.com/sefaria-export/json/Tanakh/Writings/Esther/Hebrew/merged.json
+meg_Ruth|https://storage.googleapis.com/sefaria-export/json/Tanakh/Writings/Ruth/Hebrew/merged.json
+meg_Lamentations|https://storage.googleapis.com/sefaria-export/json/Tanakh/Writings/Lamentations/Hebrew/merged.json
+meg_Ecclesiastes|https://storage.googleapis.com/sefaria-export/json/Tanakh/Writings/Ecclesiastes/Hebrew/merged.json
+meg_Song_of_Songs|https://storage.googleapis.com/sefaria-export/json/Tanakh/Writings/Song%20of%20Songs/Hebrew/merged.json
