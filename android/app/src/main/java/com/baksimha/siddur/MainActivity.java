@@ -210,6 +210,17 @@ public class MainActivity extends Activity {
                 } catch (Exception e) { /* not on this phone */ }
             });
         }
+        /** Opens the phone's map app with a search around a place (nearby synagogues). */
+        @JavascriptInterface public void openMap(double lat, double lon, String q) {
+            a.runOnUiThread(() -> {
+                try {
+                    a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("geo:" + lat + "," + lon + "?q=" + android.net.Uri.encode(q))));
+                } catch (Exception e) {
+                    try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/maps/search/" + android.net.Uri.encode(q) + "/@" + lat + "," + lon + ",15z"))); } catch (Exception x) { /* no maps */ }
+                }
+            });
+        }
         /** Opens a web address in the phone's browser (used to download an update). */
         @JavascriptInterface public void openUrl(String url) {
             if (url == null || !url.startsWith("https://github.com/")) return;
