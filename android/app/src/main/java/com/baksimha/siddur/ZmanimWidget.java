@@ -28,6 +28,7 @@ public class ZmanimWidget extends AppWidgetProvider {
     static void save(Context c, String json) {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("data", json).apply();
         refresh(c);
+        Ongoing.update(c);
     }
 
     static void refresh(Context c) {

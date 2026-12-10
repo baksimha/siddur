@@ -91,6 +91,7 @@ public class NotifyReceiver extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(action) || "android.intent.action.MY_PACKAGE_REPLACED".equals(action)) {
             // alarms do not survive a restart: set the saved ones again
             schedule(c, prefs(c).getString("list", "[]"));
+            Ongoing.update(c);
             return;
         }
         try {

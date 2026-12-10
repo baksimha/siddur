@@ -3,6 +3,7 @@ import { BRACHOT, BRACHOT_CATS } from './brachot.js';
 import { getLeyningForParsha } from '@hebcal/leyning';
 import { parshiot } from '@hebcal/core';
 import { prepareEnglish, englishFor, addPairs } from './en_fill.js';
+import { FOODS, FOOD_CATS, RISHONA, RISHONA_SHORT, ACHRONA } from './foods.js';
 import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey, monthInfo, omerDay, MYLOC, setMyLoc, distKm } from './cal.js';
 import { gematriya } from '@hebcal/core';
 import { renderSegments, strip, flatten, transformHtml } from './siddur.js';
@@ -763,6 +764,7 @@ function renderHome() {
   const row = (ic, col, label, val, red, href) => rows.push(`<${href ? `a href="${href}"` : 'div'} class="row" style="--c:${COL[col][0]};--t:${COL[col][1]}"><span class="ri">${icon(ic, 18)}</span><span class="rl">${label}</span><span class="rv${red ? ' red' : ''}">${val}</span></${href ? 'a' : 'div'}>`);
   for (const ev of eventsOn(hd)) row('star', 'pink', 'היום', eventLabel(ev, hd.getFullYear()), false, '#calendar');
   { const nx = todaysMinyanim(now).find((x) => x.at > now); if (nx) row('pin', 'blue', 'המניין הבא', `${MIN_PR[nx.m.pr] || ''} · ${esc(nx.m.name)} · ${hhmm(nx.at)}`, false, '#minyan'); }
+  for (const a of avelList()) { const x = avelInfo(a, hd); if (x.day > 0 && (a.rel === 'parent' ? hd.abs() <= x.kaddish.abs() : hd.abs() <= x.shloshim.abs())) row('candles', 'indigo', 'לעילוי נשמת', `${esc(a.name)} · יום ${x.day}${a.rel === 'parent' ? ` · קדיש עד ${hebDate(x.kaddish).replace(/\s*תש.*$/, '')}` : ''}`, false, '#avel'); }
   if (meatEnd()) row('timer', 'red', 'בשרי', `עוד ${leftText(meatEnd() - Date.now())} · עד ${hhmm(meatEnd())}`, false, '#meat');
   row('drop', 'sky', 'בעמידה', (ctx.winter ? 'משיב הרוח' : 'מוריד הטל') + ' · ' + (ctx.talumatar ? 'ותן טל ומטר' : 'ותן ברכה'), true);
   if (ctx.rc) row('moonfull', 'purple', 'ראש חודש', 'יעלה ויבוא · הלל · מוסף', true);
@@ -786,6 +788,7 @@ function renderHome() {
   if (ctx.tishabav) special.push(tile('#read-Lamentations', 'scroll', 'red', 'מגילת איכה', ''));
   const omerCtx = evening ? ctx : eveCtx;
   if (omerCtx.omer && (evening || now.getHours() >= 15)) special.push(tile('#s-omer', 'star', 'green', 'ספירת העומר', 'הלילה ' + omerCtx.omer + ' לעומר' + (omerDone(omerCtx.hd.getFullYear(), omerCtx.omer) ? ' · ✓ ספרתם' : ' · עוד לא סומן')));
+  if (ykkFor(now) && !evening) special.push(tile('#p-mincha', 'heart', 'red', 'יום כיפור קטן', 'נוהגים לומר במנחה'));
   if ((now.getDay() === 5 || eveCtx.yomtov) && !evening) special.push(tile('#prep', 'list', 'amber', now.getDay() === 5 ? 'הכנות לשבת' : 'הכנות לחג', `${prepDone().length}/${prepItems().length} מוכנים`));
   if (ctx.levana) special.push(tile('#s-levana', 'moonfull', 'indigo', 'קידוש לבנה', 'אפשר לברך'));
 
@@ -851,7 +854,7 @@ function renderMenu() {
       ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
       ${tile('#selichot', 'heart', 'red', 'סליחות')}${tile('#s-sheva', 'star', 'pink', 'שבע ברכות')}${tile('#s-brit', 'star', 'blue', 'ברית מילה')}
       ${tile('#s-omer', 'star', 'green', 'ספירת העומר')}${tile('#s-chanukah', 'candles', 'blue', 'נרות חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}${tile('#calendar', 'calendar', 'teal', 'לוח שנה')}
-      ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}${tile('#minyan', 'pin', 'blue', 'בתי כנסת ומניינים')}
+      ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}${tile('#minyan', 'pin', 'blue', 'בתי כנסת ומניינים')}${tile('#food', 'leaf', 'green', 'מה מברכים?', 'ברכות על מאכלים')}${tile('#avel', 'candles', 'indigo', 'אבלות וקדיש')}${tile('#maaser', 'heart', 'teal', 'מעשר כספים')}
     </div>
     <section class="card sres" id="zr" hidden></section>
     <section class="card sres" id="sr" hidden></section>`, { nav: 'menu' });
@@ -921,6 +924,7 @@ function renderBrachot() {
   const secs = BRACHOT_CATS.map((c) => `<section class="bsec" id="bc-${c.id}"><h2 class="bsh" style="--c:${COL[c.color][0]}">${icon(c.icon, 18)}${L(c.he, c.en)}</h2>${BRACHOT.filter((b) => b.cat === c.id).map(card).join('')}</section>`).join('');
   page(L('ברכות', 'Blessings'), `
     <div class="bbar"><label class="search">${icon('search', 20)}<input id="bq" type="search" placeholder="${L('חיפוש: ברק, מלך, שהכל…', 'Search: lightning, king, Shehakol…')}" aria-label="${L('חיפוש ברכה', 'Search a blessing')}"></label><nav class="bchips" aria-label="${L('קטגוריות', 'Categories')}">${chips}</nav></div>
+    ${en ? '' : `<a class="row" href="#food" style="--c:#16A34A;--t:#F0FDF4"><span class="ri">${icon('leaf', 18)}</span><span class="rl">מה מברכים על מאכל?</span><span class="rv">במבה, אורז, תמרים…</span></a>`}
     ${secs}<p class="empty bnone" hidden>${L('לא נמצאה ברכה', 'No blessing found')}</p>`, { back: '#menu', nav: 'menu', cls: 'reading brachot' });
   const bar = $('.bbar');
   const top = () => (document.querySelector('.hd') || { offsetHeight: 0 }).offsetHeight;
@@ -1892,7 +1896,7 @@ function pushWidget() {
     if (tz) periods.push(['זמן ערבית', tz, start + 864e5 + 3 * 3600e3]);
   }
   items.sort((a, b) => a[1] - b[1]);
-  try { n.widgetData(JSON.stringify({ days, items, periods })); } catch (e) { /* older app */ }
+  try { n.widgetData(JSON.stringify({ days, items, periods, ...ongoingData(now), ongoing: !!S.ongoing })); } catch (e) { /* older app */ }
 }
 
 /* ---------------- search: zmanim and screens ---------------- */
@@ -1904,7 +1908,7 @@ const TIME_WORDS = [
 ];
 const SCREENS = [
   ['זמני היום', '#zmanim', 'זמנים'], ['לוח שנה', '#calendar', 'לוח תאריך חגים ממיר אירועים יום הולדת יארצייט'], ['מצפן לתפילה', '#compass', 'מצפן כיוון מזרח ירושלים'],
-  ['בתי כנסת ומניינים', '#minyan', 'בית כנסת בתי מניין מניינים קרוב'], ['בשרי-חלבי', '#meat', 'בשרי חלבי טיימר בשר חלב'], ['הכנות לשבת', '#prep', 'שעון שבת הכנות פלטה מיחם'], ['הגדרות', '#settings', 'הגדרות נוסח עיר מיקום התראות גודל כתב'],
+  ['מה מברכים?', '#food', 'ברכה ברכות מאכל אוכל מזונות האדמה העץ שהכל'], ['אבלות וקדיש', '#avel', 'אבל אבלות קדיש שלושים יארצייט נפטר'], ['מעשר כספים', '#maaser', 'מעשר חומש צדקה כספים'], ['גיבוי ושחזור', '#settings', 'גיבוי שחזור טלפון חדש'], ['בתי כנסת ומניינים', '#minyan', 'בית כנסת בתי מניין מניינים קרוב'], ['בשרי-חלבי', '#meat', 'בשרי חלבי טיימר בשר חלב'], ['הכנות לשבת', '#prep', 'שעון שבת הכנות פלטה מיחם'], ['הגדרות', '#settings', 'הגדרות נוסח עיר מיקום התראות גודל כתב'],
   ['לימוד יומי', '#learn', 'לימוד דף יומי משנה רמבם תהילים'], ['הסימניות שלי', '#bookmarks', 'סימניות'], ['אודות ומה חדש', '#about', 'אודות גרסה עדכון'],
 ];
 function searchTimes(q) {
@@ -1918,8 +1922,9 @@ function searchTimes(q) {
   z.list.forEach(([l]) => { if (l.includes(q)) labels.add(l); });
   const times = z.list.filter(([l]) => labels.has(l)).map(([l, t]) => `<a class="srow" href="#zmanim"><b>${esc(l)}</b><small>היום בשעה ${t} · ${esc(placeName())}</small></a>`);
   const scr = SCREENS.filter(([n, , w]) => n.includes(q) || w.split(' ').some((x) => x.startsWith(q) || q.includes(x))).map(([n, h]) => `<a class="srow" href="${h}"><b>${n}</b><small>מעבר למסך</small></a>`);
-  box.hidden = !times.length && !scr.length;
-  box.innerHTML = (times.length ? '<h2>זמנים</h2>' + times.join('') : '') + (scr.length ? '<h2>מסכים</h2>' + scr.join('') : '');
+  const foods = foodMatch(q).slice(0, 6).map(foodRow);
+  box.hidden = !times.length && !scr.length && !foods.length;
+  box.innerHTML = (times.length ? '<h2>זמנים</h2>' + times.join('') : '') + (foods.length ? '<h2>מה מברכים</h2>' + foods.join('') : '') + (scr.length ? '<h2>מסכים</h2>' + scr.join('') : '');
 }
 
 /* ---------------- getting ready for Shabbat: a checklist and a reminder ---------------- */
@@ -2027,6 +2032,219 @@ function renderMinyanim() {
     const d = e.target.closest('[data-mdel]');
     if (d) { saveMinyanim(myMinyanim().filter((m) => m.id !== d.dataset.mdel)); scheduleReminders(); toast('נמחק'); renderMinyanim(); }
   };
+}
+
+/* ---------------- what blessing on which food ---------------- */
+const foodMatch = (q) => { q = noNikud(q || '').trim(); return q ? FOODS.filter((f) => noNikud(f.n).includes(q)) : []; };
+const foodRow = (f) => `<div class="food"><b>${esc(f.n)}</b><span class="fr">לפניו: <em>${RISHONA_SHORT[f.f]}</em> · לאחריו: ${f.a === '-' ? '<em>אין</em>' : `<a href="${ACHRONA[f.a][1]}">${ACHRONA[f.a][0]}</a>`}</span>${f.note ? `<small>${esc(f.note)}</small>` : ''}</div>`;
+function renderFood(arg) {
+  const cat = arg && FOOD_CATS[arg] ? arg : '';
+  page('מה מברכים?', `<label class="search">${icon('search', 20)}<input id="fq" type="search" placeholder="למשל: במבה, אורז, תמרים" aria-label="חיפוש מאכל"></label>
+    <div class="chips">${['', ...Object.keys(FOOD_CATS)].map((k) => `<a class="chip${k === cat ? ' on' : ''}" href="#food${k ? '-' + k : ''}">${k ? FOOD_CATS[k] : 'הכל'}</a>`).join('')}</div>
+    <section class="card" id="foodl"></section>
+    <section class="card"><h2>נוסח הברכות</h2>${Object.entries(RISHONA).map(([k, t]) => `<p class="tx">${RISHONA_SHORT[k]}: בָּרוּךְ אַתָּה ה׳ אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם ${t}</p>`).join('')}
+    <p class="hint">ברכה אחרונה רק אם אכלו כזית (כ-27 גרם) בתוך כ-4 דקות, או שתו רביעית (כ-86 מ״ל) בבת אחת. אלה הפסקים המקובלים; במקרה של ספק שאלו רב.</p></section>`, { back: '#brachot', nav: false });
+  const draw = () => {
+    const q = $('#fq').value;
+    const list = q.trim() ? foodMatch(q) : FOODS.filter((f) => !cat || f.cat === cat);
+    $('#foodl').innerHTML = list.length ? list.map(foodRow).join('') : `<p class="empty">לא מצאנו "${esc(q)}". נסו שם אחר, או שאלו רב.</p>`;
+  };
+  $('#fq').oninput = draw;
+  draw();
+}
+
+/* ---------------- backup: everything the app keeps on this phone ---------------- */
+const SKIP_KEYS = new Set(['siddur.resume', 'siddur.updCheck', 'siddur.updSkip', 'siddur.seenVer']);
+function backupText() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('siddur.') && !SKIP_KEYS.has(k)) data[k] = localStorage.getItem(k);
+  }
+  return JSON.stringify({ app: 'siddur', ver: APP_VER, at: new Date().toISOString(), data }, null, 1);
+}
+function makeBackup() {
+  const text = backupText(), name = `siddur-backup-${dayKey(NOW())}.json`;
+  if (NATIVE_APP && NATIVE_APP.backupSave) { try { NATIVE_APP.backupSave(name, text); return; } catch (e) { /* fall through */ } }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  toast('קובץ הגיבוי ירד');
+}
+window.__backupSaved = (ok) => toast(ok ? 'הגיבוי נשמר' : 'הגיבוי לא נשמר');
+window.__restore = (text) => {
+  let b;
+  try { b = JSON.parse(text); } catch (e) { b = null; }
+  if (!b || b.app !== 'siddur' || !b.data) { toast('זה לא קובץ גיבוי של הסידור'); return; }
+  const n = Object.keys(b.data).length;
+  const d = document.createElement('div');
+  d.className = 'sheet-bg';
+  d.innerHTML = `<div class="wn" role="dialog" aria-label="שחזור"><h2>לשחזר מהגיבוי?</h2><p class="hint">גיבוי מ-${esc(new Date(b.at).toLocaleString('he-IL'))} (${n} פריטים). ההגדרות, הסימניות, האירועים והמניינים שבטלפון יוחלפו במה שבגיבוי.</p><div class="wn-b"><button class="no" data-no>ביטול</button><button data-yes>לשחזר</button></div></div>`;
+  d.onclick = (e) => {
+    const yes = e.target.closest('[data-yes]');
+    if (yes) {
+      Object.keys(localStorage).filter((k) => k.startsWith('siddur.') && !SKIP_KEYS.has(k)).forEach((k) => localStorage.removeItem(k));
+      Object.entries(b.data).forEach(([k, v]) => { if (k.startsWith('siddur.')) localStorage.setItem(k, v); });
+      location.hash = '#home'; location.reload(); return;
+    }
+    if (e.target === d || e.target.closest('[data-no]')) d.remove();
+  };
+  document.body.appendChild(d);
+};
+function openBackup() {
+  if (NATIVE_APP && NATIVE_APP.backupOpen) { try { NATIVE_APP.backupOpen(); return; } catch (e) { /* fall through */ } }
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => window.__restore(String(r.result)); r.readAsText(f); };
+  inp.click();
+}
+
+/* ---------------- mourning: shloshim, eleven months of Kaddish, the yahrzeit ---------------- */
+const AVEL_K = 'siddur.avel';
+const avelList = () => { try { return JSON.parse(localStorage.getItem(AVEL_K) || '[]'); } catch (e) { return []; } };
+const saveAvel = (l) => { try { localStorage.setItem(AVEL_K, JSON.stringify(l)); } catch (e) { /* storage off */ } };
+const avelHd = (a) => { const [y, m, d] = a.g.split('-').map(Number); const h = new HDate(new Date(y, m - 1, d, 12)); return a.after ? h.next() : h; };
+// the same day of the month, k Hebrew months later (Adar I and II count as two months)
+function monthsLater(hd, k) {
+  let f = new HDate(1, hd.getMonth(), hd.getFullYear());
+  for (let i = 0; i < k; i++) f = new HDate(f.abs() + f.daysInMonth());
+  return new HDate(Math.min(hd.getDate(), f.daysInMonth()), f.getMonth(), f.getFullYear());
+}
+function avelInfo(a, today) {
+  const hd = avelHd(a);
+  const day = today.abs() - hd.abs() + 1;
+  const shloshim = new HDate(hd.abs() + 29);
+  const kaddish = new HDate(monthsLater(hd, 11).abs() - 1);
+  const year12 = monthsLater(hd, 12);
+  const yahr = new HDate(hd.getDate(), hd.getMonth(), hd.getFullYear() + 1);
+  return { hd, day, shloshim, kaddish, year12, yahr };
+}
+const gdate = (h) => h.greg().toLocaleDateString('he-IL');
+const HEB_FINAL = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+const nameLetters = (n) => [...noNikud(n || '')].map((c) => HEB_FINAL[c] || c).filter((c) => ALEPH_BET.includes(c));
+function renderAvel() {
+  const today = nowHDate(S.city, NOW()).hd;
+  const list = avelList();
+  page('אבלות וקדיש', `${list.map((a) => {
+    const x = avelInfo(a, today);
+    const row = (t, h, done) => `<div class="crow${done ? ' past' : ''}"><span>${t}</span><small>${hebDate(h)} · ${gdate(h)}</small></div>`;
+    return `<section class="card avel"><h2>${esc(a.name)}${a.parent ? ` <small>${esc(a.parent)}</small>` : ''}</h2>
+      <p class="big">${x.day > 0 ? `היום ה-${x.day} מהפטירה` : ''}</p>
+      ${row('יום הפטירה', x.hd, true)}
+      ${row('סוף השלושים', x.shloshim, today.abs() > x.shloshim.abs())}
+      ${a.rel === 'parent' ? row('קדיש: סוף 11 חודשים', x.kaddish, today.abs() > x.kaddish.abs()) + row('סוף 12 חודשי אבלות', x.year12, today.abs() >= x.year12.abs()) : ''}
+      ${row('יארצייט ראשון', x.yahr, today.abs() > x.yahr.abs())}
+      <div class="grid2"><a class="qbtn" href="#azkara-${a.id}">תהילים ומשניות לעילוי נשמתו</a><button type="button" class="qbtn" data-adel="${a.id}">מחיקה</button></div></section>`;
+  }).join('')}
+    <section class="card form"><h2>${list.length ? 'הוספת נפטר' : 'לעילוי נשמת'}</h2>
+      <label>שם הנפטר<input id="av-name" placeholder="למשל: אברהם" maxlength="40"></label>
+      <label>בן / בת (שם האב, לאל מלא רחמים)<input id="av-par" placeholder="למשל: בן יצחק" maxlength="40"></label>
+      <label>יום הפטירה (לועזי)<input type="date" id="av-g" value="${dayKey(NOW())}"></label>
+      <label class="sw"><span>הפטירה הייתה אחרי השקיעה</span><input type="checkbox" id="av-after"></label>
+      <label class="sw"><span>אבלות על אב או אם (קדיש 11 חודשים)</span><input type="checkbox" id="av-par1" checked></label>
+      <p class="cv-out" id="av-h"></p>
+      <button type="button" class="omer-btn on" id="av-save">שמירה</button>
+      <p class="hint">היארצייט יתווסף לאירועים שלכם בלוח, עם תזכורת. מנהגי הקדיש והאבלות שונים; שאלו רב.</p></section>`, { back: '#home', nav: false });
+  const show = () => { const g = $('#av-g').value; if (!g) return; $('#av-h').textContent = 'התאריך העברי: ' + hebDate(avelHd({ g, after: $('#av-after').checked })); };
+  $('#av-g').oninput = show; $('#av-after').onchange = show; show();
+  $('#av-save').onclick = () => {
+    const name = $('#av-name').value.trim();
+    if (!name || !$('#av-g').value) { toast('כתבו שם ותאריך'); return; }
+    const a = { id: Date.now().toString(36), name, parent: $('#av-par').value.trim(), g: $('#av-g').value, after: $('#av-after').checked, rel: $('#av-par1').checked ? 'parent' : 'other' };
+    saveAvel([...avelList(), a]);
+    const hd = avelHd(a);
+    saveEvents([...myEvents(), { id: 'av' + a.id, name: a.name, type: 'yahr', d: hd.getDate(), m: hd.getMonth(), leap: HDate.isLeapYear(hd.getFullYear()), y: hd.getFullYear() }]);
+    scheduleReminders(); toast('נשמר. יהי זכרו ברוך'); renderAvel();
+  };
+  $('main').onclick = (e) => {
+    const d = e.target.closest('[data-adel]');
+    if (!d) return;
+    saveAvel(avelList().filter((a) => a.id !== d.dataset.adel));
+    saveEvents(myEvents().filter((x) => x.id !== 'av' + d.dataset.adel));
+    scheduleReminders(); renderAvel();
+  };
+}
+
+/* ---------------- maaser kesafim ---------------- */
+const MAASER_K = 'siddur.maaser';
+const maaserList = () => { try { return JSON.parse(localStorage.getItem(MAASER_K) || '[]'); } catch (e) { return []; } };
+const nis = (v) => '₪' + Math.round(v).toLocaleString('he-IL');
+function renderMaaser() {
+  const l = maaserList();
+  const pct = +S.maaserPct || 10;
+  const inc = l.filter((x) => x.k === 'in').reduce((a, x) => a + x.v, 0);
+  const out = l.filter((x) => x.k === 'out').reduce((a, x) => a + x.v, 0);
+  const owe = inc * pct / 100 - out;
+  page('מעשר כספים', `<section class="card maaser">
+      <div class="mrow"><span>הכנסות</span><b>${nis(inc)}</b></div>
+      <div class="mrow"><span>${pct === 20 ? 'חומש' : 'מעשר'} (${pct}%)</span><b>${nis(inc * pct / 100)}</b></div>
+      <div class="mrow"><span>נתתי</span><b>${nis(out)}</b></div>
+      <div class="mrow tot ${owe > 0 ? 'owe' : 'ok'}"><span>${owe > 0 ? 'נשאר לתת' : 'נתתם יותר (זכות)'}</span><b>${nis(Math.abs(owe))}</b></div></section>
+    <section class="card form"><h2>רישום</h2>
+      <label>סכום<input type="number" id="ms-v" inputmode="decimal" min="0" placeholder="₪"></label>
+      <label>הערה<input id="ms-n" maxlength="40" placeholder="למשל: משכורת, תרומה לישיבה"></label>
+      <div class="grid2"><button type="button" class="qbtn" data-mk="in">+ הכנסה</button><button type="button" class="qbtn" data-mk="out">+ נתתי צדקה</button></div>
+      <label>אחוז<select id="ms-p"><option value="10" ${pct === 10 ? 'selected' : ''}>מעשר – 10%</option><option value="20" ${pct === 20 ? 'selected' : ''}>חומש – 20%</option></select></label></section>
+    <section class="card"><h2>היסטוריה</h2>${l.slice().reverse().slice(0, 60).map((x) => `<div class="crow"><span class="${x.k}">${x.k === 'in' ? 'הכנסה' : 'צדקה'} · ${nis(x.v)}${x.n ? ' · ' + esc(x.n) : ''}</span><small>${new Date(x.t).toLocaleDateString('he-IL')}</small><button type="button" class="xbtn" data-mdl="${x.t}" aria-label="מחיקה">✕</button></div>`).join('') || '<p class="empty">עוד אין רישומים.</p>'}</section>
+    <p class="hint">הנתונים נשמרים רק בטלפון. כדאי לגבות מדי פעם (הגדרות ← גיבוי).</p>`, { back: '#home', nav: false });
+  const sv = (x) => { try { localStorage.setItem(MAASER_K, JSON.stringify(x)); } catch (e) { /* storage off */ } };
+  $('main').onclick = (e) => {
+    const b = e.target.closest('[data-mk]');
+    if (b) { const v = parseFloat($('#ms-v').value); if (!(v > 0)) { toast('כתבו סכום'); return; } sv([...maaserList(), { t: Date.now(), k: b.dataset.mk, v, n: $('#ms-n').value.trim() }]); renderMaaser(); return; }
+    const d = e.target.closest('[data-mdl]');
+    if (d) { sv(maaserList().filter((x) => String(x.t) !== d.dataset.mdl)); renderMaaser(); }
+  };
+  $('#ms-p').onchange = (e) => { S.maaserPct = +e.target.value; save(); renderMaaser(); };
+}
+
+/* ---------------- once-a-year (and once-a-month) reminders ---------------- */
+// Yom Kippur Katan: the day before Rosh Chodesh, moved to Thursday when that day is Friday or Shabbat;
+// not before Rosh Chodesh Tishrei, Cheshvan, Tevet or Iyar
+function ykkFor(date) {
+  for (let k = 1; k <= 3; k++) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + k, 12);
+    const hd = new HDate(d);
+    const first = hd.getDate() === 30 || (hd.getDate() === 1 && new HDate(hd.abs() - 1).getDate() !== 30);
+    if (!first) continue;
+    const month = hd.getDate() === 30 ? new HDate(hd.abs() + 1).getMonth() : hd.getMonth();
+    if ([months.TISHREI, months.CHESHVAN, months.TEVET, months.IYYAR].includes(month)) return false;
+    const erev = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 12);
+    while (erev.getDay() === 5 || erev.getDay() === 6) erev.setDate(erev.getDate() - 1);
+    return dayKey(erev) === dayKey(date);
+  }
+  return false;
+}
+const CHECK_YEARS = 3.5;
+const nextCheck = (iso) => { if (!iso) return null; const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1 + 42, d, 10); };
+
+/* ---------------- a standing notification with the next zman (Android) ---------------- */
+function ongoingData(now) {
+  const LBL = ['סוף זמן ק״ש (גר״א)', 'סוף זמן תפילה (גר״א)', 'חצות היום', 'הדלקת נרות', 'שקיעה', 'צאת הכוכבים'];
+  const SH = { 'סוף זמן ק״ש (גר״א)': 'סוף זמן ק״ש', 'סוף זמן תפילה (גר״א)': 'סוף זמן תפילה' };
+  const ong = [], quiet = [];
+  const walled = cityInfo(S.city).walled;
+  for (let k = -1; k < 8; k++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k, 12);
+    const z = zmanim(S.city, date);
+    const t = (l) => { const i = z.list.findIndex(([x]) => x === l); return i >= 0 && z.times[i] && !isNaN(z.times[i]) ? z.times[i].getTime() : null; };
+    for (const l of LBL) { const v = t(l); if (v) ong.push([SH[l] || l, v]); }
+    // quiet from candle lighting to the end of Shabbat or the festival
+    const candle = t('הדלקת נרות');
+    if (candle) {
+      let e = date;
+      for (let j = 1; j < 4; j++) {
+        const nd = new Date(date.getFullYear(), date.getMonth(), date.getDate() + j, 12);
+        const rest = nd.getDay() === 6 || dayCtx(new HDate(nd), { walled, purim: S.purim, nusach: S.nusach }).yomtov;
+        if (!rest) break;
+        e = nd;
+      }
+      const ze = zmanim(S.city, e);
+      const i = ze.list.findIndex(([x]) => x === 'צאת השבת / החג');
+      quiet.push([candle - 60000, i >= 0 ? ze.times[i].getTime() : candle + 26 * 3600e3]);
+    }
+  }
+  ong.sort((a, b) => a[1] - b[1]);
+  return { ong, quiet };
 }
 
 /* ---------------- Hebrew calendar: one month at a time ---------------- */
@@ -2146,7 +2364,7 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------------- reminders (Android app only) ---------------- */
-const NOTIF_DEF = { mincha: 0, omer: false, chanukah: false, candles: 0, yahrzeit: false, prep: 0 };
+const NOTIF_DEF = { mincha: 0, omer: false, chanukah: false, candles: 0, yahrzeit: false, prep: 0, annual: false };
 const notifOn = () => Object.values({ ...NOTIF_DEF, ...(S.notif || {}) }).some(Boolean) || !!meatEnd() || myEvents().length > 0 || myMinyanim().some((m) => m.remind);
 function scheduleReminders() {
   const n = NATIVE_APP;
@@ -2173,6 +2391,16 @@ function scheduleReminders() {
         if (!m.remind) continue;
         const t = minyanAt(m, date);
         if (t) out.push({ id: `mn-${m.id}-${key}`, at: t.getTime() - m.remind * 60000, title: `${MIN_PR[m.pr] || 'מניין'} בעוד ${m.remind} דקות`, text: `${m.name} · ${hhmm(t)}`, hash: '#minyan' });
+      }
+    }
+    if (cfg.annual && !restNow) {
+      const mg = at('מנחה גדולה');
+      if (hd.getMonth() === months.NISAN && hd.getDate() === 1) out.push({ id: 'ilanot-' + key, at: new Date(date.getFullYear(), date.getMonth(), date.getDate(), 9).getTime(), title: 'ברכת האילנות', text: 'מתחילת ניסן מברכים פעם בשנה על אילנות פורחים', hash: '#brachot' });
+      if (hd.getMonth() === months.IYYAR && hd.getDate() === 29) out.push({ id: 'shelah-' + key, at: new Date(date.getFullYear(), date.getMonth(), date.getDate(), 9).getTime(), title: 'תפילת השל״ה', text: 'היום ערב ראש חודש סיוון – נוהגים לומר תפילת השל״ה על הילדים', hash: '#home' });
+      if (ykkFor(date) && mg) out.push({ id: 'ykk-' + key, at: mg.getTime(), title: 'יום כיפור קטן', text: 'נוהגים לומר במנחה תפילת יום כיפור קטן', hash: '#p-mincha' });
+      for (const [k2, nm] of [['mezuza', 'בדיקת מזוזות'], ['tefillin', 'בדיקת תפילין']]) {
+        const due = nextCheck((S.checks || {})[k2]);
+        if (due && dayKey(due) === dayKey(date)) out.push({ id: k2 + '-' + key, at: due.getTime(), title: nm, text: 'עברו שלוש שנים וחצי מהבדיקה האחרונה', hash: '#settings' });
       }
     }
     if (cfg.prep && candle) out.push({ id: 'prep-' + key, at: candle.getTime() - cfg.prep * 60000, title: date.getDay() === 5 ? 'הכנות לשבת' : 'הכנות לחג', text: `${prepItems()[0] || 'שעון שבת'} · הדלקת נרות ב-${tm(candle)}`, hash: '#prep' });
@@ -2286,6 +2514,7 @@ async function checkUpdate(manual) {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (6)', items: ['מה מברכים? ברכה ראשונה ואחרונה על כ-130 מאכלים, גם מתוך החיפוש', 'גיבוי ושחזור של כל הנתונים לקובץ', 'אבלות וקדיש: שלושים, 11 חודשי קדיש, יארצייט, ותהילים ומשניות לפי אותיות השם', 'מעשר כספים: הכנסות, צדקה וכמה נשאר', 'תזכורות מיוחדות: ברכת האילנות, יום כיפור קטן, תפילת השל״ה, בדיקת מזוזות ותפילין', 'התראה קבועה עם הזמן הבא וספירה לאחור (בימות החול)'] },
   { d: '10.12.2026 (5)', items: ['בתי כנסת ומניינים: כפתור לבתי כנסת קרובים במפה, ורשימת "המניינים שלי" עם זמנים (גם לפי השקיעה) ותזכורת'] },
   { d: '10.12.2026 (4)', items: ['הכנות לשבת: רשימה לסימון (שעון שבת, פלטה ועוד) ותזכורת לפני הדלקת נרות', 'חיפוש זמנים ומסכים: כותבים "שקיעה" ורואים את השעה'] },
   { d: '10.12.2026 (3)', items: ['עדכון גרסה מתוך האפליקציה עצמה: מורידים ומתקינים בלי לעבור בדפדפן'] },
@@ -2457,7 +2686,9 @@ const AZKARA_PSALMS = [33, 16, 17, 72, 91, 104, 130];
 const NAME_LETTERS = ['י', 'ה', 'ו', 'ד', 'ה'];
 const NESHAMA = ['נ', 'ש', 'מ', 'ה'];
 const ALEPH_BET = 'אבגדהוזחטיכלמנסעפצקרשת';
-async function renderAzkara() {
+async function renderAzkara(arg) {
+  const av = arg ? avelList().find((x) => x.id === arg) : null;
+  if (av) return renderAzkaraFor(av);
   page('לעילוי נשמת', '<p class="loading">טוען…</p>', { back: '#home', nav: false, cls: 'reading' });
   const [ps, mik] = await Promise.all([loadBook('Psalms'), load('mishnah_Mishnah_Mikvaot').catch(() => null)]);
   let h = `<div class="azk"><div class="azk-c">${CANDLE_SVG}</div><p>${DEDICATION.title} ${DEDICATION.rel}</p><p class="azk-n">${DEDICATION.name}</p><p class="azk-d">${DEDICATION.date}</p></div>`;
@@ -2471,6 +2702,22 @@ async function renderAzkara() {
   h += '</section>';
   if (mik && mik[6]) h += `<section><h2 class="ph">משניות · מסכת מקוואות פרק ז׳</h2>${mik[6].map((m, i) => `<p class="tx"><sup>${gematriya(i + 1)}</sup>${m}</p>`).join('')}</section>`;
   h += `<section><h2 class="ph">אל מלא רחמים</h2><p class="tx">אֵל מָלֵא רַחֲמִים, שׁוֹכֵן בַּמְּרוֹמִים, הַמְצֵא מְנוּחָה נְכוֹנָה תַּחַת כַּנְפֵי הַשְּׁכִינָה, בְּמַעֲלוֹת קְדוֹשִׁים וּטְהוֹרִים כְּזֹהַר הָרָקִיעַ מַזְהִירִים, אֶת נִשְׁמַת <b>יְהוּדָה בֶּן נַפְתָּלִי הֶרְץ</b> שֶׁהָלַךְ לְעוֹלָמוֹ, בַּעֲבוּר שֶׁבְּלִי נֶדֶר אֶתֵּן צְדָקָה בְּעַד הַזְכָּרַת נִשְׁמָתוֹ. בְּגַן עֵדֶן תְּהֵא מְנוּחָתוֹ. לָכֵן בַּעַל הָרַחֲמִים יַסְתִּירֵהוּ בְּסֵתֶר כְּנָפָיו לְעוֹלָמִים, וְיִצְרֹר בִּצְרוֹר הַחַיִּים אֶת נִשְׁמָתוֹ, יְהֹוָה הוּא נַחֲלָתוֹ, וְיָנוּחַ בְּשָׁלוֹם עַל מִשְׁכָּבוֹ, וְנֹאמַר אָמֵן.</p></section><div class="end">${DEDICATION.end}</div>`;
+  $('main').innerHTML = h;
+}
+async function renderAzkaraFor(av) {
+  page('לעילוי נשמת', '<p class="loading">טוען…</p>', { back: '#home', nav: false, cls: 'reading' });
+  const [ps, mik] = await Promise.all([loadBook('Psalms'), load('mishnah_Mishnah_Mikvaot').catch(() => null)]);
+  let h = `<div class="azk"><div class="azk-c">${CANDLE_SVG}</div><p>לעילוי נשמת</p><p class="azk-n">${esc(av.name)} ${esc(av.parent || '')}</p><p class="azk-d">${hebDate(avelHd(av))}</p></div>`;
+  h += '<section><h2 class="ph">תהילים</h2>';
+  for (const c of AZKARA_PSALMS) h += `<h3 class="sh">מזמור ${gematriya(c)}</h3><p class="tx">${refText('Psalms', c + ':1', c + ':' + ps[c - 1].length)}</p>`;
+  h += `</section><section><h2 class="ph">תהילים קי״ט · אותיות השם ״${esc(av.name)}״ ואותיות ״נשמה״</h2>`;
+  for (const l of [...nameLetters(av.name), ...NESHAMA]) {
+    const k = ALEPH_BET.indexOf(l);
+    h += `<h3 class="sh">אות ${l}</h3><p class="tx">${refText('Psalms', '119:' + (k * 8 + 1), '119:' + (k * 8 + 8))}</p>`;
+  }
+  h += '</section>';
+  if (mik && mik[6]) h += `<section><h2 class="ph">משניות · מסכת מקוואות פרק ז׳</h2>${mik[6].map((m, i) => `<p class="tx"><sup>${gematriya(i + 1)}</sup>${m}</p>`).join('')}</section>`;
+  h += `<section><h2 class="ph">אל מלא רחמים</h2><p class="tx">אֵל מָלֵא רַחֲמִים, שׁוֹכֵן בַּמְּרוֹמִים, הַמְצֵא מְנוּחָה נְכוֹנָה תַּחַת כַּנְפֵי הַשְּׁכִינָה, בְּמַעֲלוֹת קְדוֹשִׁים וּטְהוֹרִים כְּזֹהַר הָרָקִיעַ מַזְהִירִים, אֶת נִשְׁמַת <b>${esc(av.name)} ${esc(av.parent || '')}</b> שֶׁהָלַךְ לְעוֹלָמוֹ, בַּעֲבוּר שֶׁבְּלִי נֶדֶר אֶתֵּן צְדָקָה בְּעַד הַזְכָּרַת נִשְׁמָתוֹ. בְּגַן עֵדֶן תְּהֵא מְנוּחָתוֹ. לָכֵן בַּעַל הָרַחֲמִים יַסְתִּירֵהוּ בְּסֵתֶר כְּנָפָיו לְעוֹלָמִים, וְיִצְרֹר בִּצְרוֹר הַחַיִּים אֶת נִשְׁמָתוֹ, יְהֹוָה הוּא נַחֲלָתוֹ, וְיָנוּחַ בְּשָׁלוֹם עַל מִשְׁכָּבוֹ, וְנֹאמַר אָמֵן.</p></section><p class="hint">אם הנפטרת אשה: ״שֶׁהָלְכָה לְעוֹלָמָהּ… נִשְׁמָתָהּ… מִשְׁכָּבָהּ״.</p>`;
   $('main').innerHTML = h;
 }
 /* ---------------- settings ---------------- */
@@ -2521,6 +2768,10 @@ function renderSettings() {
       <label class="sw"><span>ספירת העומר – בצאת הכוכבים (רק אם עוד לא סימנתם)</span><input type="checkbox" id="n-omer" ${(S.notif || {}).omer ? 'checked' : ''}></label>
       <label class="sw"><span>נרות חנוכה – בזמן ההדלקה</span><input type="checkbox" id="n-chanukah" ${(S.notif || {}).chanukah ? 'checked' : ''}></label>
       <label class="sw"><span>${DEDICATION.title} ${DEDICATION.rel} – ביום השנה</span><input type="checkbox" id="n-yahrzeit" ${(S.notif || {}).yahrzeit ? 'checked' : ''}></label>
+      <label class="sw"><span>תזכורות מיוחדות: ברכת האילנות, יום כיפור קטן, תפילת השל״ה, בדיקת מזוזות ותפילין</span><input type="checkbox" id="n-annual" ${(S.notif || {}).annual ? 'checked' : ''}></label>
+      ${(S.notif || {}).annual ? `<label>מזוזות נבדקו לאחרונה<input type="date" id="ck-mezuza" value="${(S.checks || {}).mezuza || ''}"></label>${(S.checks || {}).mezuza ? `<small>הבדיקה הבאה: ${nextCheck(S.checks.mezuza).toLocaleDateString('he-IL')}${nextCheck(S.checks.mezuza) < NOW() ? ' – <b class="red">כבר הגיע הזמן</b>' : ''}</small>` : ''}
+      <label>תפילין נבדקו לאחרונה<input type="date" id="ck-tefillin" value="${(S.checks || {}).tefillin || ''}"></label>${(S.checks || {}).tefillin ? `<small>הבדיקה הבאה: ${nextCheck(S.checks.tefillin).toLocaleDateString('he-IL')}${nextCheck(S.checks.tefillin) < NOW() ? ' – <b class="red">כבר הגיע הזמן</b>' : ''}</small>` : ''}` : ''}
+      <label class="sw"><span>התראה קבועה עם הזמן הבא (סוף זמן ק״ש, שקיעה…) – בימות החול בלבד</span><input type="checkbox" id="n-ongoing" ${S.ongoing ? 'checked' : ''}></label>
       <small>ההתראות מתוזמנות לשבועיים קדימה ומתחדשות בכל פתיחה של האפליקציה.</small>
     </section>` : ''}
     <section class="card form">
@@ -2528,6 +2779,9 @@ function renderSettings() {
       ${LEARN.map(([k, n]) => `<label class="sw"><span>${n}</span><input type="checkbox" data-learn="${k}" ${S.learning.includes(k) ? 'checked' : ''}></label>`).join('')}
     </section>
     <p class="hint" dir="ltr">English: Metsudah Siddur by Avrohom Davis (CC-BY), The Standard Prayer Book by Simeon Singer (1915), JPS 1917 Tanakh, Metsudah Kitzur Shulchan Aruch (CC-BY) and the Sefaria Community Translation (CC0).</p>
+    <section class="card form"><h2>גיבוי ושחזור</h2>
+      <small>ההגדרות, הסימניות, האירועים, המניינים, הלימוד ומעשר הכספים נשמרים רק בטלפון. שמרו קובץ גיבוי (למשל בדרייב או בוואטסאפ לעצמכם) כדי להעביר לטלפון חדש.</small>
+      <div class="grid2"><button type="button" class="qbtn" id="bk-save">שמירת גיבוי</button><button type="button" class="qbtn" id="bk-open">שחזור מגיבוי</button></div></section>
     ${NATIVE_APP && NATIVE_APP.openUrl ? '<button type="button" class="qbtn" id="updnow">לבדוק אם יש גרסה חדשה</button>' : ''}
     <a class="tile about-tile" href="#about"><b>אודות ומה חדש</b><small>גרסה ${esc(APP_VER)} · מה יש בסידור ומה השתנה</small></a>`, { nav: 'set' });
   $('#purim').value = S.purim;
@@ -2545,7 +2799,15 @@ function renderSettings() {
     const y = window.scrollY; renderSettings(); window.scrollTo(0, y);
   };
   ['mincha', 'candles', 'prep'].forEach((k) => { if ($('#n-' + k)) $('#n-' + k).onchange = (e) => nset(k, +e.target.value); });
-  ['omer', 'chanukah', 'yahrzeit'].forEach((k) => { if ($('#n-' + k)) $('#n-' + k).onchange = (e) => nset(k, e.target.checked); });
+  ['omer', 'chanukah', 'yahrzeit', 'annual'].forEach((k) => { if ($('#n-' + k)) $('#n-' + k).onchange = (e) => nset(k, e.target.checked); });
+  ['mezuza', 'tefillin'].forEach((k) => { if ($('#ck-' + k)) $('#ck-' + k).onchange = (e) => { S.checks = { ...(S.checks || {}), [k]: e.target.value }; save(); scheduleReminders(); const y = window.scrollY; renderSettings(); window.scrollTo(0, y); }; });
+  if ($('#n-ongoing')) $('#n-ongoing').onchange = (e) => {
+    S.ongoing = e.target.checked; save();
+    try { if (S.ongoing && NATIVE_APP.notifPermission() === 'ask') NATIVE_APP.askNotifPermission(); } catch (err) { /* older app */ }
+    pushWidget(); toast(S.ongoing ? 'ההתראה הקבועה הופעלה' : 'ההתראה הקבועה כובתה');
+  };
+  if ($('#bk-save')) $('#bk-save').onclick = makeBackup;
+  if ($('#bk-open')) $('#bk-open').onclick = openBackup;
   if ($('#nperm')) $('#nperm').onclick = () => { try { NATIVE_APP.askNotifPermission(); } catch (e) { /* older app */ } };
   if ($('#nset')) $('#nset').onclick = () => { try { NATIVE_APP.openNotifSettings(); } catch (e) { /* older app */ } };
   $('#awake').onchange = (e) => { S.awake = e.target.checked; save(); keepAwake(S.awake); };
@@ -2612,6 +2874,9 @@ function route() {
     if (a === 'meat') return renderMeat();
     if (a === 'prep') return renderPrep();
     if (a === 'minyan') return renderMinyanim();
+    if (a === 'food') return renderFood(b);
+    if (a === 'avel') return renderAvel();
+    if (a === 'maaser') return renderMaaser();
     if (a === 'mishna') return renderMishnaIndex();
     if (a === 'mt') return renderMishnaTractate(b);
     if (a === 'mc') return renderMishnaChapter(b);
@@ -2628,7 +2893,7 @@ function route() {
     if (a === 'chn') return renderChinuch(b);
     if (a === 'msy') return renderMusar('mesilat', b);
     if (a === 'otz') return renderMusar('orchot', b);
-    if (a === 'azkara') return renderAzkara();
+    if (a === 'azkara') return renderAzkara(b);
     if (a === 'settings') return renderSettings();
     return renderHome();
   } catch (e) {
