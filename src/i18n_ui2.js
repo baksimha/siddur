@@ -126,6 +126,7 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'תוקן: בחירת הלימודים היומיים בהגדרות לא נשמרה': 'Fixed: choosing the daily learning in Settings was not saved',
   'בדיקת העדכונים מוצאת את הגרסה החדשה גם כשיש הרבה גרסאות ישנות': 'The update check finds the new version even among many old ones',
   'כל האפליקציה באנגלית: מה מברכים, הלוח, המועדים, הכלים, אודות ומה חדש': 'The whole app in English: foods, calendar, festivals, tools, About and What\'s new',
   'לחיצה ארוכה על ריבוע עובדת גם בטלפונים שפותחים תפריט משלהם, ויש גם כפתור "לסדר את הריבועים"': 'Holding a tile works also on phones that open their own menu, and there is an "Arrange the tiles" button',

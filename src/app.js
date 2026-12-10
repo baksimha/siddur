@@ -1774,7 +1774,7 @@ function streak(k) {
 }
 const learnBtn = (k) => `<div class="omer-box"><button type="button" class="omer-btn${learned(k) ? ' on' : ''}" data-learn="${k}">${learned(k) ? '✓ למדתי היום' : 'סמנו: למדתי היום'}</button>${streak(k) > 1 ? `<small>רצף של ${streak(k)} ימים</small>` : ''}</div>`;
 document.addEventListener('click', (e) => {
-  const b = e.target.closest && e.target.closest('[data-learn]');
+  const b = e.target.closest && e.target.closest('button[data-learn]');
   if (!b) return;
   e.preventDefault(); e.stopPropagation();
   const k = b.dataset.learn;
@@ -2699,6 +2699,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (14)', items: ['תוקן: בחירת הלימודים היומיים בהגדרות לא נשמרה'], en: ['Fixed: choosing the daily learning in Settings was not saved'] },
   { d: '10.12.2026 (13)', items: ['בדיקת העדכונים מוצאת את הגרסה החדשה גם כשיש הרבה גרסאות ישנות'], en: ['The update check finds the new version even among many old ones'] },
   { d: '10.12.2026 (12)', items: ['כל האפליקציה באנגלית: מה מברכים, הלוח, המועדים, הכלים, אודות ומה חדש', 'לחיצה ארוכה על ריבוע עובדת גם בטלפונים שפותחים תפריט משלהם, ויש גם כפתור "לסדר את הריבועים"'],
     en: ['The whole app in English: foods, calendar, festivals, tools, About and What\'s new', 'Holding a tile works also on phones that open their own menu, and there is an "Arrange the tiles" button'] },
@@ -2979,7 +2980,7 @@ function renderSettings() {
     </section>` : ''}
     <section class="card form">
       <h2>לימוד יומי</h2>
-      ${LEARN.map(([k, n]) => `<label class="sw"><span>${n}</span><input type="checkbox" data-learn="${k}" ${S.learning.includes(k) ? 'checked' : ''}></label>`).join('')}
+      ${LEARN.map(([k, n]) => `<label class="sw"><span>${n}</span><input type="checkbox" data-lsel="${k}" ${S.learning.includes(k) ? 'checked' : ''}></label>`).join('')}
     </section>
     <p class="hint" dir="ltr">English: Metsudah Siddur by Avrohom Davis (CC-BY), The Standard Prayer Book by Simeon Singer (1915), JPS 1917 Tanakh, Metsudah Kitzur Shulchan Aruch (CC-BY) and the Sefaria Community Translation (CC0).</p>
     <section class="card form"><h2>גיבוי ושחזור</h2>
@@ -3032,8 +3033,8 @@ function renderSettings() {
   $('#names').oninput = (e) => { S.names = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean); save(); };
   ['censor', 'night', 'notes', 'taamim', 'trans'].forEach((k) => { $('#' + k).onchange = (e) => { S[k] = e.target.checked; save(); }; });
   $('#font').oninput = (e) => { S.font = +e.target.value; save(); };
-  document.querySelectorAll('[data-learn]').forEach((el) => {
-    el.onchange = () => { S.learning = [...document.querySelectorAll('[data-learn]:checked')].map((x) => x.dataset.learn); save(); };
+  document.querySelectorAll('[data-lsel]').forEach((el) => {
+    el.onchange = () => { S.learning = [...document.querySelectorAll('[data-lsel]:checked')].map((x) => x.dataset.lsel); save(); };
   });
 }
 
