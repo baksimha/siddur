@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_desc">התאריך העברי, התפילה של עכשיו והזמן הבא</string>
+    <string name="sc_birkat">ברכת המזון</string>
+    <string name="sc_zmanim">זמני היום</string>
+    <string name="sc_compass">מצפן לתפילה</string>
+    <string name="sc_meat">בשרי-חלבי</string>
+</resources>

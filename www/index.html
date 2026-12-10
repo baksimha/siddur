@@ -234,6 +234,34 @@ a.about-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;m
   .omer-box small{opacity:.65}
   main.chazzan{font-size:1.18em}
   .linkbtn{border:0;background:none;color:#2563eb;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
+
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+  .cmp{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+  .dial{width:min(78vw,300px);aspect-ratio:1;transition:transform .12s linear;margin-top:18px}
+  .dial svg{width:100%;height:100%}
+  .dial .ring{fill:rgba(127,127,127,.06);stroke:rgba(127,127,127,.35);stroke-width:2}
+  .dial .tick{stroke:rgba(127,127,127,.5);stroke-width:1.5}
+  .dial .nesw{font:700 13px sans-serif;fill:currentColor;text-anchor:middle}
+  .dial .arrow{fill:#16a34a}.dial .arrow-l{stroke:#16a34a;stroke-width:4;stroke-linecap:round}.dial .hub{fill:#16a34a}
+  .cmp-up{position:absolute;top:2px;color:#2563eb;font-size:18px}
+  .cmp-msg{font-size:19px;font-weight:700;margin:14px 0 4px}.cmp-msg.ok{color:#16a34a}
+  .meat{text-align:center}.meat .big{font-size:34px;font-weight:800;margin:6px 0;color:#dc2626}
+  .mbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+  .meat label{display:flex;flex-direction:column;gap:4px;text-align:start;margin-top:8px}
+  .lrow{display:flex;align-items:center;gap:6px}.lrow .row{flex:1;min-width:0}
+  .lchk{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid #a855f7;background:none;color:#a855f7;font:700 18px sans-serif;cursor:pointer}
+  .lchk.on{background:#a855f7;color:#fff}
+  .prog{margin:8px 0 12px}.prog-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.prog-h small{opacity:.65}
+  .prog-d{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:5px}
+  .prog-d i{aspect-ratio:1;border-radius:4px;background:rgba(127,127,127,.15)}.prog-d i.sat{opacity:.45}.prog-d i.on{background:#a855f7;opacity:1}
+  em.k-mine{background:#a855f7}span.k-mine,p.k-mine{color:#a855f7;font-weight:600}
+  .crow small{opacity:.6;margin-inline-start:auto;white-space:nowrap}
+  .xbtn{border:0;background:none;color:#dc2626;font-size:15px;cursor:pointer;padding:0 4px}
+  .evadd{margin-top:6px}.evadd summary{color:#a855f7;font-weight:700;cursor:pointer}
+  .evadd input,.evadd select{display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:8px;border-radius:10px;border:1px solid rgba(127,127,127,.35);font:inherit;background:transparent;color:inherit}
+  .evadd .omer-btn{margin:6px 0}
+  .cv-h{display:flex;gap:6px}.cv-h>*{flex:1;min-width:0}
+  .cv-out{margin:2px 0 10px;color:#2563eb;font-weight:600;min-height:1.2em}
 </style>
 </head>
 <body>

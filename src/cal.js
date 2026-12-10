@@ -32,7 +32,21 @@ export const CITIES = [
   ['אילת', 29.5577, 34.9519],
 ];
 
+// "my location": the phone's own place, named after the nearest city for the customs that go by city
+export const MYLOC = 'המיקום שלי';
+let myLoc = null;
+export function setMyLoc(l) { myLoc = l && isFinite(l.lat) && isFinite(l.lon) ? { lat: +l.lat, lon: +l.lon } : null; }
+export function distKm(lat1, lon1, lat2, lon2) {
+  const r = Math.PI / 180, a = Math.sin((lat2 - lat1) * r / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin((lon2 - lon1) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(a));
+}
 export function cityInfo(name) {
+  if (name === MYLOC && myLoc) {
+    let near = null, best = 1e9;
+    for (const c of CITIES) { const d = distKm(myLoc.lat, myLoc.lon, c[1], c[2]); if (d < best) { best = d; near = c; } }
+    const close = best < 15 ? near : null;
+    return { name: close ? close[0] : MYLOC, lat: myLoc.lat, lon: myLoc.lon, walled: !!(close && close[3] && best < 7), il: true, mine: true, near: close ? close[0] : null };
+  }
   const c = CITIES.find((x) => x[0] === name) || CITIES[0];
   return { name: c[0], lat: c[1], lon: c[2], walled: !!c[3], il: true };
 }

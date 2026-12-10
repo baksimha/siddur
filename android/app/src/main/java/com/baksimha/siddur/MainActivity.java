@@ -50,11 +50,98 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (code == 8) {
+            boolean ok = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            if (ok) locateNow(); else js("window.__loc && window.__loc(null, null, 'denied')");
+            return;
+        }
         web.evaluateJavascript("window.__notifPerm && window.__notifPerm()", null);
+    }
+
+    void js(String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
+
+    /* ---- where the phone is: for zmanim and the prayer compass ---- */
+    private android.location.LocationListener once;
+    void locate() {
+        if (checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            runOnUiThread(() -> requestPermissions(new String[]{"android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"}, 8));
+            return;
+        }
+        locateNow();
+    }
+    @SuppressWarnings("MissingPermission")
+    private void locateNow() {
+        runOnUiThread(() -> {
+            try {
+                android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+                android.location.Location best = null;
+                for (String pr : lm.getProviders(true)) {
+                    android.location.Location l = lm.getLastKnownLocation(pr);
+                    if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+                }
+                if (best != null && System.currentTimeMillis() - best.getTime() < 30 * 60000L) { sendLoc(best); return; }
+                String pr = lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER) ? android.location.LocationManager.NETWORK_PROVIDER
+                        : lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ? android.location.LocationManager.GPS_PROVIDER : null;
+                if (pr == null) { if (best != null) sendLoc(best); else js("window.__loc && window.__loc(null, null, 'off')"); return; }
+                final android.location.Location fallback = best;
+                once = new android.location.LocationListener() {
+                    @Override public void onLocationChanged(android.location.Location l) { lm.removeUpdates(this); sendLoc(l); }
+                    @Override public void onStatusChanged(String p, int s, Bundle b) { }
+                    @Override public void onProviderEnabled(String p) { }
+                    @Override public void onProviderDisabled(String p) { }
+                };
+                lm.requestLocationUpdates(pr, 0, 0, once, android.os.Looper.getMainLooper());
+                // give up after 20 seconds and use the last known place, if any
+                web.postDelayed(() -> {
+                    if (once != null) { lm.removeUpdates(once); once = null; if (fallback != null) sendLoc(fallback); else js("window.__loc && window.__loc(null, null, 'timeout')"); }
+                }, 20000);
+            } catch (Exception e) { js("window.__loc && window.__loc(null, null, 'error')"); }
+        });
+    }
+    private void sendLoc(android.location.Location l) {
+        once = null;
+        js("window.__loc && window.__loc(" + l.getLatitude() + "," + l.getLongitude() + ")");
+    }
+
+    /* ---- the compass: which way the top of the phone points, in degrees from north ---- */
+    private android.hardware.SensorEventListener compass;
+    void compassStart() {
+        runOnUiThread(() -> {
+            android.hardware.SensorManager sm = (android.hardware.SensorManager) getSystemService(SENSOR_SERVICE);
+            android.hardware.Sensor rv = sm == null ? null : sm.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR);
+            if (rv == null) { js("window.__heading && window.__heading(null)"); return; }
+            if (compass != null) return;
+            compass = new android.hardware.SensorEventListener() {
+                final float[] r = new float[9], o = new float[3];
+                long last = 0;
+                @Override public void onSensorChanged(android.hardware.SensorEvent e) {
+                    long t = System.currentTimeMillis();
+                    if (t - last < 80) return;
+                    last = t;
+                    android.hardware.SensorManager.getRotationMatrixFromVector(r, e.values);
+                    android.hardware.SensorManager.getOrientation(r, o);
+                    double deg = (Math.toDegrees(o[0]) + 360) % 360;
+                    web.evaluateJavascript("window.__heading && window.__heading(" + Math.round(deg * 10) / 10.0 + ")", null);
+                }
+                @Override public void onAccuracyChanged(android.hardware.Sensor s, int acc) {
+                    web.evaluateJavascript("window.__compassAcc && window.__compassAcc(" + acc + ")", null);
+                }
+            };
+            sm.registerListener(compass, rv, android.hardware.SensorManager.SENSOR_DELAY_UI);
+        });
+    }
+    void compassStop() {
+        runOnUiThread(() -> {
+            if (compass == null) return;
+            android.hardware.SensorManager sm = (android.hardware.SensorManager) getSystemService(SENSOR_SERVICE);
+            if (sm != null) sm.unregisterListener(compass);
+            compass = null;
+        });
     }
 
     @Override
     protected void onPause() {
+        compassStop();
         // remember where the reader is; on return the page decides: same place within 3 minutes, otherwise home
         web.evaluateJavascript("window.__hide && window.__hide()", null);
         web.onPause();
@@ -89,6 +176,13 @@ public class MainActivity extends Activity {
         AppStore(Activity a, SharedPreferences p) { this.a = a; this.p = p; }
         /** Reminders for the coming days, as a JSON list [{id, at, title, text, hash}]; replaces the earlier list. */
         @JavascriptInterface public void schedule(String json) { NotifyReceiver.schedule(a, json); }
+        /** Asks where the phone is; the answer comes to window.__loc(lat, lon) or window.__loc(null, null, reason). */
+        @JavascriptInterface public void locate() { ((MainActivity) a).locate(); }
+        /** Starts / stops sending the compass direction to window.__heading(degrees). */
+        @JavascriptInterface public void compassStart() { ((MainActivity) a).compassStart(); }
+        @JavascriptInterface public void compassStop() { ((MainActivity) a).compassStop(); }
+        /** The coming days' zmanim for the home-screen widget. */
+        @JavascriptInterface public void widgetData(String json) { ZmanimWidget.save(a, json); }
         /** Drops one scheduled reminder. */
         @JavascriptInterface public void cancelReminder(String id) { NotifyReceiver.cancel(a, id); }
         /** "granted", "denied" (asked and refused) or "ask" (not asked yet). */
