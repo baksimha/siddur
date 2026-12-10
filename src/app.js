@@ -2053,6 +2053,76 @@ function renderFood(arg) {
   draw();
 }
 
+/* ---------------- checking a backup file before anything from it is kept ----------------
+   A backup may come from someone else, so nothing in it is trusted: only the app's own keys are taken,
+   every value must have the expected shape and type, text is cut to size, and anything else is dropped.
+   (Text is also escaped wherever it is shown.) */
+const BK_MAX = 2e6;
+const bkStr = (v, max) => typeof v === 'string' && v.length <= max;
+const bkTxt = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, max) : '');
+const bkNum = (v, lo, hi, def) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : def; };
+const bkInt = (v, lo, hi, def) => { const n = bkNum(v, lo, hi, def); return Number.isInteger(n) ? n : def; };
+const BK_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const BK_ID = /^[A-Za-z0-9_-]{1,24}$/;
+const bkOne = (v, list, def) => (list.includes(v) ? v : def);
+const bkArr = (v, max, fn) => (Array.isArray(v) ? v.slice(0, max).map(fn).filter((x) => x != null) : []);
+function cleanSettings(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+  const out = {};
+  const learnKeys = LEARN.map((x) => x[0]);
+  for (const [k, v] of Object.entries(o)) {
+    switch (k) {
+      case 'city': out.city = v === MYLOC || CITIES.some((c) => c[0] === v) ? v : DEFAULTS.city; break;
+      case 'purim': out.purim = bkOne(v, ['auto', '14', '15', 'both'], 'auto'); break;
+      case 'nusach': out.nusach = bkOne(v, ['sefard', 'ashkenaz', 'edot'], 'sefard'); break;
+      case 'lang': out.lang = bkOne(v, ['he', 'en'], 'he'); break;
+      case 'gender': out.gender = bkOne(v, ['m', 'f'], 'm'); break;
+      case 'quietKind': out.quietKind = bkOne(v, ['vib', 'dnd'], 'vib'); break;
+      case 'torahMode': if (bkStr(v, 20) && /^[a-z]+$/.test(v)) out.torahMode = v; break;
+      case 'font': out.font = bkInt(v, 12, 48, DEFAULTS.font); break;
+      case 'names': out.names = bkArr(v, 60, (x) => (typeof x === 'string' ? bkTxt(x, 80) : null)); break;
+      case 'learning': out.learning = bkArr(v, 20, (x) => (learnKeys.includes(x) ? x : null)); break;
+      case 'prepItems': out.prepItems = bkArr(v, 30, (x) => (typeof x === 'string' && x.trim() ? bkTxt(x, 60) : null)); break;
+      case 'notif': if (v && typeof v === 'object') { out.notif = {}; for (const n of Object.keys(NOTIF_DEF)) if (n in v) out.notif[n] = typeof v[n] === 'boolean' ? v[n] : bkNum(v[n], 0, 600, 0); } break;
+      case 'checks': if (v && typeof v === 'object') { out.checks = {}; for (const n of ['mezuza', 'tefillin']) if (BK_ISO.test(v[n] || '')) out.checks[n] = v[n]; } break;
+      case 'myLoc': if (v && typeof v === 'object') { const lat = bkNum(v.lat, -90, 90, null), lon = bkNum(v.lon, -180, 180, null); if (lat != null && lon != null) out.myLoc = { lat, lon, t: bkNum(v.t, 0, 1e14, 0) }; } break;
+      case 'quietMin': if (v && typeof v === 'object') { out.quietMin = {}; for (const [a, b] of Object.entries(v).slice(0, 40)) if (/^[\w-]{1,30}$/.test(a)) out.quietMin[a] = bkInt(b, 0, 720, 30); } break;
+      default:
+        // other settings are simple switches and numbers
+        if (!/^[A-Za-z]{1,20}$/.test(k)) break;
+        if (typeof v === 'boolean') out[k] = v;
+        else if (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e6) out[k] = v;
+        else if (typeof v === 'string' && /^[\w.-]{0,20}$/.test(v)) out[k] = v;
+    }
+  }
+  return out;
+}
+const CLEAN = {
+  'siddur.settings': cleanSettings,
+  'siddur.events': (v) => bkArr(v, 300, (e) => (e && BK_ID.test(e.id) ? { id: e.id, name: bkTxt(e.name, 60), type: bkOne(e.type, Object.keys(EV_TYPES), 'other'), d: bkInt(e.d, 1, 30, 1), m: bkInt(e.m, 1, 13, 1), leap: !!e.leap, y: bkInt(e.y, 0, 9999, 0) } : null)),
+  'siddur.minyanim': (v) => bkArr(v, 60, (m) => (m && BK_ID.test(m.id) ? { id: m.id, name: bkTxt(m.name, 50), pr: bkOne(m.pr, Object.keys(MIN_PR), 'other'), mode: bkOne(m.mode, Object.keys(MIN_MODE), 'fixed'), time: /^\d{1,2}:\d{2}$/.test(m.time || '') ? m.time : '07:00', off: bkInt(m.off, 0, 300, 0), days: bkArr(m.days, 7, (d) => (Number.isInteger(d) && d >= 0 && d <= 6 ? d : null)), remind: bkInt(m.remind, 0, 120, 0) } : null)),
+  'siddur.avel': (v) => bkArr(v, 30, (a) => (a && BK_ID.test(a.id) && BK_ISO.test(a.g || '') ? { id: a.id, name: bkTxt(a.name, 40), parent: bkTxt(a.parent, 40), g: a.g, after: !!a.after, rel: bkOne(a.rel, ['parent', 'other'], 'other') } : null)),
+  'siddur.maaser': (v) => bkArr(v, 5000, (x) => (x && (x.k === 'in' || x.k === 'out') ? { t: bkInt(x.t, 0, 1e14, 0), k: x.k, v: bkNum(x.v, 0, 1e10, 0), n: bkTxt(x.n, 40) } : null)),
+  'siddur.bookmarks': (v) => bkArr(v, 60, (b) => (b && /^#[\w.-]{0,60}$/.test(b.h) ? { h: b.h, t: bkTxt(b.t, 80), w: bkTxt(b.w, 60), y: bkNum(b.y, 0, 1, 0), d: bkInt(b.d, 0, 1e14, 0) } : null)),
+  'siddur.learned': (v) => { const o = {}; if (v && typeof v === 'object' && !Array.isArray(v)) for (const k of LEARN.map((x) => x[0])) if (k in v) o[k] = bkArr(v[k], 1000, (d) => (BK_ISO.test(d) ? d : null)); return o; },
+  'siddur.omer': (v) => { const o = {}; if (v && typeof v === 'object' && !Array.isArray(v)) for (const [y, l] of Object.entries(v)) if (/^\d{4}$/.test(y)) o[y] = bkArr(l, 49, (n) => (Number.isInteger(n) && n >= 1 && n <= 49 ? n : null)); return o; },
+  'siddur.meat': (v) => bkNum(v, 0, 1e14, 0),
+  'siddur.tour': () => 1,
+};
+// returns {key: text} of what may be stored, or null when the file is not a backup of this app
+function cleanBackup(b) {
+  if (!b || typeof b !== 'object' || b.app !== 'siddur' || !b.data || typeof b.data !== 'object' || Array.isArray(b.data)) return null;
+  const out = {};
+  for (const [k, raw] of Object.entries(b.data)) {
+    if (typeof raw !== 'string' || raw.length > BK_MAX) continue;
+    let v;
+    try { v = JSON.parse(raw); } catch (e) { continue; }
+    if (CLEAN[k]) out[k] = JSON.stringify(CLEAN[k](v));
+    else if (/^siddur\.prep\.\d{4}-\d{2}-\d{2}$/.test(k)) out[k] = JSON.stringify(bkArr(v, 40, (n) => (Number.isInteger(n) && n >= 0 && n < 40 ? n : null)));
+  }
+  return out;
+}
+
 /* ---------------- backup: everything the app keeps on this phone ---------------- */
 const SKIP_KEYS = new Set(['siddur.resume', 'siddur.updCheck', 'siddur.updSkip', 'siddur.seenVer']);
 function backupText() {
@@ -2073,18 +2143,20 @@ function makeBackup() {
 }
 window.__backupSaved = (ok) => toast(ok ? 'הגיבוי נשמר' : 'הגיבוי לא נשמר');
 window.__restore = (text) => {
-  let b;
-  try { b = JSON.parse(text); } catch (e) { b = null; }
-  if (!b || b.app !== 'siddur' || !b.data) { toast('זה לא קובץ גיבוי של הסידור'); return; }
-  const n = Object.keys(b.data).length;
+  let b = null;
+  if (typeof text === 'string' && text.length <= 5e6) { try { b = JSON.parse(text); } catch (e) { b = null; } }
+  const data = cleanBackup(b);
+  if (!data || !Object.keys(data).length) { toast('זה לא קובץ גיבוי של הסידור'); return; }
+  const n = Object.keys(data).length;
+  const when = new Date(typeof b.at === 'string' ? b.at : NaN);
   const d = document.createElement('div');
   d.className = 'sheet-bg';
-  d.innerHTML = `<div class="wn" role="dialog" aria-label="שחזור"><h2>לשחזר מהגיבוי?</h2><p class="hint">גיבוי מ-${esc(new Date(b.at).toLocaleString('he-IL'))} (${n} פריטים). ההגדרות, הסימניות, האירועים והמניינים שבטלפון יוחלפו במה שבגיבוי.</p><div class="wn-b"><button class="no" data-no>ביטול</button><button data-yes>לשחזר</button></div></div>`;
+  d.innerHTML = `<div class="wn" role="dialog" aria-label="שחזור"><h2>לשחזר מהגיבוי?</h2><p class="hint">${isNaN(when) ? 'גיבוי' : `גיבוי מ-${esc(when.toLocaleString('he-IL'))}`} (${n} סוגי נתונים). ההגדרות, הסימניות, האירועים והמניינים שבטלפון יוחלפו במה שבגיבוי.</p><div class="wn-b"><button class="no" data-no>ביטול</button><button data-yes>לשחזר</button></div></div>`;
   d.onclick = (e) => {
     const yes = e.target.closest('[data-yes]');
     if (yes) {
       Object.keys(localStorage).filter((k) => k.startsWith('siddur.') && !SKIP_KEYS.has(k)).forEach((k) => localStorage.removeItem(k));
-      Object.entries(b.data).forEach(([k, v]) => { if (k.startsWith('siddur.')) localStorage.setItem(k, v); });
+      Object.entries(data).forEach(([k, v]) => localStorage.setItem(k, v));
       location.hash = '#home'; location.reload(); return;
     }
     if (e.target === d || e.target.closest('[data-no]')) d.remove();
@@ -2587,6 +2659,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (8)', items: ['שחזור מגיבוי בודק כל ערך בקובץ לפני שהוא נשמר, ומציג אותו כטקסט בלבד', 'מקורות וקרדיטים ב״אודות״'] },
   { d: '10.12.2026 (7)', items: ['סיור קצר באפליקציה בפתיחה הראשונה (ואפשר שוב מ״אודות״)'] },
   { d: '10.12.2026 (6)', items: ['מה מברכים? ברכה ראשונה ואחרונה על כ-130 מאכלים, גם מתוך החיפוש', 'גיבוי ושחזור של כל הנתונים לקובץ', 'אבלות וקדיש: שלושים, 11 חודשי קדיש, יארצייט, ותהילים ומשניות לפי אותיות השם', 'מעשר כספים: הכנסות, צדקה וכמה נשאר', 'תזכורות מיוחדות: ברכת האילנות, יום כיפור קטן, תפילת השל״ה, בדיקת מזוזות ותפילין', 'התראה קבועה עם הזמן הבא וספירה לאחור (בימות החול)'] },
   { d: '10.12.2026 (5)', items: ['בתי כנסת ומניינים: כפתור לבתי כנסת קרובים במפה, ורשימת "המניינים שלי" עם זמנים (גם לפי השקיעה) ותזכורת'] },
@@ -2621,6 +2694,11 @@ function renderAbout() {
       <p class="dedic">${DEDICATION.title} ${DEDICATION.rel}, <b>${DEDICATION.name}</b> · ${DEDICATION.date} · ${DEDICATION.end}</p></section>
     <button type="button" class="qbtn wide" onclick="window.__tour()">${icon('star', 18)} סיור קצר באפליקציה</button>
     <section class="card"><h2>מה יש בסידור</h2>${feats.map(([t, d]) => `<div class="feat"><b>${t}</b><span>${d}</span></div>`).join('')}</section>
+    <section class="card"><h2>מקורות וקרדיטים</h2>
+      <div class="feat"><b>טקסטים</b><span>ספריא (Sefaria) – סידור מצודה (CC-BY), תורת אמת (CC-BY-NC), דעת, ויקיטקסט (CC-BY-SA), תנ״ך לפי המסורה ו-Tanach.us, תרגום JPS 1917 ועוד; כל ספר ברישיון של הגרסה שלו בספריא</span></div>
+      <div class="feat"><b>לוח וזמנים</b><span>Hebcal (GPL / BSD) – לוח עברי, זמני היום ולימוד יומי</span></div>
+      <div class="feat"><b>גופנים</b><span>Frank Ruhl Libre, Heebo, Noto Serif Hebrew (OFL) · גופני סת״ם של יורם גנת / Culmus (GPL)</span></div>
+      <p class="hint">הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur</p></section>
     <section class="card"><h2>מה חדש</h2>${changesFor().map((c) => `<div class="chg"><small>${c.d}</small><ul>${c.items.map((x) => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</section>
     <section class="card"><h2>מקורות</h2><p class="hint">הטקסטים מספריא (Sefaria), כל טקסט לפי הרישיון שלו. הלוח, הזמנים והלימוד היומי מ-Hebcal. תרגום התהילים לאנגלית: JPS 1917. תרגום הסליחות: מצודה (אשכנז) והרב אליהו נטף (עדות המזרח), דרך ספריא.</p></section>`, { back: '#settings', nav: 'set' });
 }
@@ -2657,7 +2735,7 @@ function renderZmanim(arg) {
 
 /* ---------------- bookmarks ---------------- */
 const BMK = 'siddur.bookmarks';
-const readBms = () => { try { return JSON.parse(localStorage.getItem(BMK) || '[]'); } catch (e) { return []; } };
+const readBms = () => { try { return JSON.parse(localStorage.getItem(BMK) || '[]').filter((b) => b && typeof b.h === 'string' && /^#[\w.-]{0,60}$/.test(b.h)); } catch (e) { return []; } };
 const writeBms = (a) => { try { localStorage.setItem(BMK, JSON.stringify(a.slice(0, 60))); } catch (e) { /* storage off */ } };
 function addBookmark(title) {
   const h = location.hash || '#home';
@@ -2976,6 +3054,8 @@ function route() {
     console.error(e);
   }
 }
+// settings saved before the backup check existed are cleaned on start as well
+try { S = { ...DEFAULTS, ...cleanSettings(S) }; setMyLoc(S.myLoc); } catch (e) { /* keep as is */ }
 window.addEventListener('hashchange', route);
 window.addEventListener('hashchange', afterRoute);
 window.addEventListener('unhandledrejection', (e) => { const m = $('main'); if (m) m.innerHTML = `<p class="empty">שגיאה בטעינה: ${esc(e.reason && e.reason.message)}</p>`; });
