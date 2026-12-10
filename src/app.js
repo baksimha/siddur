@@ -33,13 +33,22 @@ const NATIVE_APP = typeof window.AppStore !== 'undefined' ? window.AppStore : nu
 /* ---------------- data loading ---------------- */
 window.D = window.D || {};
 const loading = {};
+const TAAM = /[\u0591-\u05AF]/g;
+function noTaamim(v) {
+  if (typeof v === 'string') return v.replace(TAAM, '');
+  if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = noTaamim(v[i]); return v; }
+  if (v && typeof v === 'object') { for (const k of Object.keys(v)) v[k] = noTaamim(v[k]); return v; }
+  return v;
+}
 function load(key) {
   if (window.D[key]) return Promise.resolve(window.D[key]);
   if (!loading[key]) {
     loading[key] = new Promise((res, rej) => {
       const s = document.createElement('script');
       s.src = 'data/' + key + '.js';
-      s.onload = () => res(window.D[key]);
+      // cantillation marks (and the sheva-na sign some sources write with one) have no shape in the prayer font,
+      // so phones showed them as empty boxes: keep them only where the Torah is read with its te'amim
+      s.onload = () => { if (!/^taamim_/.test(key)) window.D[key] = noTaamim(window.D[key]); res(window.D[key]); };
       s.onerror = () => { delete loading[key]; rej(new Error('load ' + key)); };
       document.head.appendChild(s);
     });
@@ -1786,7 +1795,7 @@ async function checkUpdate(manual) {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
-  { d: '10.12.2026', items: ['לוח שנה עברי: חודש שלם עם חגים, ראשי חודשים, תעניות ופרשות', 'ספירת העומר: סימון "ספרתי הלילה" ומעקב', 'מצב שליח ציבור בהגדרות: חזרת הש״ץ פתוחה וכתב גדול יותר', 'התראות: מנחה, הדלקת נרות, ספירת העומר, נרות חנוכה ויום השנה', 'האפליקציה בודקת לבד אם יש גרסה חדשה ומציעה להוריד אותה'] },
+  { d: '10.12.2026', items: ['לוח שנה עברי: חודש שלם עם חגים, ראשי חודשים, תעניות ופרשות', 'ספירת העומר: סימון "ספרתי הלילה" ומעקב', 'מצב שליח ציבור בהגדרות: חזרת הש״ץ פתוחה וכתב גדול יותר', 'התראות: מנחה, הדלקת נרות, ספירת העומר, נרות חנוכה ויום השנה', 'האפליקציה בודקת לבד אם יש גרסה חדשה ומציעה להוריד אותה', 'תוקנו אותיות "שבורות" (ריבועים) בנוסח ספרד, למשל בברכת הגומל וב״ברוך שפטרני״'] },
   { d: '9.12.2026', items: ['גלילה אוטומטית בתוך כל תפילה וספר, עם שליטה במהירות (1–10); נגיעה בטקסט עוצרת'] },
   { d: '6.12.2026', items: ['בתענית ציבור: עננו של שליח הציבור בין גואל ישראל לרפאנו, בכפתור מתקפל של חזרת הש״ץ'] },
   { d: '6.12.2026', items: ['כל התפילות מתחלפות לתאריך העברי של מחר בשקיעה, כמו דף הבית (עד עכשיו שחרית ומנחה נשארו על התאריך הלועזי)', 'קישור ישיר לדף (למשל ‎#selichot‎) נפתח בדף הזה ולא מועבר לדף הבית', 'מספר הגרסה מופיע נכון גם באתר'] },
