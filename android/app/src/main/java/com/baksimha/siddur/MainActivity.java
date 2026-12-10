@@ -34,8 +34,23 @@ public class MainActivity extends Activity {
             web.clearCache(true);
             prefs.edit().putInt("versionCode", vc).apply();
         }
-        if (savedInstanceState != null && !updated) web.restoreState(savedInstanceState);
-        else web.loadUrl("file:///android_asset/www/index.html?v=" + vc);
+        // a reminder that was tapped opens its page
+        String hash = getIntent() != null ? getIntent().getStringExtra("hash") : null;
+        if (savedInstanceState != null && !updated && (hash == null || hash.isEmpty())) web.restoreState(savedInstanceState);
+        else web.loadUrl("file:///android_asset/www/index.html?v=" + vc + (hash != null && hash.startsWith("#") ? hash : ""));
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        String hash = intent.getStringExtra("hash");
+        if (hash != null && hash.matches("#[A-Za-z0-9._-]+")) web.evaluateJavascript("location.hash='" + hash + "'", null);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        web.evaluateJavascript("window.__notifPerm && window.__notifPerm()", null);
     }
 
     @Override
@@ -72,6 +87,39 @@ public class MainActivity extends Activity {
         private final SharedPreferences p;
         private final Activity a;
         AppStore(Activity a, SharedPreferences p) { this.a = a; this.p = p; }
+        /** Reminders for the coming days, as a JSON list [{id, at, title, text, hash}]; replaces the earlier list. */
+        @JavascriptInterface public void schedule(String json) { NotifyReceiver.schedule(a, json); }
+        /** Drops one scheduled reminder. */
+        @JavascriptInterface public void cancelReminder(String id) { NotifyReceiver.cancel(a, id); }
+        /** "granted", "denied" (asked and refused) or "ask" (not asked yet). */
+        @JavascriptInterface public String notifPermission() {
+            if (android.os.Build.VERSION.SDK_INT < 33) return "granted";
+            if (a.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED) return "granted";
+            return a.getSharedPreferences("app", android.content.Context.MODE_PRIVATE).getBoolean("askedNotif", false) ? "denied" : "ask";
+        }
+        /** Shows the phone's own question about notifications (Android 13 and up). */
+        @JavascriptInterface public void askNotifPermission() {
+            a.getSharedPreferences("app", android.content.Context.MODE_PRIVATE).edit().putBoolean("askedNotif", true).apply();
+            a.runOnUiThread(() -> {
+                if (android.os.Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+            });
+        }
+        /** Opens the app's notification settings, for when the permission was refused. */
+        @JavascriptInterface public void openNotifSettings() {
+            a.runOnUiThread(() -> {
+                try {
+                    a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, a.getPackageName()));
+                } catch (Exception e) { /* not on this phone */ }
+            });
+        }
+        /** Opens a web address in the phone's browser (used to download an update). */
+        @JavascriptInterface public void openUrl(String url) {
+            if (url == null || !url.startsWith("https://github.com/")) return;
+            a.runOnUiThread(() -> {
+                try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception e) { /* no browser */ }
+            });
+        }
         /** Vibrate for a number of minutes (asked when a prayer is opened); false if the phone did not allow it. */
         @JavascriptInterface public boolean vibrateFor(int minutes) { return RingerReceiver.vibrateFor(a, minutes); }
         /** Do Not Disturb for a number of minutes; false if the user has not allowed the app to set it. */

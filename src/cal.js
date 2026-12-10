@@ -326,3 +326,18 @@ export function evalCond(c, ctx) {
   if (c === 'stopchanukah') return !ctx.chanukah;
   return !!ctx[c];
 }
+
+// one Hebrew month for the calendar page: its length, the weekday of its first day, and each day's events (in Hebrew)
+export function monthInfo(hy, hm) {
+  const first = new HDate(1, hm, hy);
+  const len = first.daysInMonth();
+  const evs = HebrewCalendar.calendar({ start: first, end: new HDate(len, hm, hy), il: true, sedrot: true, omer: false, shabbatMevarchim: true });
+  const days = {};
+  for (const e of evs) {
+    const d = e.getDate().getDate();
+    const f = e.getFlags();
+    const kind = f & flags.CHAG ? 'chag' : f & (flags.MINOR_FAST | flags.MAJOR_FAST) ? 'fast' : f & flags.ROSH_CHODESH ? 'rc' : f & flags.PARSHA_HASHAVUA ? 'parsha' : f & flags.MODERN_HOLIDAY ? 'modern' : 'other';
+    (days[d] = days[d] || []).push({ t: e.render('he-x-NoNikud'), kind });
+  }
+  return { first, len, days, dow0: first.greg().getDay() };
+}
