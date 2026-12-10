@@ -4,6 +4,7 @@ import { getLeyningForParsha } from '@hebcal/leyning';
 import { parshiot } from '@hebcal/core';
 import { prepareEnglish, englishFor, addPairs } from './en_fill.js';
 import { FOODS, FOOD_CATS, RISHONA, RISHONA_SHORT, ACHRONA } from './foods.js';
+import { FOOD_EN } from './i18n_ui2.js';
 import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey, monthInfo, omerDay, MYLOC, setMyLoc, distKm, chametzTimes } from './cal.js';
 import { gematriya } from '@hebcal/core';
 import { renderSegments, strip, flatten, transformHtml } from './siddur.js';
@@ -865,6 +866,7 @@ function renderMenu() {
       ${tile('#s-omer', 'star', 'green', 'ספירת העומר')}${tile('#s-chanukah', 'candles', 'blue', 'נרות חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}${tile('#calendar', 'calendar', 'teal', 'לוח שנה')}
       ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}${tile('#moadim', 'calendar', 'green', 'מועדים', 'פסח, סוכות, חנוכה')}${tile('#minyan', 'pin', 'blue', 'בתי כנסת ומניינים')}${tile('#food', 'leaf', 'green', 'מה מברכים?', 'ברכות על מאכלים')}${tile('#avel', 'candles', 'indigo', 'אבלות וקדיש')}${tile('#maaser', 'heart', 'teal', 'מעשר כספים')}
     </div>
+    <button type="button" class="linkbtn arrange" id="arrange">✎ לסדר את הריבועים</button>
     <section class="card sres" id="zr" hidden></section>
     <section class="card sres" id="sr" hidden></section>`, { nav: 'menu' });
   orderMenu();
@@ -903,7 +905,7 @@ function orderMenu() {
     const t = e.target.closest('.tile');
     if (!t) return;
     moved = false;
-    if (!editing) { clearTimeout(hold); hold = setTimeout(start, 600); return; }
+    if (!editing) { clearTimeout(hold); hold = setTimeout(start, 500); return; }
     e.preventDefault();
     drag = t; t.classList.add('dragging'); g.setPointerCapture(e.pointerId);
   });
@@ -922,7 +924,11 @@ function orderMenu() {
   g.addEventListener('pointercancel', end);
   // while arranging, a tap does not open the page
   g.addEventListener('click', (e) => { if (editing || moved) { e.preventDefault(); e.stopPropagation(); } }, true);
-  g.addEventListener('contextmenu', (e) => e.preventDefault());
+  // on phones a long press on a link opens the phone's own menu and cancels the touch: that long press starts arranging too
+  g.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!editing && e.target.closest('.tile')) start(); });
+  g.querySelectorAll('.tile').forEach((t) => t.setAttribute('draggable', 'false'));
+  const arr = $('#arrange');
+  if (arr) arr.onclick = () => (editing ? stop() : start());
 }
 
 async function renderOther(id) {
@@ -1583,7 +1589,13 @@ function useMyLocation(done) {
     if (done) done(true);
   });
 }
-const placeName = () => { if (S.city !== MYLOC) return S.city; const c = cityInfo(MYLOC); return c.near ? `${MYLOC} (ליד ${c.near})` : MYLOC; };
+const placeName = () => {
+  const en = S.lang === 'en';
+  if (S.city !== MYLOC) return en ? tr(S.city) : S.city;
+  const c = cityInfo(MYLOC);
+  if (en) return c.near ? `My location (near ${tr(c.near)})` : 'My location';
+  return c.near ? `${MYLOC} (ליד ${c.near})` : MYLOC;
+};
 
 /* ---------------- prayer compass ---------------- */
 const MIKDASH = [31.7781, 35.2354];
@@ -1624,7 +1636,7 @@ function renderCompass() {
   page('מצפן לתפילה', `<section class="card cmp">
       <div class="dial" id="dial"><svg viewBox="0 0 200 200" aria-hidden="true">
         <circle cx="100" cy="100" r="92" class="ring"/>
-        ${[0, 90, 180, 270].map((a, i) => `<text x="100" y="24" transform="rotate(${a} 100 100)" class="nesw">${['צ', 'מז', 'ד', 'מע'][i]}</text>`).join('')}
+        ${[0, 90, 180, 270].map((a, i) => `<text x="100" y="24" transform="rotate(${a} 100 100)" class="nesw">${(S.lang === 'en' ? ['N', 'E', 'S', 'W'] : ['צ', 'מז', 'ד', 'מע'])[i]}</text>`).join('')}
         ${Array.from({ length: 36 }, (_, i) => `<line x1="100" y1="10" x2="100" y2="${i % 9 ? 16 : 20}" transform="rotate(${i * 10} 100 100)" class="tick"/>`).join('')}
         <g transform="rotate(${b} 100 100)"><path d="M100 28 L112 62 L100 54 L88 62 Z" class="arrow"/><line x1="100" y1="54" x2="100" y2="100" class="arrow-l"/></g>
         <circle cx="100" cy="100" r="5" class="hub"/>
@@ -1739,7 +1751,7 @@ function eventDate(ev, hy) {
   return new HDate(Math.min(ev.d, len), m, hy);
 }
 const eventsOn = (hd) => myEvents().filter((ev) => { const x = eventDate(ev, hd.getFullYear()); return x.getDate() === hd.getDate() && x.getMonth() === hd.getMonth(); });
-const eventLabel = (ev, hy) => `${esc(ev.name)} · ${EV_TYPES[ev.type] || ''}${ev.y && hy > ev.y ? ` (${hy - ev.y})` : ''}`;
+const eventLabel = (ev, hy) => `${esc(ev.name)} · ${S.lang === 'en' ? tr(EV_TYPES[ev.type] || '') : EV_TYPES[ev.type] || ''}${ev.y && hy > ev.y ? ` (${hy - ev.y})` : ''}`;
 
 /* ---------------- daily learning: "I learned today" ---------------- */
 const LRN_K = 'siddur.learned';
@@ -1912,7 +1924,7 @@ function renderMinyanim() {
       <label>בית הכנסת<input id="mn-name" placeholder="למשל: בית הכנסת הגדול" maxlength="50"></label>
       <label>תפילה<select id="mn-pr">${Object.entries(MIN_PR).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
       <label>מתי<select id="mn-mode">${Object.entries(MIN_MODE).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
-      <label id="mn-tl">שעה<input type="time" id="mn-time" value="07:00"></label>
+      <label id="mn-tl">השעה<input type="time" id="mn-time" value="07:00"></label>
       <label id="mn-ol" hidden>כמה דקות<input type="number" id="mn-off" value="15" min="0" max="180"></label>
       <div class="mdays">${['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳'].map((t, d) => `<label><input type="checkbox" value="${d}" checked> ${t}</label>`).join('')}</div>
       ${NATIVE_APP && NATIVE_APP.schedule ? `<label>תזכורת<select id="mn-rem">${[[0, 'בלי'], [5, '5 דקות לפני'], [10, '10 דקות לפני'], [15, 'רבע שעה לפני'], [30, 'חצי שעה לפני']].map(([v, t]) => `<option value="${v}" ${v === 10 ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
@@ -1939,7 +1951,7 @@ function renderMinyanim() {
 }
 
 /* ---------------- what blessing on which food ---------------- */
-const foodMatch = (q) => { q = noNikud(q || '').trim(); return q ? FOODS.filter((f) => noNikud(f.n).includes(q)) : []; };
+const foodMatch = (q) => { q = noNikud(q || '').trim(); const lq = q.toLowerCase(); return q ? FOODS.filter((f) => noNikud(f.n).includes(q) || (FOOD_EN[f.n] || '').toLowerCase().includes(lq)) : []; };
 const foodRow = (f) => `<div class="food"><b>${esc(f.n)}</b><span class="fr">לפניו: <em>${RISHONA_SHORT[f.f]}</em> · לאחריו: ${f.a === '-' ? '<em>אין</em>' : `<a href="${ACHRONA[f.a][1]}">${ACHRONA[f.a][0]}</a>`}</span>${f.note ? `<small>${esc(f.note)}</small>` : ''}</div>`;
 function renderFood(arg) {
   const cat = arg && FOOD_CATS[arg] ? arg : '';
@@ -2249,7 +2261,7 @@ async function renderHoshanot(arg) {
     const ash = await load('ashkenaz');
     const H = getPath(ash, ['Festivals', 'Sukkot', "Hosha'anot"]) || {};
     segs = flatten(n === 7 ? H["Hosha'ana Rabba"] : shabbat ? H['For Shabbat Chol Hamoed'] : H[ASH_HOSH[n - 1]] || []);
-    note = 'נוסח אשכנז';
+    note = S.lang === 'en' ? 'Nusach Ashkenaz' : 'נוסח אשכנז';
   } else {
     const sf = await load('sefard');
     if (n === 7) segs = flatten(getPath(sf, ['Sukkot', 'Hoshana Rabba']) || []);
@@ -2263,10 +2275,10 @@ async function renderHoshanot(arg) {
         const start = all.findIndex((x, i) => i > 5 && noNikud(strip(x)).replace(/^\s+/, '').startsWith(key));
         segs = all.slice(0, 6).concat(start > 0 ? all.slice(start, start + 4) : []).concat(all.slice(-1));
       }
-      note = `נוסח ספרד · היום: ${name}`;
+      note = S.lang === 'en' ? `Nusach Sefard · today: ${name}` : `נוסח ספרד · היום: ${name}`;
     }
   }
-  $('main').innerHTML = `<div class="chips">${chips}</div><p class="hint">${hebDate(dayDate)}${shabbat ? ' · שבת' : ''} · ${esc(note)}</p>` + (segs.length ? itemsToHtml(renderSegments(segs, ctx, S, {})) : '<p class="empty">לא נמצא נוסח להושענות של היום הזה.</p>');
+  $('main').innerHTML = `<div class="chips">${chips}</div><p class="hint">${hebDate(dayDate)}${shabbat ? (S.lang === 'en' ? ' · Shabbat' : ' · שבת') : ''} · ${esc(note)}</p>` + (segs.length ? itemsToHtml(renderSegments(segs, ctx, S, {})) : '<p class="empty">לא נמצא נוסח להושענות של היום הזה.</p>');
 }
 // erev Yom Tov that needs an Eruv Tavshilin: a festival on Friday (or Thursday and Friday) right before Shabbat
 function needsEruv(hd) {
@@ -2318,10 +2330,13 @@ function renderCalendar(arg) {
   // move whole Hebrew months from this one
   let m = new HDate(1, today.getMonth(), today.getFullYear());
   for (let k = 0; k < Math.abs(off); k++) m = off > 0 ? new HDate(m.abs() + m.daysInMonth()) : new HDate(1, new HDate(m.abs() - 1).getMonth(), new HDate(m.abs() - 1).getFullYear());
-  const info = monthInfo(m.getFullYear(), m.getMonth());
-  const title = m.renderGematriya(true).replace(/^\S+\s+/, '').replace(/\s*תש/, ' תש');
+  const EN = S.lang === 'en';
+  const num = (d) => (EN ? String(d) : gematriya(d));
+  const info = monthInfo(m.getFullYear(), m.getMonth(), EN ? 'en' : 'he-x-NoNikud');
+  const title = EN ? `${m.getMonthName()} ${m.getFullYear()}` : m.renderGematriya(true).replace(/^\S+\s+/, '').replace(/\s*תש/, ' תש');
   const g0 = info.first.greg(), g1 = new HDate(info.first.abs() + info.len - 1).greg();
-  const gtitle = g0.toLocaleDateString('he-IL', { month: 'long' }) + (g0.getMonth() !== g1.getMonth() ? '–' + g1.toLocaleDateString('he-IL', { month: 'long' }) : '') + ' ' + g1.getFullYear();
+  const loc = EN ? 'en-US' : 'he-IL';
+  const gtitle = g0.toLocaleDateString(loc, { month: 'long' }) + (g0.getMonth() !== g1.getMonth() ? '–' + g1.toLocaleDateString(loc, { month: 'long' }) : '') + ' ' + g1.getFullYear();
   let cells = '';
   for (let i = 0; i < info.dow0; i++) cells += '<span class="cd empty"></span>';
   for (let d = 1; d <= info.len; d++) {
@@ -2331,13 +2346,13 @@ function renderCalendar(arg) {
     const kinds = [...new Set(ev.map((e) => e.kind))].filter((k) => k !== 'parsha').concat(mine.length ? ['mine'] : []);
     const isToday = hd.abs() === today.abs();
     const sat = hd.getDay() === 6;
-    cells += `<button class="cd${isToday ? ' today' : ''}${sat ? ' sat' : ''}${kinds.includes('chag') ? ' chag' : ''}" data-d="${d}"><b>${gematriya(d)}</b><small>${hd.greg().getDate()}</small>${kinds.length ? `<i>${kinds.map((k) => `<em class="k-${k}"></em>`).join('')}</i>` : ''}</button>`;
+    cells += `<button class="cd${isToday ? ' today' : ''}${sat ? ' sat' : ''}${kinds.includes('chag') ? ' chag' : ''}" data-d="${d}"><b>${num(d)}</b><small>${hd.greg().getDate()}</small>${kinds.length ? `<i>${kinds.map((k) => `<em class="k-${k}"></em>`).join('')}</i>` : ''}</button>`;
   }
   for (let d = 1; d <= info.len; d++) {
     const mine = eventsOn(new HDate(d, m.getMonth(), m.getFullYear()));
     if (mine.length) (info.days[d] = info.days[d] || []).push(...mine.map((x) => ({ t: eventLabel(x, m.getFullYear()).replace(/&[^;]+;/g, ''), kind: 'mine', id: x.id })));
   }
-  const list = Object.entries(info.days).sort((a, b) => a[0] - b[0]).map(([d, ev]) => `<div class="crow" data-d="${d}"><b>${gematriya(+d)}</b><span>${ev.map((e) => `<span class="k-${e.kind}">${esc(e.t)}</span>`).join(' · ')}</span></div>`).join('');
+  const list = Object.entries(info.days).sort((a, b) => a[0] - b[0]).map(([d, ev]) => `<div class="crow" data-d="${d}"><b>${num(+d)}</b><span>${ev.map((e) => `<span class="k-${e.kind}">${esc(e.t)}</span>`).join(' · ')}</span></div>`).join('');
   page('לוח שנה', `<div class="cnav"><a href="#calendar-${off - 1}">→ חודש קודם</a>${off ? '<a href="#calendar">היום</a>' : '<span></span>'}<a href="#calendar-${off + 1}">חודש הבא ←</a></div>
     <section class="card cal"><h2>${title}<small>${gtitle}</small></h2>
       <div class="cgrid">${['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'שבת'].map((x) => `<span class="ch">${x}</span>`).join('')}${cells}</div>
@@ -2346,7 +2361,7 @@ function renderCalendar(arg) {
     <section class="card"><h2>האירועים שלי</h2>${myEvents().map((x) => { const hy = today.getFullYear(); let nx = eventDate(x, hy); if (nx.abs() < today.abs()) nx = eventDate(x, hy + 1); return `<div class="crow"><span>${eventLabel(x, nx.getFullYear())}</span><small>${hebDate(nx).replace(/\s*תש.*$/, '')} · ${nx.greg().toLocaleDateString('he-IL')}</small><button type="button" class="xbtn" data-evdel="${x.id}" aria-label="מחיקה">✕</button></div>`; }).join('') || '<p class="empty">אין עדיין. בחרו יום בלוח ולחצו "הוספת אירוע".</p>'}</section>
     <section class="card form"><h2>ממיר תאריכים</h2>
       <label>תאריך לועזי<input type="date" id="cv-g" value="${dayKey(now)}"></label><p class="cv-out" id="cv-go"></p>
-      <label>תאריך עברי<span class="cv-h"><select id="cv-d">${Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}" ${i + 1 === today.getDate() ? 'selected' : ''}>${gematriya(i + 1)}</option>`).join('')}</select><select id="cv-m"></select><input type="number" id="cv-y" value="${today.getFullYear()}" min="3800" max="6000"></span></label><p class="cv-out" id="cv-ho"></p>
+      <label>תאריך עברי<span class="cv-h"><select id="cv-d">${Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}" ${i + 1 === today.getDate() ? 'selected' : ''}>${num(i + 1)}</option>`).join('')}</select><select id="cv-m"></select><input type="number" id="cv-y" value="${today.getFullYear()}" min="3800" max="6000"></span></label><p class="cv-out" id="cv-ho"></p>
     </section>`, { back: '#home', nav: 'home' });
   const MN = [[months.TISHREI, 'תשרי'], [months.CHESHVAN, 'חשוון'], [months.KISLEV, 'כסלו'], [months.TEVET, 'טבת'], [months.SHVAT, 'שבט'], [months.ADAR_I, 'אדר'], [months.ADAR_II, 'אדר ב׳'], [months.NISAN, 'ניסן'], [months.IYYAR, 'אייר'], [months.SIVAN, 'סיוון'], [months.TAMUZ, 'תמוז'], [months.AV, 'אב'], [months.ELUL, 'אלול']];
   const fillMonths = () => {
@@ -2355,11 +2370,11 @@ function renderCalendar(arg) {
   };
   const conv = () => {
     const g = $('#cv-g').value;
-    if (g) { const [y, mo, d] = g.split('-').map(Number); const dt = new Date(y, mo - 1, d, 12); $('#cv-go').textContent = `יום ${DOW[dt.getDay()]} · ${hebDate(new HDate(dt))} (ואחרי השקיעה: ${hebDate(new HDate(dt).next())})`; }
+    if (g) { const [y, mo, d] = g.split('-').map(Number); const dt = new Date(y, mo - 1, d, 12); $('#cv-go').textContent = EN ? `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Shabbat'][dt.getDay()]} · ${hebDate(new HDate(dt))} (after sunset: ${hebDate(new HDate(dt).next())})` : `יום ${DOW[dt.getDay()]} · ${hebDate(new HDate(dt))} (ואחרי השקיעה: ${hebDate(new HDate(dt).next())})`; }
     try {
       const hy = +$('#cv-y').value, hm = +$('#cv-m').value, hdd = Math.min(+$('#cv-d').value, HDate.daysInMonth(hm, hy));
       const x = new HDate(hdd, hm, hy), gd = x.greg();
-      $('#cv-ho').textContent = `יום ${DOW[gd.getDay()]} · ${gd.toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })} (מהשקיעה של היום הקודם)`;
+      $('#cv-ho').textContent = EN ? `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Shabbat'][gd.getDay()]} · ${gd.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })} (from sunset the day before)` : `יום ${DOW[gd.getDay()]} · ${gd.toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })} (מהשקיעה של היום הקודם)`;
     } catch (e) { $('#cv-ho').textContent = ''; }
   };
   fillMonths(); conv();
@@ -2374,7 +2389,7 @@ function renderCalendar(arg) {
     const c = $(`.cd[data-d="${d}"]`); if (c) c.classList.add('sel');
     const box = $('#cday');
     box.hidden = false;
-    box.innerHTML = `<b>יום ${DOW[hd.getDay()]} · ${hebDate(hd)}</b><small>${g.toLocaleDateString('he-IL')}</small>${ev.map((e) => `<p class="k-${e.kind}">${esc(e.t)}</p>`).join('')}<a href="#zmanim-${dayOff}">זמני היום הזה ←</a>
+    box.innerHTML = `<b>${EN ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Shabbat'][hd.getDay()] : 'יום ' + DOW[hd.getDay()]} · ${hebDate(hd)}</b><small>${g.toLocaleDateString(loc)}</small>${ev.map((e) => `<p class="k-${e.kind}">${esc(e.t)}</p>`).join('')}<a href="#zmanim-${dayOff}">זמני היום הזה ←</a>
       <details class="evadd"><summary>+ הוספת אירוע ביום הזה</summary>
         <input id="ev-name" placeholder="שם (למשל: יום הולדת לשרה)" maxlength="60">
         <select id="ev-type">${Object.entries(EV_TYPES).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
@@ -2684,6 +2699,8 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (12)', items: ['כל האפליקציה באנגלית: מה מברכים, הלוח, המועדים, הכלים, אודות ומה חדש', 'לחיצה ארוכה על ריבוע עובדת גם בטלפונים שפותחים תפריט משלהם, ויש גם כפתור "לסדר את הריבועים"'],
+    en: ['The whole app in English: foods, calendar, festivals, tools, About and What\'s new', 'Holding a tile works also on phones that open their own menu, and there is an "Arrange the tiles" button'] },
   { d: '10.12.2026 (11)', items: ['לחיצה ארוכה על ריבוע ב״כל התפילות״ – ואפשר לסדר את הריבועים בגרירה', 'כפתור "חזרה" מחזיר לרשימה שממנה נכנסתם (למשל למועדים), לא תמיד לדף הבית', 'באנגלית: ההגדרות, החלונות, ההודעות, התזכורות, הסיור והווידג\'ט באנגלית'],
     en: ['Hold a tile in "All prayers" and drag the tiles into your own order', 'Back returns to the list you came from (e.g. Festivals), not always home', 'In English: settings, windows, messages, reminders, the tour and the widget are in English', 'The five megillot: plain, with cantillation, or cantillation beside Ashurit script'] },
   { d: '10.12.2026 (10)', items: ['חמש מגילות: אפשר לקרוא רגיל, עם טעמים, או טעמים מול כתב אשורית'] },
@@ -2758,7 +2775,7 @@ function renderZmanim(arg) {
   const nextAt = off === 0 ? z.times.findIndex((t) => t && t > now) : -1;
   const dn = DOW[day.getDay()];
   const nav = `<div class="znav"><a href="#zmanim-${off - 1}">→ ${S.lang === 'en' ? 'Previous day' : 'יום קודם'}</a>${off ? `<a href="#zmanim">${S.lang === 'en' ? 'Today' : 'היום'}</a>` : '<span></span>'}<a href="#zmanim-${off + 1}">${S.lang === 'en' ? 'Next day' : 'יום הבא'} ←</a></div>`;
-  page('זמני היום', `<div class="banner">${esc(placeName())} · יום ${dn} · ${hebDate(new HDate(day))} · ${day.toLocaleDateString('he-IL')}</div>${nav}
+  page('זמני היום', `<div class="banner">${esc(placeName())} · ${S.lang === 'en' ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Shabbat'][day.getDay()] : 'יום ' + dn} · ${hebDate(new HDate(day))} · ${day.toLocaleDateString(S.lang === 'en' ? 'en-GB' : 'he-IL')}</div>${nav}
     <section class="card">${z.list.map(([l, v], i) => `<div class="zrow${i === nextAt ? ' znext' : ''}"><span>${l}${i === nextAt ? ' <small>· הבא</small>' : ''}</span><b>${v}</b></div>`).join('')}</section>
     <p class="hint">הזמנים מחושבים לפי העיר שנבחרה בהגדרות, כולל מעבר שעון חורף וקיץ. מומלץ לא לסמוך על הדקה האחרונה.</p>`, { back: '#home', nav: 'home' });
 }
