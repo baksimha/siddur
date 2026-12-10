@@ -134,8 +134,10 @@ export function transformHtml(html, ctx, settings) {
   return h;
 }
 
+// names come from the user's settings (or a backup file): shown as text, never as markup
+const escName = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function sickHtml(base, names) {
-  const list = names.map((n) => n.replace(/^ל(?=[\u05D0-\u05EA])/, '')).join(', לְ');
+  const list = names.map((n) => escName(n.replace(/^ל(?=[\u05D0-\u05EA])/, ''))).join(', לְ');
   if (base) {
     const r = base.replace(/לַחוֹלֶה\s*\(פלוני\/פלונית\)\s*בֶּן\/בַּת\s*\(פלונית\)/, 'לְ' + list);
     if (r !== base) return r.replace(/<\/?small>/g, '');
