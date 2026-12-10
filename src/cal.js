@@ -355,3 +355,14 @@ export function monthInfo(hy, hm) {
   }
   return { first, len, days, dow0: first.greg().getDay() };
 }
+
+// erev Pesach: the last time to eat chametz (end of the 4th hour) and to burn it (end of the 5th),
+// by the GRA (sunrise to sunset) and by the Magen Avraham (72 minutes before sunrise to 72 after sunset)
+export function chametzTimes(city, date) {
+  const c = cityInfo(city);
+  const z = new Zmanim(new Location(c.lat, c.lon, true, 'Asia/Jerusalem', c.name, 'IL'), date, false);
+  const rise = z.sunrise(), set = z.sunset();
+  if (!rise || !set || isNaN(rise) || isNaN(set)) return null;
+  const gra = (set - rise) / 12, a = rise.getTime() - 72 * 60000, mga = (set - rise + 144 * 60000) / 12;
+  return { eatGra: new Date(rise.getTime() + 4 * gra), burnGra: new Date(rise.getTime() + 5 * gra), eatMga: new Date(a + 4 * mga), burnMga: new Date(a + 5 * mga) };
+}

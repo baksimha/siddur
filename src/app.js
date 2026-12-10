@@ -4,7 +4,7 @@ import { getLeyningForParsha } from '@hebcal/leyning';
 import { parshiot } from '@hebcal/core';
 import { prepareEnglish, englishFor, addPairs } from './en_fill.js';
 import { FOODS, FOOD_CATS, RISHONA, RISHONA_SHORT, ACHRONA } from './foods.js';
-import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey, monthInfo, omerDay, MYLOC, setMyLoc, distKm } from './cal.js';
+import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey, monthInfo, omerDay, MYLOC, setMyLoc, distKm, chametzTimes } from './cal.js';
 import { gematriya } from '@hebcal/core';
 import { renderSegments, strip, flatten, transformHtml } from './siddur.js';
 import { startTranslating } from './i18n.js';
@@ -123,6 +123,7 @@ const ICON = {
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
   star: '<path d="M12 3l2.4 6.1L21 12l-6.6 2.9L12 21l-2.4-6.1L3 12l6.6-2.9z"/>',
   back: '<path d="M9 18l6-6-6-6"/>',
+  flame: '<path d="M12 3c3 4 6 6.5 6 11a6 6 0 0 1-12 0c0-3 1.5-5 3-6.5.3 2 1.2 3 2.5 3.5C11 8 11.2 5.5 12 3z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   play: '<path d="M8 5l11 7-11 7z"/>',
@@ -788,6 +789,14 @@ function renderHome() {
   if (ctx.tishabav) special.push(tile('#read-Lamentations', 'scroll', 'red', 'מגילת איכה', ''));
   const omerCtx = evening ? ctx : eveCtx;
   if (omerCtx.omer && (evening || now.getHours() >= 15)) special.push(tile('#s-omer', 'star', 'green', 'ספירת העומר', 'הלילה ' + omerCtx.omer + ' לעומר' + (omerDone(omerCtx.hd.getFullYear(), omerCtx.omer) ? ' · ✓ ספרתם' : ' · עוד לא סומן')));
+  {
+    const ep = nextErevPesach(), bn = ep.getDay() === 6 ? new HDate(ep.abs() - 1) : ep;
+    if (hd.abs() === bn.abs() && evening) special.push(tile('#s-bedika', 'search', 'amber', 'בדיקת חמץ', 'הלילה'));
+    if (hd.abs() === bn.abs() && !evening) special.push(tile('#s-biur', 'flame', 'red', 'ביעור חמץ', (() => { const c = chametzTimes(S.city, now); return c ? 'אכילה עד ' + hhmm(c.eatMga) + ' / ' + hhmm(c.eatGra) : ''; })()));
+    if (hd.getMonth() === months.NISAN && hd.getDate() >= 1 && hd.getDate() <= 12 && !evening) special.push(tile('#s-nasi', 'scroll', 'green', 'פרשת הנשיא', 'של היום'));
+    if (sukkotDay(hd) >= 2) { special.push(tile('#hoshanot', 'scroll', 'blue', sukkotDay(hd) === 7 ? 'הושענא רבה' : 'הושענות', 'של היום')); special.push(tile('#s-lulav', 'leaf', 'green', 'נטילת לולב')); }
+    if (needsEruv(hd) && !evening) special.push(tile('#s-eruv', 'plate', 'orange', 'עירוב תבשילין', 'היום, לפני החג'));
+  }
   if (ykkFor(now) && !evening) special.push(tile('#p-mincha', 'heart', 'red', 'יום כיפור קטן', 'נוהגים לומר במנחה'));
   if ((now.getDay() === 5 || eveCtx.yomtov) && !evening) special.push(tile('#prep', 'list', 'amber', now.getDay() === 5 ? 'הכנות לשבת' : 'הכנות לחג', `${prepDone().length}/${prepItems().length} מוכנים`));
   if (ctx.levana) special.push(tile('#s-levana', 'moonfull', 'indigo', 'קידוש לבנה', 'אפשר לברך'));
@@ -811,12 +820,15 @@ const OTHER_PATHS = {
     asher: ['Weekday Shacharit', 'Morning Blessings'], derech: ['Blessings', "Traveler's Prayer"], bedtime: ['Bedtime Shema'],
     levana: ['Kiddush Levanah'], chanukah: ['Chanukah', 'Menorah Lighting'], sheva: ['Various Blessings', 'Sheva Berachot'],
     brit: ['Various Blessings', 'Circumcision'], omer: ['Weekday Maariv', 'Sefirat HaOmer'],
+    bedika: ['Nissan', 'Search for Hametz'], biur: ['Nissan', 'Burning Hametz'], korban: ['Nissan', 'Pesach Offering'], nasi: ['Nissan', "The'Nasi' Readings"],
+    eruv: ['Eruv Tavshilin'], lulav: ['Shaking Lulav'], sukkah: ['Holidays', 'Prayer Upon Entering Sukkah'],
   },
   ashkenaz: {
     birkat: ['Berachot', 'Birkat HaMazon'], meein: ['Berachot', 'Birkat Hanehenin', 'Eating'], nefashot: ['Berachot', 'Birkat Hanehenin', 'Eating'],
     asher: ['Weekday', 'Shacharit', 'Preparatory Prayers', 'Asher Yatzar'], derech: ['Berachot', 'Tefillat HaDerech'],
     bedtime: ['Weekday', 'Maariv', "Keri'at Shema al Hamita"], levana: ['Weekday', 'Maariv', 'Birkat HaLevana'],
     chanukah: ['Festivals', 'Chanukah'], omer: ['Weekday', 'Maariv', 'Sefirat HaOmer'],
+    lulav: ['Festivals', 'Sukkot', 'Blessing on Lulav'], sukkah: ['Festivals', 'Sukkot', 'Prayers in the Sukkah'],
   },
   edot: {
     birkat: ['Post Meal Blessing'], meein: ['Al Hamihya'], nefashot: ['Blessings on Enjoyments'], asher: ['Preparatory Prayers', 'Morning Blessings'],
@@ -829,8 +841,9 @@ const OTHER_TITLES = {
   birkat: 'ברכת המזון', meein: 'מעין שלוש', nefashot: 'בורא נפשות', asher: 'ברכות השחר ואשר יצר', derech: 'תפילת הדרך',
   bedtime: 'קריאת שמע על המיטה', levana: 'קידוש לבנה', chanukah: 'הדלקת נרות חנוכה', sheva: 'שבע ברכות', brit: 'ברית מילה', omer: 'ספירת העומר',
   reiya: 'ברכות הראייה, השמיעה והריח',
+  bedika: 'בדיקת חמץ', biur: 'ביעור חמץ', korban: 'סדר קרבן פסח', nasi: 'פרשת הנשיא', eruv: 'עירוב תבשילין', lulav: 'נטילת לולב', sukkah: 'כניסה לסוכה ואושפיזין',
 };
-const EVENING = new Set(['chanukah', 'omer']);
+const EVENING = new Set(['chanukah', 'omer', 'bedika']);
 // pages put together from several places; parts a nusach lacks come from Nusach Sefard (the blessings are the same)
 const SF = (k) => ['sefard', ['Blessings', k]];
 const SF_PRAISE = SF('Various Blessings of Praise');
@@ -854,7 +867,7 @@ function renderMenu() {
       ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
       ${tile('#selichot', 'heart', 'red', 'סליחות')}${tile('#s-sheva', 'star', 'pink', 'שבע ברכות')}${tile('#s-brit', 'star', 'blue', 'ברית מילה')}
       ${tile('#s-omer', 'star', 'green', 'ספירת העומר')}${tile('#s-chanukah', 'candles', 'blue', 'נרות חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}${tile('#calendar', 'calendar', 'teal', 'לוח שנה')}
-      ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}${tile('#minyan', 'pin', 'blue', 'בתי כנסת ומניינים')}${tile('#food', 'leaf', 'green', 'מה מברכים?', 'ברכות על מאכלים')}${tile('#avel', 'candles', 'indigo', 'אבלות וקדיש')}${tile('#maaser', 'heart', 'teal', 'מעשר כספים')}
+      ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}${tile('#moadim', 'calendar', 'green', 'מועדים', 'פסח, סוכות, חנוכה')}${tile('#minyan', 'pin', 'blue', 'בתי כנסת ומניינים')}${tile('#food', 'leaf', 'green', 'מה מברכים?', 'ברכות על מאכלים')}${tile('#avel', 'candles', 'indigo', 'אבלות וקדיש')}${tile('#maaser', 'heart', 'teal', 'מעשר כספים')}
     </div>
     <section class="card sres" id="zr" hidden></section>
     <section class="card sres" id="sr" hidden></section>`, { nav: 'menu' });
@@ -896,11 +909,23 @@ async function renderOther(id) {
     $('main').innerHTML = h;
     return;
   }
-  const segs = flatten(getPath(sid, path) || []);
+  let segs = flatten(getPath(sid, path) || []);
+  if (id === 'nasi') {
+    // only today's prince (1–12 Nisan); otherwise the whole order
+    const d = hd.getMonth() === months.NISAN ? hd.getDate() : 0;
+    const heads = segs.map((x, i) => (/^\s*ליום\s/.test(String(x).replace(/<[^>]+>/g, '')) ? i : -1)).filter((i) => i >= 0);
+    if (d >= 1 && d <= heads.length) segs = segs.slice(0, 3).concat(segs.slice(heads[d - 1], heads[d] || segs.length));
+  }
+  if (id === 'biur') {
+    const ep = nextErevPesach(), ct = chametzTimes(S.city, ep.greg());
+    if (ct) $('main').dataset.pre = `<section class="card ctimes"><h2>ערב פסח ${hebDate(ep).replace(/\s*תש.*$/, '')} · ${esc(placeName())}</h2><div class="crow"><span>סוף זמן אכילת חמץ</span><b>${hhmm(ct.eatMga)} (מג״א) · ${hhmm(ct.eatGra)} (גר״א)</b></div><div class="crow"><span>סוף זמן ביעור חמץ</span><b>${hhmm(ct.burnMga)} (מג״א) · ${hhmm(ct.burnGra)} (גר״א)</b></div></section>`;
+  }
   const enSid = showEn() ? await load('en_' + key).catch(() => null) : null;
   const enSegs = enSid ? flatten(getPath(enSid, path) || []) : null;
   const stopAt = segs.findIndex((x) => /^\s*דיני שכחה:?\s*$/.test(strip(x)));
-  $('main').innerHTML = itemsToHtml(renderSegments(segs, ctx, S, { to: stopAt > 0 ? stopAt - 1 : undefined, omer: id === 'omer' ? ctx.omer : 0, en: enSegs && enSegs.length === segs.length ? enSegs : null }));
+  const pre = $('main').dataset.pre || '';
+  delete $('main').dataset.pre;
+  $('main').innerHTML = pre + itemsToHtml(renderSegments(segs, ctx, S, { to: stopAt > 0 ? stopAt - 1 : undefined, omer: id === 'omer' ? ctx.omer : 0, en: enSegs && enSegs.length === segs.length ? enSegs : null }));
   if (id === 'omer' && ctx.omer) $('main').insertAdjacentHTML('beforeend', omerButton(ctx.hd, ctx.omer));
 }
 
@@ -1908,7 +1933,7 @@ const TIME_WORDS = [
 ];
 const SCREENS = [
   ['זמני היום', '#zmanim', 'זמנים'], ['לוח שנה', '#calendar', 'לוח תאריך חגים ממיר אירועים יום הולדת יארצייט'], ['מצפן לתפילה', '#compass', 'מצפן כיוון מזרח ירושלים'],
-  ['מה מברכים?', '#food', 'ברכה ברכות מאכל אוכל מזונות האדמה העץ שהכל'], ['אבלות וקדיש', '#avel', 'אבל אבלות קדיש שלושים יארצייט נפטר'], ['מעשר כספים', '#maaser', 'מעשר חומש צדקה כספים'], ['גיבוי ושחזור', '#settings', 'גיבוי שחזור טלפון חדש'], ['בתי כנסת ומניינים', '#minyan', 'בית כנסת בתי מניין מניינים קרוב'], ['בשרי-חלבי', '#meat', 'בשרי חלבי טיימר בשר חלב'], ['הכנות לשבת', '#prep', 'שעון שבת הכנות פלטה מיחם'], ['הגדרות', '#settings', 'הגדרות נוסח עיר מיקום התראות גודל כתב'],
+  ['מועדים', '#moadim', 'פסח חמץ בדיקה ביעור סוכות סוכה לולב הושענות עירוב תבשילין נשיא חנוכה פורים'], ['מה מברכים?', '#food', 'ברכה ברכות מאכל אוכל מזונות האדמה העץ שהכל'], ['אבלות וקדיש', '#avel', 'אבל אבלות קדיש שלושים יארצייט נפטר'], ['מעשר כספים', '#maaser', 'מעשר חומש צדקה כספים'], ['גיבוי ושחזור', '#settings', 'גיבוי שחזור טלפון חדש'], ['בתי כנסת ומניינים', '#minyan', 'בית כנסת בתי מניין מניינים קרוב'], ['בשרי-חלבי', '#meat', 'בשרי חלבי טיימר בשר חלב'], ['הכנות לשבת', '#prep', 'שעון שבת הכנות פלטה מיחם'], ['הגדרות', '#settings', 'הגדרות נוסח עיר מיקום התראות גודל כתב'],
   ['לימוד יומי', '#learn', 'לימוד דף יומי משנה רמבם תהילים'], ['הסימניות שלי', '#bookmarks', 'סימניות'], ['אודות ומה חדש', '#about', 'אודות גרסה עדכון'],
 ];
 function searchTimes(q) {
@@ -2319,6 +2344,91 @@ function ongoingData(now) {
   return { ong, quiet };
 }
 
+/* ---------------- the festivals' weekday parts: Pesach eve, Sukkot, Chanukah, Purim ---------------- */
+// Hoshanot for day n of Sukkot (1 = the first day, 7 = Hoshana Rabba)
+const HOSH_ORDER = { // by the weekday of the first day (Nusach Sefard)
+  1: ['למען אמתך', 'אבן שתיה', 'אערוך שועי', 'אום אני חומה', 'אל למושעות', 'אום נצורה'],
+  2: ['למען אמתך', 'אבן שתיה', 'אערוך שועי', 'אל למושעות', 'אום נצורה', 'אדון המושיע'],
+  4: ['למען אמתך', 'אבן שתיה', 'אום נצורה', 'אערוך שועי', 'אל למושעות', 'אדון המושיע'],
+  6: ['אום נצורה', 'למען אמתך', 'אערוך שועי', 'אבן שתיה', 'אל למושעות', 'אדון המושיע'],
+};
+const ASH_HOSH = ['First Day of Sukkot', 'Second Day of Sukkot', 'Third Day of Sukkot', 'Fourth Day of Sukkot', 'Fifth Day of Sukkot', 'Sixth Day of Sukkot'];
+function sukkotDay(hd) { return hd.getMonth() === months.TISHREI && hd.getDate() >= 15 && hd.getDate() <= 21 ? hd.getDate() - 14 : 0; }
+async function renderHoshanot(arg) {
+  const today = nowHDate(S.city, NOW()).hd;
+  const n = +arg || sukkotDay(today) || 1;
+  const first = new HDate(15, months.TISHREI, (sukkotDay(today) ? today : new HDate(15, months.TISHREI, today.getFullYear())).getFullYear());
+  const dayDate = new HDate(first.abs() + n - 1);
+  const shabbat = dayDate.getDay() === 6;
+  const chips = [1, 2, 3, 4, 5, 6, 7].map((k) => `<a class="chip${k === n ? ' on' : ''}" href="#hoshanot-${k}">${k === 7 ? 'הושענא רבה' : 'יום ' + gematriya(k)}</a>`).join('');
+  page('הושענות', `<div class="chips">${chips}</div><p class="loading">טוען…</p>`, { back: '#moadim', nav: false, cls: 'reading' });
+  const ctx = dayCtx(dayDate, { walled: cityInfo(S.city).walled, purim: S.purim, nusach: S.nusach });
+  let segs = [], note = '';
+  if (S.nusach === 'ashkenaz') {
+    const ash = await load('ashkenaz');
+    const H = getPath(ash, ['Festivals', 'Sukkot', "Hosha'anot"]) || {};
+    segs = flatten(n === 7 ? H["Hosha'ana Rabba"] : shabbat ? H['For Shabbat Chol Hamoed'] : H[ASH_HOSH[n - 1]] || []);
+    note = 'נוסח אשכנז';
+  } else {
+    const sf = await load('sefard');
+    if (n === 7) segs = flatten(getPath(sf, ['Sukkot', 'Hoshana Rabba']) || []);
+    else {
+      const seq = HOSH_ORDER[first.getDay()] || HOSH_ORDER[1];
+      const name = seq[n - 1];
+      if (name === 'אום נצורה') segs = flatten(getPath(sf, ['Sukkot', 'Sabbath']) || []);
+      else {
+        const all = flatten(getPath(sf, ['Sukkot', 'First Day & Chol HaMoed']) || []);
+        const key = noNikud(strip(name)).split(' ')[0];
+        const start = all.findIndex((x, i) => i > 5 && noNikud(strip(x)).replace(/^\s+/, '').startsWith(key));
+        segs = all.slice(0, 6).concat(start > 0 ? all.slice(start, start + 4) : []).concat(all.slice(-1));
+      }
+      note = `נוסח ספרד · היום: ${name}`;
+    }
+  }
+  $('main').innerHTML = `<div class="chips">${chips}</div><p class="hint">${hebDate(dayDate)}${shabbat ? ' · שבת' : ''} · ${esc(note)}</p>` + (segs.length ? itemsToHtml(renderSegments(segs, ctx, S, {})) : '<p class="empty">לא נמצא נוסח להושענות של היום הזה.</p>');
+}
+// erev Yom Tov that needs an Eruv Tavshilin: a festival on Friday (or Thursday and Friday) right before Shabbat
+function needsEruv(hd) {
+  const yt = (h) => dayCtx(h, { nusach: S.nusach }).yomtov;
+  if (yt(hd)) return false;
+  let d = hd.next();
+  if (!yt(d)) return false;
+  while (yt(d) && d.getDay() !== 5) d = d.next();
+  return d.getDay() === 5 && yt(d);
+}
+function nextErevPesach() {
+  const t = nowHDate(S.city, NOW()).hd;
+  let e = new HDate(14, months.NISAN, t.getFullYear());
+  if (e.abs() < t.abs()) e = new HDate(14, months.NISAN, t.getFullYear() + 1);
+  return e;
+}
+function renderMoadim() {
+  const today = nowHDate(S.city, NOW()).hd;
+  const ep = nextErevPesach();
+  const ct = chametzTimes(S.city, ep.greg());
+  // when 14 Nisan is Shabbat, the search is on Thursday night and the burning on Friday morning
+  const bedikaNight = ep.getDay() === 6 ? new HDate(ep.abs() - 1) : ep;
+  const row = (h, ic, c, t, sub) => `<a class="row" href="${h}" style="--c:${COL[c][0]};--t:${COL[c][1]}"><span class="ri">${icon(ic, 18)}</span><span class="rl">${t}</span>${sub ? `<span class="rv">${sub}</span>` : ''}</a>`;
+  page('מועדים', `
+    <section class="card"><h2>${icon('leaf', 18)} ערב פסח</h2>
+      ${row('#s-bedika', 'search', 'amber', 'בדיקת חמץ', `ליל ${hebDate(bedikaNight).replace(/\s*תש.*$/, '')}`)}
+      ${row('#s-biur', 'flame', 'red', 'ביעור חמץ וביטול', hebDate(ep.getDay() === 6 ? new HDate(ep.abs() - 1) : ep).replace(/\s*תש.*$/, ''))}
+      ${row('#s-korban', 'scroll', 'blue', 'סדר קרבן פסח', 'אחרי מנחה')}
+      ${ct ? `<div class="crow"><span>סוף זמן אכילת חמץ</span><b>${hhmm(ct.eatMga)} · ${hhmm(ct.eatGra)}</b></div><div class="crow"><span>סוף זמן ביעור</span><b>${hhmm(ct.burnMga)} · ${hhmm(ct.burnGra)}</b></div><p class="hint">${hebDate(ep)} (${ep.greg().toLocaleDateString('he-IL')}) · מג״א · גר״א · ${esc(placeName())}</p>` : ''}
+      ${row('#s-nasi', 'scroll', 'green', 'פרשת הנשיא', 'א׳–י״ב בניסן')}
+      ${row('#prep', 'list', 'teal', 'מכירת חמץ', 'כדאי לסדר עד כמה ימים לפני')}</section>
+    <section class="card"><h2>${icon('leaf', 18)} סוכות</h2>
+      ${row('#s-sukkah', 'home', 'green', 'כניסה לסוכה ואושפיזין')}
+      ${row('#s-lulav', 'leaf', 'green', 'נטילת לולב')}
+      ${row('#hoshanot', 'scroll', 'blue', 'הושענות', sukkotDay(today) ? 'של היום' : 'לפי יום')}
+      ${row('#hoshanot-7', 'scroll', 'indigo', 'הושענא רבה')}</section>
+    <section class="card"><h2>${icon('candles', 18)} ועוד</h2>
+      ${row('#s-eruv', 'plate', 'orange', 'עירוב תבשילין', 'כשחג חל ביום שישי')}
+      ${row('#s-chanukah', 'candles', 'blue', 'הדלקת נרות חנוכה')}
+      ${row('#megillot', 'scroll', 'orange', 'מגילת אסתר ומגילות')}</section>
+    <p class="hint">תפילות שבת וחג (קידוש, ליל הסדר, תיקון ליל שבועות) לא נמצאות בסידור, כי לא משתמשים בו בשבת ובחג.</p>`, { back: '#menu', nav: false });
+}
+
 /* ---------------- Hebrew calendar: one month at a time ---------------- */
 function renderCalendar(arg) {
   const off = parseInt(arg, 10) || 0;
@@ -2469,6 +2579,12 @@ function scheduleReminders() {
       const mg = at('מנחה גדולה');
       if (hd.getMonth() === months.NISAN && hd.getDate() === 1) out.push({ id: 'ilanot-' + key, at: new Date(date.getFullYear(), date.getMonth(), date.getDate(), 9).getTime(), title: 'ברכת האילנות', text: 'מתחילת ניסן מברכים פעם בשנה על אילנות פורחים', hash: '#brachot' });
       if (hd.getMonth() === months.IYYAR && hd.getDate() === 29) out.push({ id: 'shelah-' + key, at: new Date(date.getFullYear(), date.getMonth(), date.getDate(), 9).getTime(), title: 'תפילת השל״ה', text: 'היום ערב ראש חודש סיוון – נוהגים לומר תפילת השל״ה על הילדים', hash: '#home' });
+      { const ep = nextErevPesach(), bn = ep.getDay() === 6 ? new HDate(ep.abs() - 1) : ep, g = bn.greg();
+        if (dayKey(g) === dayKey(date) && tzeit) out.push({ id: 'bedika-' + key, at: tzeit.getTime(), title: 'בדיקת חמץ', text: 'הלילה בודקים חמץ', hash: '#s-bedika' });
+        const sell = new Date(g.getFullYear(), g.getMonth(), g.getDate() - 3, 10);
+        if (dayKey(sell) === dayKey(date)) out.push({ id: 'mechira-' + key, at: sell.getTime(), title: 'מכירת חמץ', text: 'בעוד שלושה ימים ערב פסח – לסדר את מכירת החמץ', hash: '#moadim' });
+        if (dayKey(g) === dayKey(date)) { const ct = chametzTimes(S.city, date); if (ct) out.push({ id: 'chametz-' + key, at: ct.eatMga.getTime() - 45 * 60000, title: 'סוף זמן אכילת חמץ', text: `אכילה עד ${hhmm(ct.eatMga)} (מג״א) / ${hhmm(ct.eatGra)} (גר״א), ביעור עד ${hhmm(ct.burnMga)} / ${hhmm(ct.burnGra)}`, hash: '#s-biur' }); } }
+      if (needsEruv(hd)) out.push({ id: 'eruv-' + key, at: new Date(date.getFullYear(), date.getMonth(), date.getDate(), 10).getTime(), title: 'עירוב תבשילין', text: 'החג חל ביום שישי – לא לשכוח עירוב תבשילין היום', hash: '#s-eruv' });
       if (ykkFor(date) && mg) out.push({ id: 'ykk-' + key, at: mg.getTime(), title: 'יום כיפור קטן', text: 'נוהגים לומר במנחה תפילת יום כיפור קטן', hash: '#p-mincha' });
       for (const [k2, nm] of [['mezuza', 'בדיקת מזוזות'], ['tefillin', 'בדיקת תפילין']]) {
         const due = nextCheck((S.checks || {})[k2]);
@@ -2659,6 +2775,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (9)', items: ['מועדים: בדיקת חמץ, ביעור חמץ עם הזמנים, סדר קרבן פסח, פרשת הנשיא של היום, כניסה לסוכה ואושפיזין, נטילת לולב, הושענות לכל יום, עירוב תבשילין', 'תזכורות: בדיקת חמץ, מכירת חמץ, סוף זמן אכילת חמץ ועירוב תבשילין'] },
   { d: '10.12.2026 (8)', items: ['שחזור מגיבוי בודק כל ערך בקובץ לפני שהוא נשמר, ומציג אותו כטקסט בלבד', 'מקורות וקרדיטים ב״אודות״'] },
   { d: '10.12.2026 (7)', items: ['סיור קצר באפליקציה בפתיחה הראשונה (ואפשר שוב מ״אודות״)'] },
   { d: '10.12.2026 (6)', items: ['מה מברכים? ברכה ראשונה ואחרונה על כ-130 מאכלים, גם מתוך החיפוש', 'גיבוי ושחזור של כל הנתונים לקובץ', 'אבלות וקדיש: שלושים, 11 חודשי קדיש, יארצייט, ותהילים ומשניות לפי אותיות השם', 'מעשר כספים: הכנסות, צדקה וכמה נשאר', 'תזכורות מיוחדות: ברכת האילנות, יום כיפור קטן, תפילת השל״ה, בדיקת מזוזות ותפילין', 'התראה קבועה עם הזמן הבא וספירה לאחור (בימות החול)'] },
@@ -3028,6 +3145,8 @@ function route() {
     if (a === 'prep') return renderPrep();
     if (a === 'minyan') return renderMinyanim();
     if (a === 'food') return renderFood(b);
+    if (a === 'moadim') return renderMoadim();
+    if (a === 'hoshanot') return renderHoshanot(b);
     if (a === 'avel') return renderAvel();
     if (a === 'maaser') return renderMaaser();
     if (a === 'mishna') return renderMishnaIndex();
