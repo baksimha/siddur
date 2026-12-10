@@ -1091,8 +1091,37 @@ async function renderTehillim(arg) {
   page(title, h + pager + (arg === 'day' && S.learning.includes('psalms') ? learnBtn('psalms') : ''), { back: arg === 'tikkun' || arg === 'day' ? '#learn' : '#tehillim', nav: false, cls: 'reading' });
 }
 
+/* ---------------- the five megillot: plain, with cantillation, or cantillation beside the scroll's script ---------------- */
+const MEGILLOT = ['Esther', 'Ruth', 'Lamentations', 'Ecclesiastes', 'Song_of_Songs'];
+const MEG_MODES = [['regular', 'רגיל'], ['taamim', 'עם טעמים'], ['tikkun', 'טעמים מול כתב אשורית']];
+const megKey = (b) => b.replace(/ /g, '_');
+const wireMeg = (rerender) => document.querySelectorAll('.seg button[data-mode]').forEach((bt) => { bt.onclick = () => { S.megMode = bt.dataset.mode; save(); rerender(); }; });
+function megSeg() {
+  const mode = S.megMode || 'regular';
+  return `<div class="seg" role="group" aria-label="תצוגה">${MEG_MODES.map(([k, l]) => `<button data-mode="${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div>${mode === 'tikkun' ? '<p class="hint">מימין: עם ניקוד וטעמים. משמאל: בכתב אשורית, כמו במגילה.</p>' : ''}`;
+}
+async function megText(book) {
+  const mode = S.megMode || 'regular';
+  const t = await loadBook(book);
+  const tk = 'taamim_' + megKey(book);
+  if (mode !== 'regular') { try { await load(tk); } catch (e) { /* plain text instead */ } }
+  const ta = window.D[tk];
+  return t.map((ch, i) => {
+    const c = i + 1;
+    let body;
+    if (mode === 'tikkun' && ta) {
+      body = ch.map((_, v) => {
+        const verse = (ta[i] || [])[v] || '';
+        const stam = verse.replace(/\u05BE/g, ' ').replace(/[\u05C0\u05C3]/g, '').replace(ALL_MARKS, '').replace(/\s+/g, ' ');
+        return `<div class="tk"><p class="tx taam"><sup>${gematriya(v + 1)}</sup>${verse}</p><p class="tx stam">${stam}</p></div>`;
+      }).join('');
+    } else body = `<p class="tx${mode === 'taamim' && ta ? ' taam' : ''}">${refText(book, c + ':1', c + ':' + ch.length, mode === 'taamim' && ta ? tk : undefined)}</p>`;
+    return `<h3 class="sh">פרק ${gematriya(c)}</h3>${body}`;
+  }).join('');
+}
 async function renderBook(book) {
   page(HEB_BOOK[book] || book, '<p class="loading">טוען…</p>', { back: '#megillot', nav: false, cls: 'reading' });
+  if (MEGILLOT.includes(megKey(book))) { const y = window.scrollY; $('main').innerHTML = megSeg() + await megText(book); wireMeg(() => renderBook(book)); if (y) window.scrollTo(0, y); return; }
   const t = await loadBook((book));
   $('main').innerHTML = t.map((ch, i) => `<h3 class="sh">פרק ${gematriya(i + 1)}</h3><p class="tx">${refText(book, (i + 1) + ':1', (i + 1) + ':' + ch.length)}</p>`).join('');
 }
@@ -1104,8 +1133,10 @@ async function renderMegilla() {
   const blessings = sid.Purim['Megillah Reading'];
   const before = itemsToHtml(renderSegments(blessings, ctx, S, { to: 5 }));
   const after = itemsToHtml(renderSegments(blessings, ctx, S, { from: 7 }));
-  const text = t.map((ch, i) => `<h3 class="sh">פרק ${gematriya(i + 1)}</h3><p class="tx">${refText('Esther', (i + 1) + ':1', (i + 1) + ':' + ch.length)}</p>`).join('');
-  $('main').innerHTML = `<h2 class="ph">ברכות לפני הקריאה</h2>${before}<h2 class="ph">המגילה</h2>${text}<h2 class="ph">אחרי הקריאה</h2>${after}`;
+  void t;
+  const text = await megText('Esther');
+  $('main').innerHTML = `${megSeg()}<h2 class="ph">ברכות לפני הקריאה</h2>${before}<h2 class="ph">המגילה</h2>${text}<h2 class="ph">אחרי הקריאה</h2>${after}`;
+  wireMeg(() => renderMegilla());
 }
 
 function renderMegillot() {
@@ -1894,6 +1925,7 @@ function cleanSettings(o) {
       case 'lang': out.lang = bkOne(v, ['he', 'en'], 'he'); break;
       case 'gender': out.gender = bkOne(v, ['m', 'f'], 'm'); break;
       case 'quietKind': out.quietKind = bkOne(v, ['vib', 'dnd'], 'vib'); break;
+      case 'megMode': out.megMode = bkOne(v, ['regular', 'taamim', 'tikkun'], 'regular'); break;
       case 'torahMode': if (bkStr(v, 20) && /^[a-z]+$/.test(v)) out.torahMode = v; break;
       case 'font': out.font = bkInt(v, 12, 48, DEFAULTS.font); break;
       case 'names': out.names = bkArr(v, 60, (x) => (typeof x === 'string' ? bkTxt(x, 80) : null)); break;
@@ -2566,6 +2598,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (10)', items: ['חמש מגילות: אפשר לקרוא רגיל, עם טעמים, או טעמים מול כתב אשורית'] },
   { d: '10.12.2026 (9)', items: ['מועדים: בדיקת חמץ, ביעור חמץ עם הזמנים, סדר קרבן פסח, פרשת הנשיא של היום, כניסה לסוכה ואושפיזין, נטילת לולב, הושענות לכל יום, עירוב תבשילין', 'תזכורות: בדיקת חמץ, מכירת חמץ, סוף זמן אכילת חמץ ועירוב תבשילין'] },
   { d: '10.12.2026 (8)', items: ['שחזור מגיבוי בודק כל ערך בקובץ לפני שהוא נשמר, ומציג אותו כטקסט בלבד', 'מקורות וקרדיטים ב״אודות״'] },
   { d: '10.12.2026 (7)', items: ['סיור קצר באפליקציה בפתיחה הראשונה (ואפשר שוב מ״אודות״)'] },
