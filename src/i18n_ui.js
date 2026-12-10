@@ -4,7 +4,7 @@ export const UI = {
   'מצפן': 'Compass', 'מצפן לתפילה': 'Prayer compass', 'בשרי-חלבי': 'Meat → dairy', 'בשרי ← חלבי': 'Meat → dairy', 'לוח שנה': 'Calendar',
   'הכנות לשבת': 'Shabbat prep', 'הכנות לחג': 'Yom Tov prep', 'שעון שבת ועוד': 'Shabbat clock & more', 'מועדים': 'Festivals', 'פסח, סוכות, חנוכה': 'Pesach, Sukkot, Chanukah',
   'בתי כנסת ומניינים': 'Synagogues & minyanim', 'מה מברכים?': 'Which blessing?', 'ברכות על מאכלים': 'Blessings on foods', 'אבלות וקדיש': 'Mourning & Kaddish',
-  'מעשר כספים': 'Maaser', 'גררו את הריבועים לסדר שאתם רוצים': 'Drag the tiles into the order you like', 'לסדר המקורי': 'Reset order', 'סיום': 'Done',
+  'מעשר כספים': 'Maaser', 'גררו את הריבועים לסדר שאתם רוצים': 'Drag the tiles into the order you like', 'לסדר המקורי': 'Reset order', 'סיום': 'Done', '✎ לסדר את הריבועים': '✎ Arrange the tiles',
   'הסדר נשמר': 'Order saved', 'חזר לסדר המקורי': 'Back to the original order', 'המניין הבא': 'Next minyan', 'יום כיפור קטן': 'Yom Kippur Katan',
   'נוהגים לומר במנחה': 'said at Mincha', 'בדיקת חמץ': 'Search for chametz', 'ביעור חמץ': 'Burning chametz', 'פרשת הנשיא': 'The Nasi of the day',
   'של היום': 'today\'s', 'הושענות': 'Hoshanot', 'הושענא רבה': 'Hoshana Rabba', 'נטילת לולב': 'Lulav', 'עירוב תבשילין': 'Eruv Tavshilin', 'היום, לפני החג': 'today, before Yom Tov',
