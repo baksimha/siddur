@@ -753,6 +753,7 @@ function renderHome() {
   const rows = [];
   const row = (ic, col, label, val, red, href) => rows.push(`<${href ? `a href="${href}"` : 'div'} class="row" style="--c:${COL[col][0]};--t:${COL[col][1]}"><span class="ri">${icon(ic, 18)}</span><span class="rl">${label}</span><span class="rv${red ? ' red' : ''}">${val}</span></${href ? 'a' : 'div'}>`);
   for (const ev of eventsOn(hd)) row('star', 'pink', 'היום', eventLabel(ev, hd.getFullYear()), false, '#calendar');
+  { const nx = todaysMinyanim(now).find((x) => x.at > now); if (nx) row('pin', 'blue', 'המניין הבא', `${MIN_PR[nx.m.pr] || ''} · ${esc(nx.m.name)} · ${hhmm(nx.at)}`, false, '#minyan'); }
   if (meatEnd()) row('timer', 'red', 'בשרי', `עוד ${leftText(meatEnd() - Date.now())} · עד ${hhmm(meatEnd())}`, false, '#meat');
   row('drop', 'sky', 'בעמידה', (ctx.winter ? 'משיב הרוח' : 'מוריד הטל') + ' · ' + (ctx.talumatar ? 'ותן טל ומטר' : 'ותן ברכה'), true);
   if (ctx.rc) row('moonfull', 'purple', 'ראש חודש', 'יעלה ויבוא · הלל · מוסף', true);
@@ -841,7 +842,7 @@ function renderMenu() {
       ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#tanakh', 'book', 'indigo', 'תנ״ך')}${tile('#kitzur', 'book', 'purple', 'קיצור שולחן ערוך')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
       ${tile('#selichot', 'heart', 'red', 'סליחות')}${tile('#s-sheva', 'star', 'pink', 'שבע ברכות')}${tile('#s-brit', 'star', 'blue', 'ברית מילה')}
       ${tile('#s-omer', 'star', 'green', 'ספירת העומר')}${tile('#s-chanukah', 'candles', 'blue', 'נרות חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}${tile('#calendar', 'calendar', 'teal', 'לוח שנה')}
-      ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}
+      ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}${tile('#minyan', 'pin', 'blue', 'בתי כנסת ומניינים')}
     </div>
     <section class="card sres" id="zr" hidden></section>
     <section class="card sres" id="sr" hidden></section>`, { nav: 'menu' });
@@ -1694,7 +1695,7 @@ const TIME_WORDS = [
 ];
 const SCREENS = [
   ['זמני היום', '#zmanim', 'זמנים'], ['לוח שנה', '#calendar', 'לוח תאריך חגים ממיר אירועים יום הולדת יארצייט'], ['מצפן לתפילה', '#compass', 'מצפן כיוון מזרח ירושלים'],
-  ['בשרי-חלבי', '#meat', 'בשרי חלבי טיימר בשר חלב'], ['הכנות לשבת', '#prep', 'שעון שבת הכנות פלטה מיחם'], ['הגדרות', '#settings', 'הגדרות נוסח עיר מיקום התראות גודל כתב'],
+  ['בתי כנסת ומניינים', '#minyan', 'בית כנסת בתי מניין מניינים קרוב'], ['בשרי-חלבי', '#meat', 'בשרי חלבי טיימר בשר חלב'], ['הכנות לשבת', '#prep', 'שעון שבת הכנות פלטה מיחם'], ['הגדרות', '#settings', 'הגדרות נוסח עיר מיקום התראות גודל כתב'],
   ['לימוד יומי', '#learn', 'לימוד דף יומי משנה רמבם תהילים'], ['הסימניות שלי', '#bookmarks', 'סימניות'], ['אודות ומה חדש', '#about', 'אודות גרסה עדכון'],
 ];
 function searchTimes(q) {
@@ -1747,6 +1748,75 @@ function renderPrep() {
     S.notif = { ...NOTIF_DEF, ...(S.notif || {}), prep: +e.target.value }; save();
     try { if (+e.target.value && NATIVE_APP.notifPermission() === 'ask') NATIVE_APP.askNotifPermission(); } catch (err) { /* older app */ }
     scheduleReminders(); toast(+e.target.value ? 'התזכורת נקבעה' : 'התזכורת בוטלה');
+  };
+}
+
+/* ---------------- synagogues: nearby on the map, and my own minyanim ---------------- */
+function openNearbyShuls() {
+  const c = cityInfo(S.city);
+  const n = NATIVE_APP;
+  if (n && n.openMap) { try { n.openMap(c.lat, c.lon, 'בית כנסת'); return; } catch (e) { /* older app */ } }
+  window.open(`https://www.google.com/maps/search/${encodeURIComponent('בית כנסת')}/@${c.lat},${c.lon},15z`, '_blank');
+}
+const MIN_K = 'siddur.minyanim';
+const MIN_PR = { shacharit: 'שחרית', mincha: 'מנחה', maariv: 'ערבית', other: 'שיעור / אחר' };
+const MIN_MODE = { fixed: 'בשעה קבועה', netz: 'דקות לפני הנץ', sunset: 'דקות לפני השקיעה', tzeit: 'דקות אחרי צאת הכוכבים' };
+const myMinyanim = () => { try { return JSON.parse(localStorage.getItem(MIN_K) || '[]'); } catch (e) { return []; } };
+const saveMinyanim = (l) => { try { localStorage.setItem(MIN_K, JSON.stringify(l)); } catch (e) { /* storage off */ } };
+// when a minyan meets on a given day (a Date at noon), or null if not that day
+function minyanAt(m, date) {
+  if (!(m.days || []).includes(date.getDay())) return null;
+  if (m.mode === 'fixed') { const [h, mi] = String(m.time || '').split(':').map(Number); if (isNaN(h)) return null; return new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, mi || 0); }
+  const z = zmanim(S.city, date);
+  const t = (l) => { const i = z.list.findIndex(([x]) => x === l); return i >= 0 && z.times[i] && !isNaN(z.times[i]) ? z.times[i].getTime() : null; };
+  const base = m.mode === 'netz' ? t('הנץ החמה') : m.mode === 'sunset' ? t('שקיעה') : t('צאת הכוכבים');
+  if (!base) return null;
+  const off = (+m.off || 0) * 60000;
+  // relative times are rounded to five minutes, the way a shul posts them
+  const ms = m.mode === 'tzeit' ? base + off : base - off;
+  return new Date(Math.round(ms / 300000) * 300000);
+}
+function todaysMinyanim(now = NOW()) {
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  return myMinyanim().map((m) => ({ m, at: minyanAt(m, date) })).filter((x) => x.at).sort((a, b) => a.at - b.at);
+}
+const minyanWhen = (m) => m.mode === 'fixed' ? m.time : `${m.off} ${MIN_MODE[m.mode]}`;
+function renderMinyanim() {
+  const now = NOW();
+  const today = todaysMinyanim(now);
+  const next = today.find((x) => x.at > now);
+  const all = myMinyanim();
+  page('בתי כנסת ומניינים', `
+    <button type="button" class="qbtn wide" id="near">${icon('pin', 18)} בתי כנסת קרובים במפה</button>
+    <section class="card"><h2>היום</h2>${today.length ? today.map((x) => `<div class="crow${x === next ? ' next' : ''}"><b>${hhmm(x.at)}</b><span>${MIN_PR[x.m.pr] || ''} · ${esc(x.m.name)}</span>${x === next ? '<small>הבא</small>' : ''}</div>`).join('') : '<p class="empty">אין מניינים שלך היום.</p>'}</section>
+    <section class="card"><h2>המניינים שלי</h2>${all.map((m) => `<div class="crow"><span><b>${MIN_PR[m.pr] || ''}</b> · ${esc(m.name)}<br><small>${esc(minyanWhen(m))} · ${(m.days || []).map((d) => ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'][d]).join(' ')}${m.remind ? ` · תזכורת ${m.remind} דק׳ לפני` : ''}</small></span><button type="button" class="xbtn" data-mdel="${m.id}" aria-label="מחיקה">✕</button></div>`).join('') || '<p class="empty">עוד לא הוספתם. הוסיפו את בית הכנסת שלכם למטה.</p>'}</section>
+    <section class="card form evadd-f"><h2>הוספת מניין</h2>
+      <label>בית הכנסת<input id="mn-name" placeholder="למשל: בית הכנסת הגדול" maxlength="50"></label>
+      <label>תפילה<select id="mn-pr">${Object.entries(MIN_PR).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+      <label>מתי<select id="mn-mode">${Object.entries(MIN_MODE).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+      <label id="mn-tl">שעה<input type="time" id="mn-time" value="07:00"></label>
+      <label id="mn-ol" hidden>כמה דקות<input type="number" id="mn-off" value="15" min="0" max="180"></label>
+      <div class="mdays">${['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳'].map((t, d) => `<label><input type="checkbox" value="${d}" checked> ${t}</label>`).join('')}</div>
+      ${NATIVE_APP && NATIVE_APP.schedule ? `<label>תזכורת<select id="mn-rem">${[[0, 'בלי'], [5, '5 דקות לפני'], [10, '10 דקות לפני'], [15, 'רבע שעה לפני'], [30, 'חצי שעה לפני']].map(([v, t]) => `<option value="${v}" ${v === 10 ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+      <button type="button" class="omer-btn on" id="mn-save">הוספה</button>
+      <p class="hint">זמן לפני השקיעה או אחרי צאת הכוכבים משתנה כל יום לבד, ומעוגל ל-5 דקות.</p></section>`, { back: '#home', nav: false });
+  $('#near').onclick = openNearbyShuls;
+  $('#mn-mode').onchange = (e) => { $('#mn-tl').hidden = e.target.value !== 'fixed'; $('#mn-ol').hidden = e.target.value === 'fixed'; };
+  $('#mn-pr').onchange = (e) => { const v = e.target.value; if (v === 'mincha') { $('#mn-mode').value = 'sunset'; $('#mn-mode').onchange({ target: $('#mn-mode') }); } else if (v === 'maariv') { $('#mn-mode').value = 'tzeit'; $('#mn-off').value = 0; $('#mn-mode').onchange({ target: $('#mn-mode') }); } };
+  $('#mn-save').onclick = () => {
+    const name = $('#mn-name').value.trim();
+    if (!name) { toast('כתבו את שם בית הכנסת'); return; }
+    const days = [...document.querySelectorAll('.mdays input:checked')].map((x) => +x.value);
+    if (!days.length) { toast('בחרו לפחות יום אחד'); return; }
+    const l = myMinyanim();
+    l.push({ id: Date.now().toString(36), name, pr: $('#mn-pr').value, mode: $('#mn-mode').value, time: $('#mn-time').value, off: +$('#mn-off').value || 0, days, remind: $('#mn-rem') ? +$('#mn-rem').value : 0 });
+    saveMinyanim(l);
+    try { if ($('#mn-rem') && +$('#mn-rem').value && NATIVE_APP.notifPermission() === 'ask') NATIVE_APP.askNotifPermission(); } catch (e) { /* older app */ }
+    scheduleReminders(); toast('המניין נוסף'); renderMinyanim();
+  };
+  $('main').onclick = (e) => {
+    const d = e.target.closest('[data-mdel]');
+    if (d) { saveMinyanim(myMinyanim().filter((m) => m.id !== d.dataset.mdel)); scheduleReminders(); toast('נמחק'); renderMinyanim(); }
   };
 }
 
@@ -1868,7 +1938,7 @@ document.addEventListener('click', (e) => {
 
 /* ---------------- reminders (Android app only) ---------------- */
 const NOTIF_DEF = { mincha: 0, omer: false, chanukah: false, candles: 0, yahrzeit: false, prep: 0 };
-const notifOn = () => Object.values({ ...NOTIF_DEF, ...(S.notif || {}) }).some(Boolean) || !!meatEnd() || myEvents().length > 0;
+const notifOn = () => Object.values({ ...NOTIF_DEF, ...(S.notif || {}) }).some(Boolean) || !!meatEnd() || myEvents().length > 0 || myMinyanim().some((m) => m.remind);
 function scheduleReminders() {
   const n = NATIVE_APP;
   if (!n || !n.schedule) return;
@@ -1889,6 +1959,13 @@ function scheduleReminders() {
     // on Friday and before a festival, Mincha comes before candle lighting
     const mEnd = candle || sunset;
     if (cfg.mincha && sunset && date.getDay() !== 6 && !motzash) out.push({ id: 'mincha-' + key, at: mEnd.getTime() - cfg.mincha * 60000, title: 'מנחה', text: candle ? `הדלקת נרות היום ב-${tm(candle)}, השקיעה ב-${tm(sunset)}` : `השקיעה היום ב-${tm(sunset)}`, hash: '#p-mincha' });
+    if (!restNow) {
+      for (const m of myMinyanim()) {
+        if (!m.remind) continue;
+        const t = minyanAt(m, date);
+        if (t) out.push({ id: `mn-${m.id}-${key}`, at: t.getTime() - m.remind * 60000, title: `${MIN_PR[m.pr] || 'מניין'} בעוד ${m.remind} דקות`, text: `${m.name} · ${hhmm(t)}`, hash: '#minyan' });
+      }
+    }
     if (cfg.prep && candle) out.push({ id: 'prep-' + key, at: candle.getTime() - cfg.prep * 60000, title: date.getDay() === 5 ? 'הכנות לשבת' : 'הכנות לחג', text: `${prepItems()[0] || 'שעון שבת'} · הדלקת נרות ב-${tm(candle)}`, hash: '#prep' });
     if (cfg.candles && candle) out.push({ id: 'candles-' + key, at: candle.getTime() - cfg.candles * 60000, title: 'הדלקת נרות', text: `הדלקת נרות היום ב-${tm(candle)}`, hash: '#zmanim' });
     // nothing may ring on Shabbat or a festival: no Omer reminder on their nights, and after them only once they are out
@@ -2000,6 +2077,7 @@ async function checkUpdate(manual) {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (5)', items: ['בתי כנסת ומניינים: כפתור לבתי כנסת קרובים במפה, ורשימת "המניינים שלי" עם זמנים (גם לפי השקיעה) ותזכורת'] },
   { d: '10.12.2026 (4)', items: ['הכנות לשבת: רשימה לסימון (שעון שבת, פלטה ועוד) ותזכורת לפני הדלקת נרות', 'חיפוש זמנים ומסכים: כותבים "שקיעה" ורואים את השעה'] },
   { d: '10.12.2026 (3)', items: ['עדכון גרסה מתוך האפליקציה עצמה: מורידים ומתקינים בלי לעבור בדפדפן'] },
   { d: '10.12.2026 (2)', items: ['מצפן לכיוון התפילה (לירושלים ולהר הבית)', 'טיימר בשרי-חלבי עם התראה', 'ספירה לאחור בדף הבית: עד השקיעה, כניסת שבת וסוף הצום', 'לוח השנה: אירועים אישיים (ימי הולדת ויארצייטים לפי התאריך העברי) וממיר תאריכים', 'לימוד יומי: סימון "למדתי היום", רצף ימים ולוח התקדמות; תיקון הכללי', 'מיקום לפי GPS לזמני היום', 'ווידג\'ט זמני היום למסך הבית, וקיצורי דרך בלחיצה ארוכה על האייקון'] },
@@ -2325,6 +2403,7 @@ function route() {
     if (a === 'compass') return renderCompass();
     if (a === 'meat') return renderMeat();
     if (a === 'prep') return renderPrep();
+    if (a === 'minyan') return renderMinyanim();
     if (a === 'azkara') return renderAzkara();
     if (a === 'settings') return renderSettings();
     return renderHome();
