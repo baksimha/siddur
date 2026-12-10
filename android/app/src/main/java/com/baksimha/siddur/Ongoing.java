@@ -33,10 +33,13 @@ public class Ongoing extends BroadcastReceiver {
         long now = System.currentTimeMillis();
         long wake = 0;
         String label = null;
+        String left = "הזמן שנשאר";
         long at = 0;
         try {
             JSONObject d = new JSONObject(c.getSharedPreferences("widget", Context.MODE_PRIVATE).getString("data", "{}"));
             if (!d.optBoolean("ongoing")) { nm.cancel(ID); return; }
+            JSONObject w = d.optJSONObject("words");
+            if (w != null) left = w.optString("left", left);
             JSONArray q = d.optJSONArray("quiet");
             for (int k = 0; q != null && k < q.length(); k++) {
                 JSONArray p = q.getJSONArray(k);
@@ -63,7 +66,7 @@ public class Ongoing extends BroadcastReceiver {
         Notification n = new Notification.Builder(c, CH)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(label + " · " + f.format(new Date(at)))
-                .setContentText("הזמן שנשאר")
+                .setContentText(left)
                 .setWhen(at).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
                 .setOngoing(true).setOnlyAlertOnce(true)
                 .setContentIntent(PendingIntent.getActivity(c, 902, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))

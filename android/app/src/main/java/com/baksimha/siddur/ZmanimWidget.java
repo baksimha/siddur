@@ -53,9 +53,12 @@ public class ZmanimWidget extends AppWidgetProvider {
     private static void draw(Context c, AppWidgetManager m, int[] ids) {
         long now = System.currentTimeMillis();
         String heb = "", current = "", next = "", after = "";
+        String wNow = "עכשיו: ", wUntil = "עד ", wOpen = "פתחו את האפליקציה כדי לעדכן את הזמנים", wTitle = "זמני היום";
         long wake = 0;
         try {
             JSONObject d = new JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("data", "{}"));
+            JSONObject w = d.optJSONObject("words");
+            if (w != null) { wNow = w.optString("now", wNow); wUntil = w.optString("until", wUntil); wOpen = w.optString("open", wOpen); wTitle = w.optString("title", wTitle); }
             JSONArray days = d.optJSONArray("days");
             for (int i = 0; days != null && i < days.length(); i++) {
                 JSONObject x = days.getJSONObject(i);
@@ -65,7 +68,7 @@ public class ZmanimWidget extends AppWidgetProvider {
             for (int i = 0; per != null && i < per.length(); i++) {
                 JSONArray p = per.getJSONArray(i);
                 if (now >= p.getLong(1) && now < p.getLong(2)) {
-                    current = "עכשיו: " + p.getString(0) + " (עד " + hm(p.getLong(2)) + ")";
+                    current = wNow + p.getString(0) + " (" + wUntil + hm(p.getLong(2)) + ")";
                     if (wake == 0 || p.getLong(2) < wake) wake = p.getLong(2);
                     break;
                 }
@@ -83,14 +86,14 @@ public class ZmanimWidget extends AppWidgetProvider {
             }
             after = more.toString();
         } catch (Exception e) { /* no data yet */ }
-        if (next.isEmpty()) next = "פתחו את האפליקציה כדי לעדכן את הזמנים";
+        if (next.isEmpty()) next = wOpen;
 
         Intent open = new Intent(c, MainActivity.class).putExtra("hash", "#zmanim")
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 900, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         for (int id : ids) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_zmanim);
-            v.setTextViewText(R.id.w_date, heb.isEmpty() ? "זמני היום" : heb);
+            v.setTextViewText(R.id.w_date, heb.isEmpty() ? wTitle : heb);
             v.setTextViewText(R.id.w_now, current);
             v.setViewVisibility(R.id.w_now, current.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
             v.setTextViewText(R.id.w_next, next);

@@ -290,6 +290,14 @@ a.about-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;m
   .tr-nav{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px}.tr-nav span{display:flex;gap:8px}
   .tr-nav button{border:0;border-radius:99px;padding:10px 20px;font:inherit;font-weight:700;background:#2563eb;color:#fff;cursor:pointer}
   .tr-nav button.no{background:rgba(127,127,127,.15);color:inherit}
+  #mg .tile{touch-action:auto;-webkit-touch-callout:none;user-select:none}
+  #mg.editing .tile{touch-action:none;animation:wig .35s ease-in-out infinite alternate}
+  #mg.editing .tile:nth-child(2n){animation-delay:.15s}
+  #mg .tile.dragging{opacity:.55;transform:scale(1.06);animation:none}
+  @keyframes wig{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
+  .mg-bar{position:sticky;top:6px;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#2563eb;color:#fff;border-radius:14px;padding:8px 12px;margin:8px 0;font-size:14px}
+  .mg-bar[hidden]{display:none}
+  .mg-bar span{display:flex;gap:6px}.mg-bar button{border:0;border-radius:99px;padding:6px 14px;font:inherit;font-weight:700;background:#fff;color:#2563eb}.mg-bar button.no{background:rgba(255,255,255,.2);color:#fff}
 </style>
 </head>
 <body>

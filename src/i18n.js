@@ -1,3 +1,4 @@
+import { UI, UI_PATTERNS } from './i18n_ui.js';
 // English interface. Prayer texts stay in Hebrew; only the app's own words are translated.
 const D = {
   'היום': 'Today', 'כל התפילות': 'All prayers', 'לימוד': 'Learning', 'הגדרות': 'Settings',
@@ -87,6 +88,16 @@ const PATTERNS = [
   [/^פרשת (.+)$/, (m) => 'Parashat ' + m[1]],
   [/^הקריאה: (.+)$/, (m) => 'Reading: ' + m[1]],
 ];
+Object.assign(D, UI);
+PATTERNS.unshift(...UI_PATTERNS);
+// one text, translated the same way as the page (for messages and reminders)
+export function tr(t) {
+  const s = String(t || '').trim();
+  if (!s) return t;
+  let r = D[s] || CITY_EN[s];
+  if (!r) for (const [re, fn] of PATTERNS) { const m = s.match(re); if (m) { r = fn(m); if (r) break; } }
+  return r || t;
+}
 const SKIP = '.tx,.en,.note,.lbl,.mbc,.sa,.taam,.stam,.krow span,.pname,.num,textarea';
 
 export function translateNode(root) {
