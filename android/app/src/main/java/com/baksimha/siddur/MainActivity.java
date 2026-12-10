@@ -152,6 +152,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        Updater.resumed(this);
         web.evaluateJavascript("window.__resume && window.__resume()", null);
     }
 
@@ -181,6 +182,8 @@ public class MainActivity extends Activity {
         /** Starts / stops sending the compass direction to window.__heading(degrees). */
         @JavascriptInterface public void compassStart() { ((MainActivity) a).compassStart(); }
         @JavascriptInterface public void compassStop() { ((MainActivity) a).compassStop(); }
+        /** Downloads and installs a new version from inside the app (progress to window.__upd(percent)). */
+        @JavascriptInterface public void installUpdate(String url) { Updater.start((MainActivity) a, url); }
         /** The coming days' zmanim for the home-screen widget. */
         @JavascriptInterface public void widgetData(String json) { ZmanimWidget.save(a, json); }
         /** Drops one scheduled reminder. */

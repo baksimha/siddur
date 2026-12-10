@@ -2094,12 +2094,42 @@ async function checkUpdate(manual) {
   if (!manual && skip === ver) return;
   const d = document.createElement('div');
   d.className = 'sheet-bg';
-  d.innerHTML = `<div class="wn" role="dialog" aria-label="עדכון"><h2>יש גרסה חדשה: ${esc(ver)}</h2><p class="hint">אצלכם גרסה ${esc(APP_VER)}. לחיצה על "להוריד" מורידה את הקובץ בדפדפן; אחר כך פותחים אותו ומאשרים התקנה. כל ההגדרות נשמרות.</p><div class="wn-b"><button class="no" data-later>אחר כך</button><button data-get>להוריד</button></div></div>`;
+  const inApp = !!n.installUpdate;
+  d.innerHTML = `<div class="wn" role="dialog" aria-label="עדכון"><h2>יש גרסה חדשה: ${esc(ver)}</h2>
+    <p class="hint" id="upd-msg">אצלכם גרסה ${esc(APP_VER)}. ${inApp ? 'העדכון יורד ומותקן מתוך האפליקציה; בסוף הטלפון ישאל "להתקין?" ולוחצים "התקנה".' : 'לחיצה על "להוריד" מורידה את הקובץ בדפדפן; אחר כך פותחים אותו ומאשרים התקנה.'} כל ההגדרות נשמרות.</p>
+    <div class="upd-bar" id="upd-bar" hidden><i></i></div>
+    <div class="wn-b" id="upd-b"><button class="no" data-later>אחר כך</button><button data-get>${inApp ? 'לעדכן עכשיו' : 'להוריד'}</button></div></div>`;
+  const msg = () => d.querySelector('#upd-msg');
+  const bar = () => d.querySelector('#upd-bar');
+  window.__upd = (pct) => {
+    bar().hidden = false;
+    bar().firstElementChild.style.width = (pct < 0 ? 50 : pct) + '%';
+    msg().textContent = pct >= 100 ? 'ההורדה הסתיימה. בחלון של הטלפון לחצו "התקנה" (או "עדכון").' : `מוריד את הגרסה החדשה… ${pct >= 0 ? pct + '%' : ''}`;
+  };
+  window.__updResume = () => { msg().textContent = 'תודה! מתחיל להוריד…'; };
+  window.__updErr = (why, code) => {
+    d.querySelector('#upd-b').hidden = false;
+    if (why === 'perm') { msg().textContent = 'פעם ראשונה בלבד: בחלון שנפתח הפעילו "אישור מהמקור הזה" וחזרו לאפליקציה – העדכון ימשיך לבד.'; d.querySelector('#upd-b').hidden = true; return; }
+    bar().hidden = true;
+    msg().textContent = why === 'install' ? (code === 3 ? 'ההתקנה בוטלה. אפשר לנסות שוב.' : 'הטלפון לא הצליח להתקין את העדכון. אפשר להוריד אותו בדפדפן.') : 'ההורדה נכשלה – בדקו את החיבור ונסו שוב.';
+    d.querySelector('[data-get]').textContent = why === 'install' && code !== 3 ? 'להוריד בדפדפן' : 'לנסות שוב';
+    if (why === 'install' && code !== 3) d.querySelector('[data-get]').dataset.browser = '1';
+  };
   d.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (e.target !== d && !b) return;
-    if (b && b.dataset.get !== undefined) { try { n.openUrl(best.url); } catch (err) { /* older app */ } }
-    else { try { localStorage.setItem('siddur.updSkip', ver); } catch (err) { /* storage off */ } }
+    if (b && b.dataset.get !== undefined) {
+      if (inApp && !b.dataset.browser) {
+        d.querySelector('#upd-b').hidden = true;
+        msg().textContent = 'מתחיל להוריד…';
+        try { n.installUpdate(best.url); } catch (err) { /* older app */ }
+        return;
+      }
+      try { n.openUrl(best.url); } catch (err) { /* older app */ }
+    } else if (b || e.target === d) {
+      if (d.querySelector('#upd-b').hidden) return; // downloading: keep the window
+      try { localStorage.setItem('siddur.updSkip', ver); } catch (err) { /* storage off */ }
+    }
     d.remove();
   });
   document.body.appendChild(d);
@@ -2110,6 +2140,7 @@ async function checkUpdate(manual) {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (3)', items: ['עדכון גרסה מתוך האפליקציה עצמה: מורידים ומתקינים בלי לעבור בדפדפן'] },
   { d: '10.12.2026 (2)', items: ['מצפן לכיוון התפילה (לירושלים ולהר הבית)', 'טיימר בשרי-חלבי עם התראה', 'ספירה לאחור בדף הבית: עד השקיעה, כניסת שבת וסוף הצום', 'לוח השנה: אירועים אישיים (ימי הולדת ויארצייטים לפי התאריך העברי) וממיר תאריכים', 'לימוד יומי: סימון "למדתי היום", רצף ימים ולוח התקדמות; תיקון הכללי', 'מיקום לפי GPS לזמני היום', 'ווידג\'ט זמני היום למסך הבית, וקיצורי דרך בלחיצה ארוכה על האייקון'] },
   { d: '10.12.2026', items: ['לוח שנה עברי: חודש שלם עם חגים, ראשי חודשים, תעניות ופרשות', 'ספירת העומר: סימון "ספרתי הלילה" ומעקב', 'מצב שליח ציבור בהגדרות: חזרת הש״ץ פתוחה וכתב גדול יותר', 'התראות: מנחה, הדלקת נרות, ספירת העומר, נרות חנוכה ויום השנה', 'האפליקציה בודקת לבד אם יש גרסה חדשה ומציעה להוריד אותה', 'תזכורת ספירת העומר לא מצלצלת בשבת ובחג: בליל שבת וחג היא מדלגת, ובמוצאי שבת וחג היא מגיעה בצאת השבת', 'תוקנו אותיות "שבורות" (ריבועים) בנוסח ספרד, למשל בברכת הגומל וב״ברוך שפטרני״'] },
   { d: '9.12.2026', items: ['גלילה אוטומטית בתוך כל תפילה וספר, עם שליטה במהירות (1–10); נגיעה בטקסט עוצרת'] },
