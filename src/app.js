@@ -2908,6 +2908,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '10.12.2026 (13)', items: ['תיקונים קטנים, וגרסה לבדיקת העדכון מתוך האפליקציה'], en: ['Small fixes, and a version to try updating from inside the app'] },
   { d: '10.12.2026 (12)', items: ['כל האפליקציה באנגלית: מה מברכים, הלוח, המועדים, הכלים, אודות ומה חדש', 'לחיצה ארוכה על ריבוע עובדת גם בטלפונים שפותחים תפריט משלהם, ויש גם כפתור "לסדר את הריבועים"'],
     en: ['The whole app in English: foods, calendar, festivals, tools, About and What\'s new', 'Holding a tile works also on phones that open their own menu, and there is an "Arrange the tiles" button'] },
   { d: '10.12.2026 (11)', items: ['לחיצה ארוכה על ריבוע ב״כל התפילות״ – ואפשר לסדר את הריבועים בגרירה', 'כפתור "חזרה" מחזיר לרשימה שממנה נכנסתם (למשל למועדים), לא תמיד לדף הבית', 'באנגלית: ההגדרות, החלונות, ההודעות, התזכורות, הסיור והווידג\'ט באנגלית'],
