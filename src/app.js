@@ -142,7 +142,7 @@ const tile = (href, ic, col, title, sub = '') => `<a class="tile" href="${href}"
   <span class="ti">${icon(ic)}</span><span class="tt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></a>`;
 
 function nav(active) {
-  const items = [['home', 'home', 'היום', '#home'], ['menu', 'grid', 'כל התפילות', '#menu'], ['books', 'library', 'ספרים', '#books'], ['learn', 'book', 'לימוד', '#learn'], ['set', 'gear', 'הגדרות', '#settings']];
+  const items = [['home', 'home', 'היום', '#home'], ['menu', 'grid', 'תפילות וכלים', '#menu'], ['books', 'library', 'ספרים', '#books'], ['learn', 'book', 'לימוד', '#learn'], ['set', 'gear', 'הגדרות', '#settings']];
   return `<nav class="nav">${items.map(([k, ic, l, h]) => `<a href="${h}" class="${k === active ? 'on' : ''}">${icon(ic)}<span>${l}</span></a>`).join('')}</nav>`;
 }
 // "back" returns to the list the page was opened from (the festivals, the menu, home…), not always to its default parent
@@ -880,17 +880,21 @@ const MULTI = {
 };
 
 function renderMenu() {
-  page('כל התפילות', `
+  page('תפילות וכלים', `
     <label class="search">${icon('search', 20)}<input id="q" type="search" placeholder="חיפוש: תהילים, ברכת המזון, הפטרה…" aria-label="חיפוש"></label>
-    <div class="grid2" id="mg">
+    <h2 class="mgh">תפילות וברכות</h2>
+    <div class="grid2 mgrid" id="mg">
       ${tile('#p-shacharit', 'sun', 'blue', 'שחרית')}${tile('#p-mincha', 'sunset', 'orange', 'מנחה')}${tile('#p-maariv', 'moon', 'indigo', 'ערבית')}
       ${tile('#s-birkat', 'plate', 'orange', 'ברכת המזון')}${tile('#s-meein', 'leaf', 'green', 'מעין שלוש')}${tile('#s-nefashot', 'drop', 'sky', 'בורא נפשות')}
       ${tile('#s-asher', 'heart', 'pink', 'אשר יצר')}${tile('#s-derech', 'route', 'teal', 'תפילת הדרך')}${tile('#brachot', 'bolt', 'orange', 'ברכות', 'ראייה, שמיעה, ריח, אוכל')}${tile('#s-bedtime', 'bed', 'indigo', 'ק״ש על המיטה')}
       ${tile('#s-levana', 'moonfull', 'purple', 'קידוש לבנה')}${tile('#tzara', 'shield', 'red', 'תפילה לעת צרה')}
       ${tile('#torah', 'scroll', 'blue', 'קריאת התורה')}${tile('#haftara', 'scroll', 'amber', 'הפטרת השבוע')}${tile('#megillot', 'scroll', 'orange', 'מגילות')}${tile('#chatzot', 'moon', 'indigo', 'תיקון חצות')}
       ${tile('#selichot', 'heart', 'red', 'סליחות')}${tile('#s-sheva', 'star', 'pink', 'שבע ברכות')}${tile('#s-brit', 'star', 'blue', 'ברית מילה')}
-      ${tile('#s-omer', 'star', 'green', 'ספירת העומר')}${tile('#s-chanukah', 'candles', 'blue', 'נרות חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}${tile('#calendar', 'calendar', 'teal', 'לוח שנה')}
-      ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}${tile('#moadim', 'calendar', 'green', 'מועדים', 'פסח, סוכות, חנוכה')}${tile('#minyan', 'pin', 'blue', 'בתי כנסת ומניינים')}${tile('#food', 'leaf', 'green', 'מה מברכים?', 'ברכות על מאכלים')}${tile('#avel', 'candles', 'indigo', 'אבלות וקדיש')}${tile('#maaser', 'heart', 'teal', 'מעשר כספים')}
+      ${tile('#s-omer', 'star', 'green', 'ספירת העומר')}${tile('#s-chanukah', 'candles', 'blue', 'נרות חנוכה')}
+    </div>
+    <h2 class="mgh">מועדים, זמנים וכלים</h2>
+    <div class="grid2 mgrid" id="mg2">
+      ${tile('#moadim', 'calendar', 'green', 'מועדים', 'פסח, סוכות, חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}${tile('#calendar', 'calendar', 'teal', 'לוח שנה')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}${tile('#minyan', 'pin', 'blue', 'בתי כנסת ומניינים')}${tile('#food', 'leaf', 'green', 'מה מברכים?', 'ברכות על מאכלים')}${tile('#avel', 'candles', 'indigo', 'אבלות וקדיש')}${tile('#maaser', 'heart', 'teal', 'מעשר כספים')}
     </div>
     <button type="button" class="linkbtn arrange" id="arrange">✎ לסדר את הריבועים</button>
     <section class="card sres" id="zr" hidden></section>
@@ -899,7 +903,8 @@ function renderMenu() {
   let tm = 0;
   $('#q').oninput = (e) => {
     const q = e.target.value.trim();
-    document.querySelectorAll('#mg .tile').forEach((t) => { t.style.display = !q || t.textContent.includes(q) ? '' : 'none'; });
+    document.querySelectorAll('.mgrid .tile').forEach((t) => { t.style.display = !q || t.textContent.includes(q) ? '' : 'none'; });
+    document.querySelectorAll('.mgrid').forEach((g) => { const h = g.previousElementSibling; if (h && h.classList.contains('mgh')) h.hidden = !!q && ![...g.children].some((t) => t.style.display !== 'none'); });
     searchTimes(q);
     clearTimeout(tm);
     tm = setTimeout(() => searchSiddur(q), 250);
@@ -908,27 +913,30 @@ function renderMenu() {
 
 /* ---------------- arranging the menu: hold a tile, then drag the tiles into the order you like ---------------- */
 function orderMenu() {
-  const g = $('#mg');
-  if (!g) return;
+  const g = $('main');
+  const grids = [...document.querySelectorAll('.mgrid')];
+  if (!grids.length) return;
   const order = Array.isArray(S.menuOrder) ? S.menuOrder : [];
-  const tiles = [...g.querySelectorAll('.tile')];
-  const pos = (t) => { const i = order.indexOf(t.getAttribute('href')); return i < 0 ? 1000 + tiles.indexOf(t) : i; };
-  tiles.sort((a, b) => pos(a) - pos(b)).forEach((t) => g.appendChild(t));
+  for (const gr of grids) {
+    const tiles = [...gr.querySelectorAll('.tile')];
+    const pos = (t) => { const i = order.indexOf(t.getAttribute('href')); return i < 0 ? 1000 + tiles.indexOf(t) : i; };
+    tiles.sort((a, b) => pos(a) - pos(b)).forEach((t) => gr.appendChild(t));
+  }
   let hold = 0, editing = false, drag = null, moved = false;
-  const saveOrder = () => { S.menuOrder = [...g.querySelectorAll('.tile')].map((t) => t.getAttribute('href')); save(); };
+  const saveOrder = () => { S.menuOrder = [...g.querySelectorAll('.mgrid .tile')].map((t) => t.getAttribute('href')); save(); };
   const bar = document.createElement('div');
   bar.className = 'mg-bar';
   bar.hidden = true;
   bar.innerHTML = '<span>גררו את הריבועים לסדר שאתם רוצים</span><span><button type="button" class="no" data-reset>לסדר המקורי</button><button type="button" data-done>סיום</button></span>';
-  g.before(bar);
-  const start = () => { editing = true; g.classList.add('editing'); bar.hidden = false; try { navigator.vibrate && navigator.vibrate(30); } catch (e) { /* no vibration */ } };
-  const stop = () => { editing = false; g.classList.remove('editing'); bar.hidden = true; saveOrder(); };
+  grids[0].previousElementSibling.before(bar);
+  const start = () => { editing = true; grids.forEach((x) => x.classList.add('editing')); bar.hidden = false; try { navigator.vibrate && navigator.vibrate(30); } catch (e) { /* no vibration */ } };
+  const stop = () => { editing = false; grids.forEach((x) => x.classList.remove('editing')); bar.hidden = true; saveOrder(); };
   bar.onclick = (e) => {
     if (e.target.closest('[data-done]')) { stop(); toast('הסדר נשמר'); }
     if (e.target.closest('[data-reset]')) { S.menuOrder = []; save(); renderMenu(); toast('חזר לסדר המקורי'); }
   };
   g.addEventListener('pointerdown', (e) => {
-    const t = e.target.closest('.tile');
+    const t = e.target.closest('.mgrid .tile');
     if (!t) return;
     moved = false;
     if (!editing) { clearTimeout(hold); hold = setTimeout(start, 500); return; }
@@ -940,19 +948,19 @@ function orderMenu() {
     if (!drag) return;
     moved = true;
     const over = document.elementFromPoint(e.clientX, e.clientY);
-    const t = over && over.closest('#mg .tile');
-    if (!t || t === drag) return;
-    const all = [...g.querySelectorAll('.tile')];
+    const t = over && over.closest('.mgrid .tile');
+    if (!t || t === drag || t.parentNode !== drag.parentNode) return;
+    const all = [...drag.parentNode.querySelectorAll('.tile')];
     if (all.indexOf(t) < all.indexOf(drag)) t.before(drag); else t.after(drag);
   });
   const end = () => { clearTimeout(hold); if (drag) { drag.classList.remove('dragging'); drag = null; saveOrder(); } };
   g.addEventListener('pointerup', end);
   g.addEventListener('pointercancel', end);
   // while arranging, a tap does not open the page
-  g.addEventListener('click', (e) => { if (editing || moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+  g.addEventListener('click', (e) => { if (!e.target.closest('.mgrid')) return; if (editing || moved) { e.preventDefault(); e.stopPropagation(); } }, true);
   // on phones a long press on a link opens the phone's own menu and cancels the touch: that long press starts arranging too
-  g.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!editing && e.target.closest('.tile')) start(); });
-  g.querySelectorAll('.tile').forEach((t) => t.setAttribute('draggable', 'false'));
+  g.addEventListener('contextmenu', (e) => { if (!e.target.closest('.mgrid .tile')) return; e.preventDefault(); if (!editing) start(); });
+  g.querySelectorAll('.mgrid .tile').forEach((t) => t.setAttribute('draggable', 'false'));
   const arr = $('#arrange');
   if (arr) arr.onclick = () => (editing ? stop() : start());
 }
@@ -2866,14 +2874,14 @@ function tourSlides() {
       <label>הנוסח שלכם<select id="tr-nus"><option value="sefard">ספרד</option><option value="ashkenaz">אשכנז</option><option value="edot">עדות המזרח</option></select></label>
       <label>העיר (לזמני היום)<select id="tr-city"><option value="${MYLOC}">📍 ${MYLOC} (GPS)</option>${CITIES.map((c) => `<option ${c[0] === S.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></label>` },
     { ic: 'home', c: 'green', t: 'דף הבית', b: `<p>בראש הדף: התפילה של עכשיו, מה מיוחד היום, וכמה זמן נשאר עד השקיעה או כניסת שבת.</p>
-      <p>בתפריט <b>כל התפילות</b> יש הכל, ושורת החיפוש מוצאת תפילות, זמנים (״שקיעה״) ואפילו מה מברכים על מאכל (״במבה״).</p>
+      <p>בתפריט <b>תפילות וכלים</b> יש הכל, ושורת החיפוש מוצאת תפילות, זמנים (״שקיעה״) ואפילו מה מברכים על מאכל (״במבה״).</p>
       <p>בתוך תפילה: ▶ לגלילה אוטומטית, א+ להגדלת הכתב, וסימנייה.</p>
-      <p>לחיצה ארוכה על ריבוע ב״כל התפילות״ – ואפשר לגרור ולסדר אותם כמו שנוח לכם.</p>` },
+      <p>לחיצה ארוכה על ריבוע ב״תפילות וכלים״ – ואפשר לגרור ולסדר אותם כמו שנוח לכם.</p>` },
     { ic: 'compass', c: 'indigo', t: 'כלים שימושיים', b: `<div class="tr-grid">
       <span>${icon('compass', 22)}מצפן לתפילה</span><span>${icon('timer', 22)}בשרי-חלבי</span><span>${icon('list', 22)}הכנות לשבת</span>
       <span>${icon('pin', 22)}בתי כנסת ומניינים</span><span>${icon('calendar', 22)}לוח שנה ואירועים</span><span>${icon('leaf', 22)}מה מברכים?</span>
       <span>${icon('candles', 22)}אבלות וקדיש</span><span>${icon('heart', 22)}מעשר כספים</span><span>${icon('book', 22)}לימוד יומי</span></div>
-      <p class="hint">כולם נמצאים ב״כל התפילות״.</p>` },
+      <p class="hint">כולם נמצאים ב״תפילות וכלים״.</p>` },
   ];
   if (app) sl.push({ ic: 'bell', c: 'amber', t: 'בטלפון', b: `<p><b>ווידג'ט:</b> לחיצה ארוכה על מקום ריק במסך הבית ← ווידג'טים ← סידור. מראה את התאריך העברי, התפילה של עכשיו והזמן הבא.</p>
       <p><b>קיצורי דרך:</b> לחיצה ארוכה על האייקון של האפליקציה – ברכת המזון, זמנים, מצפן.</p>
@@ -2961,6 +2969,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '11.12.2026 (4)', items: ['התפריט "כל התפילות" נקרא עכשיו "תפילות וכלים" ומחולק לשני חלקים: תפילות וברכות, ומועדים, זמנים וכלים'], en: ['The "All prayers" menu is now "Prayers & tools", in two parts: prayers and blessings, and holidays, times and tools'] },
   { d: '11.12.2026 (3)', items: ['הודעה על גרסה חדשה קופצת בכל כניסה לאפליקציה (גם כשחוזרים אליה מהרקע), ו״אחר כך״ דוחה רק ליום אחד'], en: ['A new version is announced every time you open the app (also when coming back to it), and “Later” only postpones it for a day'] },
   { d: '11.12.2026 (2)', items: ['מוסף לראש חודש (ספרד): התפילה בכתב רגיל ולא זעיר, וכותרות הכתר, מודים דרבנן ועל הניסים מופרדות מההוראה שאחריהן'], en: ['Musaf of Rosh Chodesh (Sefard): the prayer in normal size, not tiny, and the Keter, Modim DeRabanan and Al HaNisim titles separated from their instructions'] },
   { d: '11.12.2026', items: ['תוקן: בימים שאומרים הלל (ראש חודש, חנוכה) הופיע קדיש פעמיים לפני קריאת התורה, בנוסח ספרד ועדות המזרח'], en: ['Fixed: on Hallel days (Rosh Chodesh, Chanukah) Kaddish appeared twice before the Torah reading, in Sefard and Edot HaMizrach'] },
