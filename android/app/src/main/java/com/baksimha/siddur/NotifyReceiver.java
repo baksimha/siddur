@@ -86,12 +86,36 @@ public class NotifyReceiver extends BroadcastReceiver {
         }
     }
 
+    // after an update from inside the app the app closes: a notification opens it again
+    private static void updated(Context c) {
+        android.content.SharedPreferences up = c.getSharedPreferences("upd", Context.MODE_PRIVATE);
+        long at = up.getLong("at", 0);
+        up.edit().remove("at").apply();
+        if (at == 0 || System.currentTimeMillis() - at > 30 * 60000L) return;
+        try {
+            ensureChannel(c);
+            PendingIntent tap = PendingIntent.getActivity(c, 7301, new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            String name = String.valueOf(c.getApplicationInfo().loadLabel(c.getPackageManager()));
+            Notification n = new Notification.Builder(c, CHANNEL)
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle(name + " עודכן")
+                    .setContentText("לחצו כאן לפתיחה")
+                    .setContentIntent(tap)
+                    .setAutoCancel(true)
+                    .build();
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(7301, n);
+        } catch (Exception e) { /* no notification */ }
+    }
+
     @Override public void onReceive(Context c, Intent intent) {
         String action = intent.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(action) || "android.intent.action.MY_PACKAGE_REPLACED".equals(action)) {
             // alarms do not survive a restart: set the saved ones again
             schedule(c, prefs(c).getString("list", "[]"));
             Ongoing.update(c);
+            if ("android.intent.action.MY_PACKAGE_REPLACED".equals(action)) updated(c);
             return;
         }
         try {

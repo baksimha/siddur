@@ -70,6 +70,9 @@ public class Updater extends BroadcastReceiver {
             PackageInstaller pi = a.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(a.getPackageName());
+            // Android 12 and later: an app may update itself without the "install?" question,
+            // once it was the one that installed the current version (Play Protect may still check it)
+            if (android.os.Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
             if (total > 0) params.setSize(total);
             int id = pi.createSession(params);
             session = pi.openSession(id);
@@ -89,6 +92,7 @@ public class Updater extends BroadcastReceiver {
             Intent done2 = new Intent(a, Updater.class).setAction("com.baksimha.siddur.INSTALLED");
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
             PendingIntent sender = PendingIntent.getBroadcast(a, 77, done2, flags);
+            a.getSharedPreferences("upd", Context.MODE_PRIVATE).edit().putLong("at", System.currentTimeMillis()).apply();
             session.commit(sender.getIntentSender());
             session.close();
             a.js("window.__upd && window.__upd(100)");

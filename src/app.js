@@ -2617,7 +2617,7 @@ async function checkUpdate(manual) {
   d.className = 'sheet-bg upd-sheet';
   const inApp = !!n.installUpdate;
   d.innerHTML = `<div class="wn" role="dialog" aria-label="עדכון"><h2>יש גרסה חדשה: ${esc(ver)}</h2>
-    <p class="hint" id="upd-msg">אצלכם גרסה ${esc(APP_VER)}. ${inApp ? 'העדכון יורד ומותקן מתוך האפליקציה; בסוף הטלפון ישאל "להתקין?" ולוחצים "התקנה".' : 'לחיצה על "להוריד" מורידה את הקובץ בדפדפן; אחר כך פותחים אותו ומאשרים התקנה.'} כל ההגדרות נשמרות.</p>
+    <p class="hint" id="upd-msg">אצלכם גרסה ${esc(APP_VER)}. ${inApp ? 'העדכון יורד ומותקן מתוך האפליקציה. ייתכן שהטלפון ישאל "להתקין?" – לוחצים "התקנה". בסוף האפליקציה נסגרת לרגע; פותחים אותה שוב (או לוחצים על ההודעה "עודכן").' : 'לחיצה על "להוריד" מורידה את הקובץ בדפדפן; אחר כך פותחים אותו ומאשרים התקנה.'} כל ההגדרות נשמרות.</p>
     <div class="upd-bar" id="upd-bar" hidden><i></i></div>
     <div class="wn-b" id="upd-b"><button class="no" data-later>אחר כך</button><button data-get>${inApp ? 'לעדכן עכשיו' : 'להוריד'}</button></div></div>`;
   const msg = () => d.querySelector('#upd-msg');
@@ -2760,6 +2760,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '11.12.2026 (5)', items: ['עדכון מתוך האפליקציה בלי השאלה "להתקין?" של הטלפון (באנדרואיד 12 ומעלה, מהעדכון הבא), ואחריו הודעה "עודכן" לפתיחה מחדש'], en: ['Updating from inside the app without the phone\'s "Install?" question (Android 12 and later, from the next update), then an "Updated" notification to reopen it'] },
   { d: '11.12.2026 (4)', items: ['התפריט "כל התפילות" נקרא עכשיו "תפילות וכלים" ומחולק לשני חלקים: תפילות וברכות, ומועדים, זמנים וכלים'], en: ['The "All prayers" menu is now "Prayers & tools", in two parts: prayers and blessings, and holidays, times and tools'] },
   { d: '11.12.2026 (3)', items: ['הודעה על גרסה חדשה קופצת בכל כניסה לאפליקציה (גם כשחוזרים אליה מהרקע), ו״אחר כך״ דוחה רק ליום אחד'], en: ['A new version is announced every time you open the app (also when coming back to it), and “Later” only postpones it for a day'] },
   { d: '11.12.2026 (2)', items: ['מוסף לראש חודש (ספרד): התפילה בכתב רגיל ולא זעיר, וכותרות הכתר, מודים דרבנן ועל הניסים מופרדות מההוראה שאחריהן'], en: ['Musaf of Rosh Chodesh (Sefard): the prayer in normal size, not tiny, and the Keter, Modim DeRabanan and Al HaNisim titles separated from their instructions'] },

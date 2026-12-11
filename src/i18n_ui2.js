@@ -126,6 +126,8 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'עדכון מתוך האפליקציה בלי השאלה "להתקין?" של הטלפון (באנדרואיד 12 ומעלה, מהעדכון הבא), ואחריו הודעה "עודכן" לפתיחה מחדש': 'Updating from inside the app without the phone\'s "Install?" question (Android 12 and later, from the next update), then an "Updated" notification to reopen it',
+  'העדכון יורד ומותקן מתוך האפליקציה. ייתכן שהטלפון ישאל "להתקין?" – לוחצים "התקנה". בסוף האפליקציה נסגרת לרגע; פותחים אותה שוב (או לוחצים על ההודעה "עודכן").': 'The update downloads and installs inside the app. The phone may ask "Install?" – tap "Install". At the end the app closes for a moment; open it again (or tap the "Updated" notification).',
   'התפריט "כל התפילות" נקרא עכשיו "תפילות וכלים" ומחולק לשני חלקים: תפילות וברכות, ומועדים, זמנים וכלים': 'The "All prayers" menu is now "Prayers & tools", in two parts: prayers and blessings, and holidays, times and tools',
   'תפילות וכלים': 'Prayers & tools', 'תפילות וברכות': 'Prayers and blessings', 'מועדים, זמנים וכלים': 'Holidays, times and tools',
   'הודעה על גרסה חדשה קופצת בכל כניסה לאפליקציה (גם כשחוזרים אליה מהרקע), ו״אחר כך״ דוחה רק ליום אחד': 'A new version is announced every time you open the app (also when coming back to it), and “Later” only postpones it for a day',
