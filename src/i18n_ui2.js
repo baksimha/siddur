@@ -126,6 +126,8 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'התפריט "כל התפילות" נקרא עכשיו "תפילות וכלים" ומחולק לשני חלקים: תפילות וברכות, ומועדים, זמנים וכלים': 'The "All prayers" menu is now "Prayers & tools", in two parts: prayers and blessings, and holidays, times and tools',
+  'תפילות וכלים': 'Prayers & tools', 'תפילות וברכות': 'Prayers and blessings', 'מועדים, זמנים וכלים': 'Holidays, times and tools',
   'הודעה על גרסה חדשה קופצת בכל כניסה לאפליקציה (גם כשחוזרים אליה מהרקע), ו״אחר כך״ דוחה רק ליום אחד': 'A new version is announced every time you open the app (also when coming back to it), and “Later” only postpones it for a day',
   'מוסף לראש חודש (ספרד): התפילה בכתב רגיל ולא זעיר, וכותרות הכתר, מודים דרבנן ועל הניסים מופרדות מההוראה שאחריהן': 'Musaf of Rosh Chodesh (Sefard): the prayer in normal size, not tiny, and the Keter, Modim DeRabanan and Al HaNisim titles separated from their instructions',
   'תוקן: בימים שאומרים הלל (ראש חודש, חנוכה) הופיע קדיש פעמיים לפני קריאת התורה, בנוסח ספרד ועדות המזרח': 'Fixed: on Hallel days (Rosh Chodesh, Chanukah) Kaddish appeared twice before the Torah reading, in Sefard and Edot HaMizrach',
