@@ -2576,8 +2576,8 @@ async function checkUpdate(manual) {
   if (!n || !n.openUrl) { if (manual) toast('בדיקת עדכונים פועלת באפליקציה'); return; }
   let last = 0;
   try { last = +localStorage.getItem('siddur.updCheck') || 0; } catch (e) { last = 0; }
-  if (!manual && Date.now() - last < 12 * 3600000) return;
-  try { localStorage.setItem('siddur.updCheck', String(Date.now())); } catch (e) { /* storage off */ }
+  // every time the app is opened or comes back to the screen, at most once in 20 minutes
+  if (!manual && (document.querySelector('.upd-sheet') || Date.now() - last < 20 * 60000)) return;
   const mine = String(APP_VER).split('.').map(Number);
   if (mine.length !== 3 || mine.some(isNaN)) return;
   let rel;
@@ -2586,6 +2586,7 @@ async function checkUpdate(manual) {
     if (!r.ok) throw new Error(r.status);
     rel = await r.json();
   } catch (e) { if (manual) toast('אין חיבור לבדיקת עדכונים'); return; }
+  try { localStorage.setItem('siddur.updCheck', String(Date.now())); } catch (e) { /* storage off */ }
   let best = null;
   for (const x of rel || []) {
     if (!String(x.tag_name || '').startsWith(RELEASE_PREFIX)) continue;
@@ -2598,11 +2599,14 @@ async function checkUpdate(manual) {
   }
   if (!best || !newer(best.v, mine)) { if (manual) toast('יש לכם את הגרסה האחרונה'); return; }
   const ver = best.v.join('.');
+  // "later" hides this version for a day only, not for good
   let skip = '';
   try { skip = localStorage.getItem('siddur.updSkip') || ''; } catch (e) { skip = ''; }
-  if (!manual && skip === ver) return;
+  const [sv, st] = skip.split('|');
+  if (!manual && sv === ver && Date.now() - (+st || 0) < 24 * 3600000) return;
+  if (document.querySelector('.upd-sheet')) return;
   const d = document.createElement('div');
-  d.className = 'sheet-bg';
+  d.className = 'sheet-bg upd-sheet';
   const inApp = !!n.installUpdate;
   d.innerHTML = `<div class="wn" role="dialog" aria-label="עדכון"><h2>יש גרסה חדשה: ${esc(ver)}</h2>
     <p class="hint" id="upd-msg">אצלכם גרסה ${esc(APP_VER)}. ${inApp ? 'העדכון יורד ומותקן מתוך האפליקציה; בסוף הטלפון ישאל "להתקין?" ולוחצים "התקנה".' : 'לחיצה על "להוריד" מורידה את הקובץ בדפדפן; אחר כך פותחים אותו ומאשרים התקנה.'} כל ההגדרות נשמרות.</p>
@@ -2637,7 +2641,7 @@ async function checkUpdate(manual) {
       try { n.openUrl(best.url); } catch (err) { /* older app */ }
     } else if (b || e.target === d) {
       if (d.querySelector('#upd-b').hidden) return; // downloading: keep the window
-      try { localStorage.setItem('siddur.updSkip', ver); } catch (err) { /* storage off */ }
+      try { localStorage.setItem('siddur.updSkip', ver + '|' + Date.now()); } catch (err) { /* storage off */ }
     }
     d.remove();
   });
@@ -2748,6 +2752,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '11.12.2026 (3)', items: ['הודעה על גרסה חדשה קופצת בכל כניסה לאפליקציה (גם כשחוזרים אליה מהרקע), ו״אחר כך״ דוחה רק ליום אחד'], en: ['A new version is announced every time you open the app (also when coming back to it), and “Later” only postpones it for a day'] },
   { d: '11.12.2026 (2)', items: ['מוסף לראש חודש (ספרד): התפילה בכתב רגיל ולא זעיר, וכותרות הכתר, מודים דרבנן ועל הניסים מופרדות מההוראה שאחריהן'], en: ['Musaf of Rosh Chodesh (Sefard): the prayer in normal size, not tiny, and the Keter, Modim DeRabanan and Al HaNisim titles separated from their instructions'] },
   { d: '11.12.2026', items: ['תוקן: בימים שאומרים הלל (ראש חודש, חנוכה) הופיע קדיש פעמיים לפני קריאת התורה, בנוסח ספרד ועדות המזרח'], en: ['Fixed: on Hallel days (Rosh Chodesh, Chanukah) Kaddish appeared twice before the Torah reading, in Sefard and Edot HaMizrach'] },
   { d: '10.12.2026 (15)', items: ['אבלות וקדיש: אפשר להזין את יום הפטירה בתאריך עברי, ונוסף סוף השבעה'], en: ['Mourning & Kaddish: the date of passing can be entered as a Hebrew date, and the end of Shiva was added'] },
@@ -3182,7 +3187,7 @@ let saveT;
 window.addEventListener('scroll', () => { clearTimeout(saveT); saveT = setTimeout(savePlace, 300); }, { passive: true });
 window.addEventListener('hashchange', () => setTimeout(savePlace, 0));
 window.addEventListener('pagehide', savePlace);
-document.addEventListener('visibilitychange', () => { if (document.hidden) savePlace(); else goHomeIfStale(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePlace(); else { goHomeIfStale(); setTimeout(() => checkUpdate(false), 1500); } });
 let hiddenAt = 0;
 // Android Back: close the opening window, else go to the page's parent, else home, and only from home leave the app
 window.__back = () => {
@@ -3198,7 +3203,7 @@ window.__back = () => {
 };
 window.__hide = () => { hiddenAt = Date.now(); savePlace(); }; // called by the Android app when it goes to the background
 // called by the Android app when it comes back: home after 3 minutes, and the dedication window every time the app is opened again
-window.__resume = () => { goHomeIfStale(); if (hiddenAt && Date.now() - hiddenAt > 5000) showDedication(); hiddenAt = 0; };
+window.__resume = () => { goHomeIfStale(); setTimeout(() => checkUpdate(false), 1500); if (hiddenAt && Date.now() - hiddenAt > 5000) showDedication(); hiddenAt = 0; };
 
 const start = readPlace();
 // a link straight to a page (…/#selichot) opens that page; the saved place is only for opening the app plainly
