@@ -892,9 +892,9 @@ function renderMenu() {
       ${tile('#selichot', 'heart', 'red', 'סליחות')}${tile('#s-sheva', 'star', 'pink', 'שבע ברכות')}${tile('#s-brit', 'star', 'blue', 'ברית מילה')}
       ${tile('#s-omer', 'star', 'green', 'ספירת העומר')}${tile('#s-chanukah', 'candles', 'blue', 'נרות חנוכה')}
     </div>
-    <h2 class="mgh">מועדים, זמנים וכלים</h2>
+    <h2 class="mgh">חגים, זמנים וכלים</h2>
     <div class="grid2 mgrid" id="mg2">
-      ${tile('#moadim', 'calendar', 'green', 'מועדים', 'פסח, סוכות, חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}${tile('#calendar', 'calendar', 'teal', 'לוח שנה')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}${tile('#minyan', 'pin', 'blue', 'בתי כנסת ומניינים')}${tile('#food', 'leaf', 'green', 'מה מברכים?', 'ברכות על מאכלים')}${tile('#avel', 'candles', 'indigo', 'אבלות וקדיש')}${tile('#maaser', 'heart', 'teal', 'מעשר כספים')}
+      ${tile('#moadim', 'calendar', 'green', 'חגים ומועדים', 'פסח, סוכות, חנוכה')}${tile('#zmanim', 'clock', 'sky', 'זמני היום')}${tile('#calendar', 'calendar', 'teal', 'לוח שנה')}${tile('#compass', 'compass', 'indigo', 'מצפן לתפילה')}${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי')}${tile('#meat', 'timer', 'red', 'בשרי-חלבי')}${tile('#prep', 'list', 'amber', 'הכנות לשבת', 'שעון שבת ועוד')}${tile('#minyan', 'pin', 'blue', 'בתי כנסת ומניינים')}${tile('#food', 'leaf', 'green', 'מה מברכים?', 'ברכות על מאכלים')}${tile('#avel', 'candles', 'indigo', 'אבלות וקדיש')}${tile('#maaser', 'heart', 'teal', 'מעשר כספים')}
     </div>
     <button type="button" class="linkbtn arrange" id="arrange">✎ לסדר את הריבועים</button>
     <section class="card sres" id="zr" hidden></section>
@@ -2058,7 +2058,7 @@ const TIME_WORDS = [
 ];
 const SCREENS = [
   ['זמני היום', '#zmanim', 'זמנים'], ['לוח שנה', '#calendar', 'לוח תאריך חגים ממיר אירועים יום הולדת יארצייט'], ['מצפן לתפילה', '#compass', 'מצפן כיוון מזרח ירושלים'],
-  ['מועדים', '#moadim', 'פסח חמץ בדיקה ביעור סוכות סוכה לולב הושענות עירוב תבשילין נשיא חנוכה פורים'], ['מה מברכים?', '#food', 'ברכה ברכות מאכל אוכל מזונות האדמה העץ שהכל'], ['אבלות וקדיש', '#avel', 'אבל אבלות קדיש שלושים יארצייט נפטר'], ['מעשר כספים', '#maaser', 'מעשר חומש צדקה כספים'], ['גיבוי ושחזור', '#settings', 'גיבוי שחזור טלפון חדש'], ['בתי כנסת ומניינים', '#minyan', 'בית כנסת בתי מניין מניינים קרוב'], ['בשרי-חלבי', '#meat', 'בשרי חלבי טיימר בשר חלב'], ['הכנות לשבת', '#prep', 'שעון שבת הכנות פלטה מיחם'], ['הגדרות', '#settings', 'הגדרות נוסח עיר מיקום התראות גודל כתב'],
+  ['חגים ומועדים', '#moadim', 'חגים מועדים פסח חמץ בדיקה ביעור סוכות סוכה לולב הושענות עירוב תבשילין נשיא חנוכה פורים'], ['מה מברכים?', '#food', 'ברכה ברכות מאכל אוכל מזונות האדמה העץ שהכל'], ['אבלות וקדיש', '#avel', 'אבל אבלות קדיש שלושים יארצייט נפטר'], ['מעשר כספים', '#maaser', 'מעשר חומש צדקה כספים'], ['גיבוי ושחזור', '#settings', 'גיבוי שחזור טלפון חדש'], ['בתי כנסת ומניינים', '#minyan', 'בית כנסת בתי מניין מניינים קרוב'], ['בשרי-חלבי', '#meat', 'בשרי חלבי טיימר בשר חלב'], ['הכנות לשבת', '#prep', 'שעון שבת הכנות פלטה מיחם'], ['הגדרות', '#settings', 'הגדרות נוסח עיר מיקום התראות גודל כתב'],
   ['לימוד יומי', '#learn', 'לימוד דף יומי משנה רמבם תהילים'], ['הסימניות שלי', '#bookmarks', 'סימניות'], ['אודות ומה חדש', '#about', 'אודות גרסה עדכון'],
 ];
 function searchTimes(q) {
@@ -2568,7 +2568,7 @@ function renderMoadim() {
   // when 14 Nisan is Shabbat, the search is on Thursday night and the burning on Friday morning
   const bedikaNight = ep.getDay() === 6 ? new HDate(ep.abs() - 1) : ep;
   const row = (h, ic, c, t, sub) => `<a class="row" href="${h}" style="--c:${COL[c][0]};--t:${COL[c][1]}"><span class="ri">${icon(ic, 18)}</span><span class="rl">${t}</span>${sub ? `<span class="rv">${sub}</span>` : ''}</a>`;
-  page('מועדים', `
+  page('חגים ומועדים', `
     <section class="card"><h2>${icon('leaf', 18)} ערב פסח</h2>
       ${row('#s-bedika', 'search', 'amber', 'בדיקת חמץ', `ליל ${hebDate(bedikaNight).replace(/\s*תש.*$/, '')}`)}
       ${row('#s-biur', 'flame', 'red', 'ביעור חמץ וביטול', hebDate(ep.getDay() === 6 ? new HDate(ep.abs() - 1) : ep).replace(/\s*תש.*$/, ''))}
@@ -2969,6 +2969,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '11.12.2026 (6)', items: ['"מועדים" נקרא עכשיו "חגים ומועדים" – כי חנוכה ופורים הם לא מועד'], en: ['"Festivals" is now "Holidays and festivals", since Chanukah and Purim are not festivals'] },
   { d: '11.12.2026 (5)', items: ['עדכון מתוך האפליקציה בלי השאלה "להתקין?" של הטלפון (באנדרואיד 12 ומעלה, מהעדכון הבא), ואחריו הודעה "עודכן" לפתיחה מחדש'], en: ['Updating from inside the app without the phone\'s "Install?" question (Android 12 and later, from the next update), then an "Updated" notification to reopen it'] },
   { d: '11.12.2026 (4)', items: ['התפריט "כל התפילות" נקרא עכשיו "תפילות וכלים" ומחולק לשני חלקים: תפילות וברכות, ומועדים, זמנים וכלים'], en: ['The "All prayers" menu is now "Prayers & tools", in two parts: prayers and blessings, and holidays, times and tools'] },
   { d: '11.12.2026 (3)', items: ['הודעה על גרסה חדשה קופצת בכל כניסה לאפליקציה (גם כשחוזרים אליה מהרקע), ו״אחר כך״ דוחה רק ליום אחד'], en: ['A new version is announced every time you open the app (also when coming back to it), and “Later” only postpones it for a day'] },
