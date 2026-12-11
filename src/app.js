@@ -264,7 +264,7 @@ const P_SEFARD = {
       { t: (c) => (c.monthu && c.tachanun ? 'והוא רחום' : c.tachanun ? 'שומר ישראל' : 'חצי קדיש'), cond: '!hallel', p: [['Weekday Shacharit', 'For Monday & Thursday']], ranges: [[0, 1, 'never'], [2, 19, 'monthu&tachanun'], [20, 24, 'tachanun'], [30, 30, 'never']] },
       { t: 'קריאת התורה', cond: 'torah', p: [['Weekday Shacharit', 'Torah Reading']], reading: true },
       { t: 'אשרי ובא לציון', p: [['Weekday Shacharit', 'Ashrei']], ranges: [[1, 2, 'never'], [3, 3, '!noLamnatzeach'], [4, 4, 'never'], [16, 16, 'never']] },
-      { t: 'מוסף לראש חודש', cond: 'rc', p: [['Rosh Chodesh', 'Mussaf']] },
+      { t: 'מוסף לראש חודש', cond: 'rc', p: [['Rosh Chodesh', 'Mussaf']], unsmall: true },
       { t: 'שיר של יום', p: [['Weekday Shacharit', 'Beit Yaakov'], ['Weekday Shacharit', 'Song of the Day'], ['Weekday Shacharit', 'Barchi Nafshi', 'rc']] },
       { t: 'לדוד ה׳ אורי', cond: 'elul', p: [["Weekday Shacharit", "L'David Hashem"]], ranges: [[3, 99, 'never']] },
       { t: 'קוה ועלינו', p: [['Weekday Shacharit', 'Kaveh'], ['Weekday Shacharit', 'Aleinu']] },
@@ -661,6 +661,9 @@ async function renderPrayer(id) {
           }
         }
       }
+      // Nusach Sefard's Musaf comes with its markup broken: from Retzeh on, the prayer itself sits inside <small>
+      // (so it showed in tiny letters), and a section's name runs into its instruction ("כתרבחזרת הש״ץ")
+      if (part.unsmall) segs = segs.map(unSmall);
       // passages with no English of their own get one from the other nusachim or the Psalms
       if (showEn()) enSegs = segs.map((x, q) => (enSegs && enSegs[q]) || englishFor(x));
       const ranges = spec.ranges || part.ranges || [];
@@ -695,6 +698,19 @@ async function renderPrayer(id) {
   $('#jumpBtn').onclick = () => openJump(toc);
 }
 
+function unSmall(x) {
+  let s = String(x);
+  const text = s.replace(/<[^>]+>/g, '').trim();
+  // a name and its instruction: "כתר" + "בחזרת הש״ץ: אומרים כתר" → "כתר – בחזרת הש״ץ…"
+  s = s.replace(/^((?:<\/?small>\s*)+)([^<]{2,24}?)\s*<small>/, (m, a, t) => (t.trim() ? `${a}${t.trim()} – <small>` : m));
+  // the prayer itself (long, with vowels) loses the small letters wrapped around all of it
+  if (/^\s*<small>/.test(s) && /[\u05B0-\u05BC]/.test(text) && text.length > 60) {
+    while (/^\s*<small>/.test(s) && /<\/small>\s*$/.test(s)) s = s.replace(/^\s*<small>/, '').replace(/<\/small>\s*$/, '');
+  }
+  // "קו״ח:" and "חזן:" marks ran straight into the words after them
+  s = s.replace(/:\s*<\/small>(?=[^\s<])/g, ':</small> ').replace(/(קו"ח|חזן):(?=[^\s<])/g, '$1: ');
+  return s;
+}
 function evalPart(cond, ctx) {
   return cond.split('&').every((c) => (c[0] === '!' ? !ctx[c.slice(1)] : !!ctx[c]));
 }
@@ -2732,6 +2748,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '11.12.2026 (2)', items: ['מוסף לראש חודש (ספרד): התפילה בכתב רגיל ולא זעיר, וכותרות הכתר, מודים דרבנן ועל הניסים מופרדות מההוראה שאחריהן'], en: ['Musaf of Rosh Chodesh (Sefard): the prayer in normal size, not tiny, and the Keter, Modim DeRabanan and Al HaNisim titles separated from their instructions'] },
   { d: '11.12.2026', items: ['תוקן: בימים שאומרים הלל (ראש חודש, חנוכה) הופיע קדיש פעמיים לפני קריאת התורה, בנוסח ספרד ועדות המזרח'], en: ['Fixed: on Hallel days (Rosh Chodesh, Chanukah) Kaddish appeared twice before the Torah reading, in Sefard and Edot HaMizrach'] },
   { d: '10.12.2026 (15)', items: ['אבלות וקדיש: אפשר להזין את יום הפטירה בתאריך עברי, ונוסף סוף השבעה'], en: ['Mourning & Kaddish: the date of passing can be entered as a Hebrew date, and the end of Shiva was added'] },
   { d: '10.12.2026 (14)', items: ['תוקן: בחירת הלימודים היומיים בהגדרות לא נשמרה'], en: ['Fixed: choosing the daily learning in Settings was not saved'] },
