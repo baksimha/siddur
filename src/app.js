@@ -600,7 +600,6 @@ function hatSel() {
   const b = (v, l) => `<button type="button" data-hat="${v}" class="${S.hatima === v || (v === 'har' && S.hatima === 'both') ? 'on' : ''}">${l}</button>`;
   return `<div class="hatsel" role="group" aria-label="חתימת הברכות">${b('reg', 'חתימה רגילה')}${b('har', 'נוסח הר הבית')}</div>`;
 }
-const hatBar = () => `<div class="hatbar"><span>חתימה:</span>${hatSel()}</div>`;
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-hat]');
   if (!btn) return;
@@ -611,11 +610,7 @@ document.addEventListener('click', (e) => {
   if (both) both.dataset.hat = S.hatima === 'both' ? 'har' : 'both';
   if (both) both.textContent = S.hatima === 'both' ? '✓ מוצגות שתי החתימות (לבדיקה) – לחצו לביטול' : 'להציג את שתי החתימות זו לצד זו (לבדיקה)';
   // inside a prayer: draw it again in the new ending, at the same place
-  if (btn.closest('.hatbar')) {
-    const y = window.scrollY, t0 = Date.now();
-    route();
-    const iv = setInterval(() => { if ((document.querySelector('main .hatbar') && !document.querySelector('main .loading')) || Date.now() - t0 > 5000) { clearInterval(iv); setTimeout(() => window.scrollTo(0, y), 30); } }, 80);
-  }
+
 });
 
 async function renderPrayer(id) {
@@ -718,7 +713,7 @@ async function renderPrayer(id) {
     html += `<section id="${anchor}"><h2 class="ph">${title}</h2>${body}</section>`;
   }
   const banner = dayBanner(ctx);
-  $('main').innerHTML = hatBar() + (banner ? `<div class="banner">${banner}</div>` : '') + html + '<div class="end">תם ונשלם</div>';
+  $('main').innerHTML = (banner ? `<div class="banner">${banner}</div>` : '') + html + '<div class="end">תם ונשלם</div>';
   $('#jumpBtn').onclick = () => openJump(toc);
 }
 
@@ -1045,7 +1040,7 @@ async function renderOther(id) {
   const stopAt = segs.findIndex((x) => /^\s*דיני שכחה:?\s*$/.test(strip(x)));
   const pre = $('main').dataset.pre || '';
   delete $('main').dataset.pre;
-  $('main').innerHTML = hatBar() + pre + itemsToHtml(renderSegments(segs, ctx, S, { to: stopAt > 0 ? stopAt - 1 : undefined, omer: id === 'omer' ? ctx.omer : 0, en: enSegs && enSegs.length === segs.length ? enSegs : null }));
+  $('main').innerHTML = pre + itemsToHtml(renderSegments(segs, ctx, S, { to: stopAt > 0 ? stopAt - 1 : undefined, omer: id === 'omer' ? ctx.omer : 0, en: enSegs && enSegs.length === segs.length ? enSegs : null }));
   if (id === 'omer' && ctx.omer) $('main').insertAdjacentHTML('beforeend', omerButton(ctx.hd, ctx.omer));
 }
 
@@ -3008,7 +3003,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
-  { d: '11.12.2026 (8)', items: ['אפליקציה אחת לכולם: חתימת הברכות בנוסח הר הבית בלחיצה אחת – בראש ההגדרות, בראש כל תפילה, ובפתיחה הראשונה'], en: ['One app for everyone: the Temple Mount blessing endings in one tap – at the top of Settings, at the top of every prayer, and on first opening'] },
+  { d: '11.12.2026 (8)', items: ['אפליקציה אחת לכולם: חתימת הברכות בנוסח הר הבית בלחיצה אחת – בראש ההגדרות ובסיור של הפתיחה הראשונה'], en: ['One app for everyone: the Temple Mount blessing endings in one tap – at the top of Settings and in the first-opening tour'] },
   { d: '11.12.2026 (7)', items: ['בלימוד היומי המספרים מופיעים באותיות (פרק ט׳–י״א, נגעים ז׳:ה׳ – ח׳:א׳), ושם המסכת או הסימן כבר לא נחתך'], en: ['In the daily learning, numbers in Hebrew are shown as Hebrew numerals, and the tractate or siman no longer gets cut off'] },
   { d: '11.12.2026 (6)', items: ['"מועדים" נקרא עכשיו "חגים ומועדים" – כי חנוכה ופורים הם לא מועד'], en: ['"Festivals" is now "Holidays and festivals", since Chanukah and Purim are not festivals'] },
   { d: '11.12.2026 (5)', items: ['עדכון מתוך האפליקציה בלי השאלה "להתקין?" של הטלפון (באנדרואיד 12 ומעלה, מהעדכון הבא), ואחריו הודעה "עודכן" לפתיחה מחדש'], en: ['Updating from inside the app without the phone\'s "Install?" question (Android 12 and later, from the next update), then an "Updated" notification to reopen it'] },
@@ -3046,7 +3041,7 @@ const CHANGES = [
 ];
 const changesFor = () => CHANGES.filter((c) => !c.books || typeof renderBooks === 'function');
 const FEATURES = [
-  ['הר הבית', 'בחירה בלחיצה אחת בין חתימה רגילה לנוסח החתימות של הר הבית: "ברוך ה׳ אלוהי ישראל מן העולם ועד העולם" לפני כל חתימה, ועניית "ברוך שם כבוד מלכותו לעולם ועד". בהגדרות ובראש כל תפילה'],
+  ['הר הבית', 'בחירה בלחיצה אחת בין חתימה רגילה לנוסח החתימות של הר הבית: "ברוך ה׳ אלוהי ישראל מן העולם ועד העולם" לפני כל חתימה, ועניית "ברוך שם כבוד מלכותו לעולם ועד". בהגדרות'],
   ['תפילות', 'שחרית, מנחה וערבית בנוסח ספרד, אשכנז ועדות המזרח, מותאמות אוטומטית ליום: ראש חודש, חנוכה, פורים, תעניות, חול המועד, עשרת ימי תשובה, ספירת העומר, תחנון והלל'],
   ['בתוך התפילה', 'קפיצה לחלקים, חזרת הש״ץ מקופלת, הלכות מקופלות, קריאת התורה של היום, תרגום לאנגלית, כפתורי גודל כתב וסימנייה'],
   ['ברכות', 'ברכת המזון, ברכות הנהנין, הראייה והשמיעה עם חיפוש, תפילת הדרך ועוד'],
