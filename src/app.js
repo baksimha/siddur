@@ -260,7 +260,8 @@ const P_SEFARD = {
       { t: 'סליחות', cond: 'minorFast', fastSelichot: true },
       { t: 'אבינו מלכנו', cond: 'avinu', p: [['Weekday Shacharit', 'Avinu Malkeinu']] },
       { t: 'תחנון', cond: 'tachanun', p: [['Weekday Shacharit', 'Tachanun']] },
-      { t: (c) => (c.monthu && c.tachanun ? 'והוא רחום' : c.tachanun ? 'שומר ישראל' : 'חצי קדיש'), p: [['Weekday Shacharit', 'For Monday & Thursday']], ranges: [[0, 1, 'never'], [2, 19, 'monthu&tachanun'], [20, 24, 'tachanun'], [30, 30, 'never']] },
+      // after Hallel the kaddish was already said at its end, so no second half kaddish before the reading
+      { t: (c) => (c.monthu && c.tachanun ? 'והוא רחום' : c.tachanun ? 'שומר ישראל' : 'חצי קדיש'), cond: '!hallel', p: [['Weekday Shacharit', 'For Monday & Thursday']], ranges: [[0, 1, 'never'], [2, 19, 'monthu&tachanun'], [20, 24, 'tachanun'], [30, 30, 'never']] },
       { t: 'קריאת התורה', cond: 'torah', p: [['Weekday Shacharit', 'Torah Reading']], reading: true },
       { t: 'אשרי ובא לציון', p: [['Weekday Shacharit', 'Ashrei']], ranges: [[1, 2, 'never'], [3, 3, '!noLamnatzeach'], [4, 4, 'never'], [16, 16, 'never']] },
       { t: 'מוסף לראש חודש', cond: 'rc', p: [['Rosh Chodesh', 'Mussaf']] },
@@ -358,7 +359,7 @@ const P_EDOT = {
       { t: 'עמידה', p: [q([...ES, 'Amida'])], amidah: true },
       { t: 'הלל', cond: 'hallel', p: [q(['Rosh Hodesh', 'Hallel'], null, { to: 33 })], hallel: true },
       { t: 'סליחות', cond: 'minorFast', fastSelichot: true },
-      { t: 'וידוי ותחנון', p: [q([...ES, 'Vidui'])], ranges: [[1, 10, 'tachanun'], [11, 12, '!monthu'], [13, 32, 'monthu&tachanun'], [33, 33, 'monthu&tachanun']] },
+      { t: 'וידוי ותחנון', p: [q([...ES, 'Vidui'])], ranges: [[1, 10, 'tachanun'], [11, 12, '!monthu&!hallel'], [13, 32, 'monthu&tachanun'], [33, 33, 'monthu&tachanun']] },
       { t: 'קריאת התורה', cond: 'torah', p: [q([...ES, 'Torah Reading'])], reading: true },
       { t: 'אשרי ובא לציון', p: [q([...ES, 'Ashrei'], null, { ranges: [[4, 5, '!noLamnatzeach']] }), q([...ES, 'Uva LeSion'])] },
       { t: 'מוסף לראש חודש', cond: 'rc', p: [q(['Rosh Hodesh', 'Mussaf'])] },
@@ -2731,6 +2732,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '11.12.2026', items: ['תוקן: בימים שאומרים הלל (ראש חודש, חנוכה) הופיע קדיש פעמיים לפני קריאת התורה, בנוסח ספרד ועדות המזרח'], en: ['Fixed: on Hallel days (Rosh Chodesh, Chanukah) Kaddish appeared twice before the Torah reading, in Sefard and Edot HaMizrach'] },
   { d: '10.12.2026 (15)', items: ['אבלות וקדיש: אפשר להזין את יום הפטירה בתאריך עברי, ונוסף סוף השבעה'], en: ['Mourning & Kaddish: the date of passing can be entered as a Hebrew date, and the end of Shiva was added'] },
   { d: '10.12.2026 (14)', items: ['תוקן: בחירת הלימודים היומיים בהגדרות לא נשמרה'], en: ['Fixed: choosing the daily learning in Settings was not saved'] },
   { d: '10.12.2026 (13)', items: ['בדיקת העדכונים מוצאת את הגרסה החדשה גם כשיש הרבה גרסאות ישנות'], en: ['The update check finds the new version even among many old ones'] },

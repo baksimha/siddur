@@ -126,6 +126,7 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'תוקן: בימים שאומרים הלל (ראש חודש, חנוכה) הופיע קדיש פעמיים לפני קריאת התורה, בנוסח ספרד ועדות המזרח': 'Fixed: on Hallel days (Rosh Chodesh, Chanukah) Kaddish appeared twice before the Torah reading, in Sefard and Edot HaMizrach',
   'אבלות וקדיש: אפשר להזין את יום הפטירה בתאריך עברי, ונוסף סוף השבעה': 'Mourning & Kaddish: the date of passing can be entered as a Hebrew date, and the end of Shiva was added',
   'סוף השבעה': 'End of Shiva', 'תאריך עברי': 'Hebrew date', 'תאריך לועזי': 'Civil date', 'יום הפטירה (עברי)': 'Date of passing (Hebrew)', 'התאריך עוד לא הגיע': 'That date has not come yet',
   'היארצייט יתווסף לאירועים שלכם בלוח, עם תזכורת. השבעה והשלושים נמנים מיום הקבורה; כאן הם מחושבים מיום הפטירה. מנהגי הקדיש והאבלות שונים; שאלו רב.': 'The yahrzeit is added to your calendar events, with a reminder. Shiva and Shloshim are counted from the burial; here they are counted from the passing. Customs of Kaddish and mourning differ; ask a rabbi.',
