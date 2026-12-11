@@ -2763,7 +2763,58 @@ function showTour() {
   document.body.appendChild(d);
 }
 window.__tour = () => showTour();
+/* ---------------- this siddur moved into the one "סידור" app, where the Temple Mount endings are one tap ---------------- */
+async function mainApkUrl() {
+  try {
+    const r = await fetch('https://api.github.com/repos/baksimha/siddur/releases?per_page=100', { headers: { Accept: 'application/vnd.github+json' } });
+    const list = await r.json();
+    let best = null, bv = [-1, -1, -1];
+    for (const x of Array.isArray(list) ? list : []) {
+      if (!String(x.tag_name || '').startsWith('build-')) continue;
+      for (const a of x.assets || []) {
+        const m = String(a.name).match(/^siddur-(\d+)\.(\d+)\.(\d+)\.apk$/);
+        if (!m) continue;
+        const v = [+m[1], +m[2], +m[3]];
+        if (v[0] > bv[0] || (v[0] === bv[0] && (v[1] > bv[1] || (v[1] === bv[1] && v[2] > bv[2])))) { bv = v; best = a.browser_download_url; }
+      }
+    }
+    if (best && /^https:\/\/github\.com\//.test(best)) return best;
+  } catch (e) { /* offline */ }
+  return 'https://github.com/baksimha/siddur/releases';
+}
+function showMoveSheet() {
+  if (document.querySelector('.move-sheet')) return;
+  // keep the Temple Mount choice in the backup, even if it was never changed from the default
+  S.hatima = S.hatima || 'har';
+  save();
+  const d = document.createElement('div');
+  d.className = 'sheet-bg move-sheet';
+  d.innerHTML = `<div class="wn" role="dialog" aria-label="מעבר"><h2>הסידור עובר לאפליקציה אחת</h2>
+    <p>מעכשיו יש סידור אחד לכולם: <b>״סידור״</b>. נוסח הר הבית נמצא בו בלחיצה אחת – בראש ההגדרות ובראש כל תפילה – יחד עם כל מה שיש כאן, ועוד: ארון ספרים מלא (משנה, גמרא, רמב״ם, שולחן ערוך ועוד).</p>
+    <p>האפליקציה הזאת לא תתעדכן יותר. המעבר לוקח דקה:</p>
+    <ol class="move-steps"><li><button type="button" class="qbtn" data-mv="bk">1. שמירת גיבוי של ההגדרות</button><small>השמות לרפואה, הנוסח, הסימניות והלימוד</small></li>
+    <li><button type="button" class="qbtn" data-mv="get">2. הורדת ״סידור״ והתקנה</button></li>
+    <li>3. פותחים את ״סידור״ ← הגדרות ← <b>שחזור מגיבוי</b>, ובוחרים את הקובץ ששמרתם. נוסח הר הבית חוזר איתו.</li>
+    <li>4. אפשר למחוק את ״סידור להר הבית״.</li></ol>
+    <div class="wn-b"><button class="no" data-mv="later">אחר כך</button></div></div>`;
+  d.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-mv]');
+    if (!b) return;
+    if (b.dataset.mv === 'bk') makeBackup();
+    else if (b.dataset.mv === 'get') {
+      b.textContent = 'מוריד…';
+      const url = await mainApkUrl();
+      const n = NATIVE_APP;
+      try { if (n && n.openUrl) n.openUrl(url); else window.open(url, '_blank'); } catch (err) { window.open(url, '_blank'); }
+      b.textContent = '2. הורדת ״סידור״ והתקנה';
+    } else d.remove();
+  });
+  document.body.appendChild(d);
+}
+window.showMoveSheet = showMoveSheet;
 function showStartSheet() {
+  showMoveSheet();
+  if (true) return;
   let toured = false;
   try { toured = !!localStorage.getItem(TOUR_K); } catch (e) { toured = true; }
   if (!toured && !/^#(p-|s-|l-|azkara)/.test(location.hash)) showTour();
@@ -2775,6 +2826,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '11.12.2026 (8)', items: ['הסידור להר הבית עובר לאפליקציה אחת, ״סידור״, ונוסח הר הבית נמצא בה בלחיצה אחת'] },
   { d: '11.12.2026 (7)', items: ['בלימוד היומי המספרים מופיעים באותיות (פרק ט׳–י״א, נגעים ז׳:ה׳ – ח׳:א׳), ושם המסכת או הסימן כבר לא נחתך'], en: ['In the daily learning, numbers in Hebrew are shown as Hebrew numerals, and the tractate or siman no longer gets cut off'] },
   { d: '11.12.2026 (6)', items: ['"מועדים" נקרא עכשיו "חגים ומועדים" – כי חנוכה ופורים הם לא מועד'], en: ['"Festivals" is now "Holidays and festivals", since Chanukah and Purim are not festivals'] },
   { d: '11.12.2026 (5)', items: ['עדכון מתוך האפליקציה בלי השאלה "להתקין?" של הטלפון (באנדרואיד 12 ומעלה, מהעדכון הבא), ואחריו הודעה "עודכן" לפתיחה מחדש'], en: ['Updating from inside the app without the phone\'s "Install?" question (Android 12 and later, from the next update), then an "Updated" notification to reopen it'] },
@@ -3015,7 +3067,8 @@ function vibUntilText() {
 }
 function renderSettings() {
   page('הגדרות', `
-    <section class="card form">
+<section class="card"><h2>מעבר לאפליקציה ״סידור״</h2><p class="hint">הסידור הזה עובר לאפליקציה אחת עם נוסח הר הבית בלחיצה.</p><button type="button" class="qbtn" onclick="showMoveSheet()">איך עוברים</button></section>
+        <section class="card form">
       <label>שפה<select id="lang"><option value="he">עברית</option><option value="en">English</option></select></label>
       <label>נוסח<select id="nusach"><option value="sefard">ספרד</option><option value="ashkenaz">אשכנז</option><option value="edot">עדות המזרח</option></select>
         <small>קובע גם מתי מופיעות סליחות</small></label>
