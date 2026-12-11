@@ -126,6 +126,7 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'בלימוד היומי המספרים מופיעים באותיות (פרק ט׳–י״א, נגעים ז׳:ה׳ – ח׳:א׳), ושם המסכת או הסימן כבר לא נחתך': 'In the daily learning, numbers in Hebrew are shown as Hebrew numerals, and the tractate or siman no longer gets cut off',
   '"מועדים" נקרא עכשיו "חגים ומועדים" – כי חנוכה ופורים הם לא מועד': '"Festivals" is now "Holidays and festivals", since Chanukah and Purim are not festivals',
   'חגים ומועדים': 'Holidays and festivals', 'חגים, זמנים וכלים': 'Holidays, times and tools',
   'עדכון מתוך האפליקציה בלי השאלה "להתקין?" של הטלפון (באנדרואיד 12 ומעלה, מהעדכון הבא), ואחריו הודעה "עודכן" לפתיחה מחדש': 'Updating from inside the app without the phone\'s "Install?" question (Android 12 and later, from the next update), then an "Updated" notification to reopen it',
