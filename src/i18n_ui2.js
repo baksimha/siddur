@@ -126,6 +126,10 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'בהגדרות: ״בן חוץ לארץ – שני ימים טובים״ – כל הלוח (יום טוב שני, חול המועד, קריאת התורה, הפרשה, ותן טל ומטר) לפי חוץ לארץ': 'In Settings: "From abroad – two days of Yom Tov" – the whole calendar (second day of Yom Tov, Chol Hamoed, Torah reading, parsha, Tal Umatar) follows the Diaspora',
+  'בן חוץ לארץ – שני ימים טובים': 'From abroad – two days of Yom Tov',
+  'לוח החגים, יום טוב שני, חול המועד, קריאת התורה, הפרשה ו״ותן טל ומטר״ – לפי חוץ לארץ. זמני היום נשארים לפי העיר שנבחרה.': 'The holiday calendar, the second day of Yom Tov, Chol Hamoed, the Torah reading, the parsha and "Tal Umatar" follow the Diaspora. The zmanim stay by the chosen city.',
+  'הלוח לפי חוץ לארץ – שני ימים טובים': 'Calendar for the Diaspora – two days of Yom Tov', 'הלוח לפי ארץ ישראל': 'Calendar for Israel',
   'כך זה נראה בסידור, למשל בסוף ברכת ״אתה חונן״:': 'This is how it looks in the siddur, e.g. at the end of the "Atah Chonen" blessing:',
   'איך מסיימים כל ברכה בתפילה.': 'How every blessing in the prayers ends.',
   'אפליקציה אחת לכולם: חתימת הברכות בנוסח הר הבית בלחיצה אחת – בראש ההגדרות ובסיור של הפתיחה הראשונה': 'One app for everyone: the Temple Mount blessing endings in one tap – at the top of Settings and in the first-opening tour',

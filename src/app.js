@@ -5,7 +5,7 @@ import { parshiot } from '@hebcal/core';
 import { prepareEnglish, englishFor, addPairs } from './en_fill.js';
 import { FOODS, FOOD_CATS, RISHONA, RISHONA_SHORT, ACHRONA } from './foods.js';
 import { FOOD_EN } from './i18n_ui2.js';
-import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey, monthInfo, omerDay, MYLOC, setMyLoc, distKm, chametzTimes } from './cal.js';
+import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey, monthInfo, omerDay, MYLOC, setMyLoc, distKm, chametzTimes, setIsrael, isIsrael } from './cal.js';
 import { gematriya } from '@hebcal/core';
 import { renderSegments, strip, flatten, transformHtml } from './siddur.js';
 import { startTranslating, tr } from './i18n.js';
@@ -22,7 +22,8 @@ const DEFAULTS = {
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('siddur.settings') || '{}') }; } catch (e) { /* ignore */ }
 setMyLoc(S.myLoc);
-function save() { try { localStorage.setItem('siddur.settings', JSON.stringify(S)); } catch (e) { /* ignore */ } applyTheme(); }
+setIsrael(!S.chul);
+function save() { try { localStorage.setItem('siddur.settings', JSON.stringify(S)); } catch (e) { /* ignore */ } setIsrael(!S.chul); applyTheme(); }
 function applyTheme() {
   document.documentElement.classList.toggle('night', !!S.night);
   document.documentElement.classList.toggle('n-edot', S.nusach === 'edot');
@@ -710,14 +711,14 @@ async function renderPrayer(id) {
       const at = part.reading && !readDone ? items.findIndex((it) => /בחר בנו מכל העמים ונתן לנו את תורתו/.test(strip(it.html || '').replace(/[\u0591-\u05C7]/g, ''))) : -1;
       if (at >= 0) {
         let rd = '';
-        try { rd = await readingHtml(getLeyningOnDate(ctx.hd, true)); } catch (e) { /* no reading */ }
+        try { rd = await readingHtml(getLeyningOnDate(ctx.hd, isIsrael())); } catch (e) { /* no reading */ }
         body += itemsToHtml(items.slice(0, at + 1)) + rd + itemsToHtml(items.slice(at + 1));
         readDone = true;
       } else body += itemsToHtml(part.amidah ? groupRepetition(items) : items);
       if (part.omer && ctx.omer) body += omerButton(ctx.hd, ctx.omer);
     }
     if (part.reading && !readDone) {
-      try { body += await readingHtml(getLeyningOnDate(ctx.hd, true)); } catch (e) { /* no reading */ }
+      try { body += await readingHtml(getLeyningOnDate(ctx.hd, isIsrael())); } catch (e) { /* no reading */ }
     }
     if (!/class="tx/.test(body)) continue;
     const anchor = 'sec' + n++;
@@ -1287,7 +1288,7 @@ async function renderHaftara() {
   page('הפטרת השבוע', '<p class="loading">טוען…</p>', { back: '#menu', nav: false, cls: 'reading' });
   let d = new HDate(NOW());
   while (d.getDay() !== 6) d = d.next();
-  const ley = getLeyningOnDate(d, true);
+  const ley = getLeyningOnDate(d, isIsrael());
   if (!ley || !ley.haft) { $('main').innerHTML = '<p class="empty">לא נמצאה הפטרה לשבת הקרובה.</p>'; return; }
   const parts = Array.isArray(ley.haft) ? ley.haft : [ley.haft];
   await Promise.all(parts.map((p) => loadBook((p.k))));
@@ -1314,10 +1315,10 @@ function nextShabbat() {
 
 function renderTorahMenu() {
   const shab = nextShabbat();
-  const ley = getLeyningOnDate(shab, true);
+  const ley = getLeyningOnDate(shab, isIsrael());
   const cur = ley && ley.parsha ? ley.parsha.join('-') : null;
   const todayHd = nowHDate(S.city, NOW()).hd;
-  const today = getLeyningOnDate(todayHd, true);
+  const today = getLeyningOnDate(todayHd, isIsrael());
   // the weekday reading is part of the weekly parasha (and appears in Shacharit), so show it only when it is a different reading (Rosh Chodesh, fast, festival)
   const todayName = today && today.name && today.name.he;
   const todayTile = today && (today.weekday || today.fullkriyah) && todayHd.getDay() !== 6 && todayName && !(ley && ley.name && ley.name.he === todayName)
@@ -1335,7 +1336,7 @@ function renderTorahMenu() {
 async function renderParasha(name) {
   page('קריאת התורה', '<p class="loading">טוען…</p>', { back: '#torah', nav: false, cls: 'reading' });
   let ley;
-  try { ley = name === 'today' ? getLeyningOnDate(nowHDate(S.city, NOW()).hd, true) : getLeyningForParsha(name); } catch (e) { ley = null; }
+  try { ley = name === 'today' ? getLeyningOnDate(nowHDate(S.city, NOW()).hd, isIsrael()) : getLeyningForParsha(name); } catch (e) { ley = null; }
   if (!ley) { $('main').innerHTML = '<p class="empty">לא נמצאה קריאה.</p>'; return; }
   const shabbat = name !== 'today';
   const mode = S.torahMode || 'regular';
@@ -2268,6 +2269,7 @@ function cleanSettings(o) {
     switch (k) {
       case 'city': out.city = v === MYLOC || CITIES.some((c) => c[0] === v) ? v : DEFAULTS.city; break;
       case 'purim': out.purim = bkOne(v, ['auto', '14', '15', 'both'], 'auto'); break;
+      case 'chul': out.chul = v === true; break;
       case 'nusach': out.nusach = bkOne(v, ['sefard', 'ashkenaz', 'edot'], 'sefard'); break;
       case 'lang': out.lang = bkOne(v, ['he', 'en'], 'he'); break;
       case 'gender': out.gender = bkOne(v, ['m', 'f'], 'm'); break;
@@ -3016,6 +3018,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '11.12.2026 (9)', items: ['בהגדרות: ״בן חוץ לארץ – שני ימים טובים״ – כל הלוח (יום טוב שני, חול המועד, קריאת התורה, הפרשה, ותן טל ומטר) לפי חוץ לארץ'], en: ['In Settings: "From abroad – two days of Yom Tov" – the whole calendar (second day of Yom Tov, Chol Hamoed, Torah reading, parsha, Tal Umatar) follows the Diaspora'] },
   { d: '11.12.2026 (8)', items: ['אפליקציה אחת לכולם: חתימת הברכות בנוסח הר הבית בלחיצה אחת – בראש ההגדרות ובסיור של הפתיחה הראשונה'], en: ['One app for everyone: the Temple Mount blessing endings in one tap – at the top of Settings and in the first-opening tour'] },
   { d: '11.12.2026 (7)', items: ['בלימוד היומי המספרים מופיעים באותיות (פרק ט׳–י״א, נגעים ז׳:ה׳ – ח׳:א׳), ושם המסכת או הסימן כבר לא נחתך'], en: ['In the daily learning, numbers in Hebrew are shown as Hebrew numerals, and the tractate or siman no longer gets cut off'] },
   { d: '11.12.2026 (6)', items: ['"מועדים" נקרא עכשיו "חגים ומועדים" – כי חנוכה ופורים הם לא מועד'], en: ['"Festivals" is now "Holidays and festivals", since Chanukah and Purim are not festivals'] },
@@ -3272,6 +3275,8 @@ function renderSettings() {
         <small>לזמני היום, לתחילת היום העברי ולפורים</small></label>
       <label>פורים<select id="purim">
         <option value="auto">לפי העיר</option><option value="14">י״ד אדר</option><option value="15">ט״ו אדר (ירושלים)</option><option value="both">שניהם</option></select></label>
+      <label class="sw"><span>בן חוץ לארץ – שני ימים טובים</span><input type="checkbox" id="chul" ${S.chul ? 'checked' : ''}></label>
+      <small>לוח החגים, יום טוב שני, חול המועד, קריאת התורה, הפרשה ו״ותן טל ומטר״ – לפי חוץ לארץ. זמני היום נשארים לפי העיר שנבחרה.</small>
     </section>
     <section class="card form redb">
       <h2>${icon('heart', 18)} שמות לרפואה</h2>
@@ -3357,6 +3362,7 @@ function renderSettings() {
     S.city = e.target.value; save(); pushWidget(); if (notifOn()) scheduleReminders();
   };
   $('#purim').onchange = (e) => { S.purim = e.target.value; save(); };
+  $('#chul').onchange = (e) => { S.chul = e.target.checked; save(); try { scheduleReminders(); } catch (err) { /* later */ } try { pushWidget(); } catch (err) { /* later */ } toast(S.chul ? 'הלוח לפי חוץ לארץ – שני ימים טובים' : 'הלוח לפי ארץ ישראל'); };
   $('#names').oninput = (e) => { S.names = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean); save(); };
   ['censor', 'night', 'notes', 'taamim', 'trans'].forEach((k) => { $('#' + k).onchange = (e) => { S[k] = e.target.checked; save(); }; });
   $('#censor').addEventListener('change', () => { const y = window.scrollY; renderSettings(); window.scrollTo(0, y); });

@@ -73,8 +73,8 @@ export function zmanim(city, date) {
   const sunset = z.sunset();
   // Friday and the eve of a festival: candle lighting (Jerusalem 40 minutes before sunset, Haifa 30, elsewhere 20)
   const hd = new HDate(date);
-  const erev = date.getDay() === 5 || (HebrewCalendar.getHolidaysOnDate(hd.next(), true) || []).some((e) => e.getFlags() & flags.CHAG);
-  const chag = date.getDay() === 6 || (HebrewCalendar.getHolidaysOnDate(hd, true) || []).some((e) => e.getFlags() & flags.CHAG);
+  const erev = date.getDay() === 5 || (HebrewCalendar.getHolidaysOnDate(hd.next(), IL) || []).some((e) => e.getFlags() & flags.CHAG);
+  const chag = date.getDay() === 6 || (HebrewCalendar.getHolidaysOnDate(hd, IL) || []).some((e) => e.getFlags() & flags.CHAG);
   const offs = /ירושלים/.test(c.name || city) ? 40 : /חיפה/.test(c.name || city) ? 30 : 20;
   if (erev && sunset && !isNaN(sunset)) rows.push(['הדלקת נרות', new Date(sunset.getTime() - offs * 60000)]);
   rows.push(['שקיעה', sunset]);
@@ -156,7 +156,26 @@ export function selichotKey(hd) {
   return names[Math.min(n, 6)];
 }
 
+// Israel or the Diaspora (a visitor from abroad keeps two days of Yom Tov): holidays, Torah reading, parsha and tal umatar follow it
+let IL = true;
+export function setIsrael(v) { IL = v !== false; }
+export const isIsrael = () => IL;
+
+// Diaspora: "ותן טל ומטר" from Maariv of 4 December (5 December before a civil leap year) until Pesach
+function talUmatarChul(hd) {
+  const m = hd.getMonth(), d = hd.getDate();
+  if (m === M.NISAN) return d < 15;
+  if (m > M.NISAN && m < M.TISHREI) return false;
+  if (m === M.TISHREI) return false;
+  const g = hd.greg(); // the daytime date; the evening before already counts
+  const y = g.getFullYear(), mo = g.getMonth(), dd = g.getDate();
+  if (mo >= 0 && mo <= 4) return true; // January to Pesach
+  const leapNext = ((y + 1) % 4 === 0 && (y + 1) % 100 !== 0) || (y + 1) % 400 === 0;
+  return mo === 11 && dd >= (leapNext ? 6 : 5);
+}
+
 function talUmatarIL(hd) {
+  if (!IL) return talUmatarChul(hd);
   const m = hd.getMonth();
   const d = hd.getDate();
   if (m === M.CHESHVAN) return d >= 7;
@@ -185,8 +204,7 @@ export function omerDay(hd) {
 // Build the set of flags for a Hebrew day.
 // prayer: 'shacharit' | 'mincha' | 'maariv' | null
 export function dayCtx(hd, opts = {}) {
-  const il = true;
-  const evs = eventsOn(hd, il);
+  const evs = eventsOn(hd, IL);
   const descs = evs.map((e) => e.getDesc());
   const has = (f) => evs.some((e) => e.getFlags() & f);
   const m = hd.getMonth();
@@ -345,7 +363,7 @@ export function evalCond(c, ctx) {
 export function monthInfo(hy, hm, locale = 'he-x-NoNikud') {
   const first = new HDate(1, hm, hy);
   const len = first.daysInMonth();
-  const evs = HebrewCalendar.calendar({ start: first, end: new HDate(len, hm, hy), il: true, sedrot: true, omer: false, shabbatMevarchim: true });
+  const evs = HebrewCalendar.calendar({ start: first, end: new HDate(len, hm, hy), il: IL, sedrot: true, omer: false, shabbatMevarchim: true });
   const days = {};
   for (const e of evs) {
     const d = e.getDate().getDate();
