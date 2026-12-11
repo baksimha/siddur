@@ -2790,7 +2790,7 @@ function showMoveSheet() {
   const d = document.createElement('div');
   d.className = 'sheet-bg move-sheet';
   d.innerHTML = `<div class="wn" role="dialog" aria-label="מעבר"><h2>הסידור עובר לאפליקציה אחת</h2>
-    <p>מעכשיו יש סידור אחד לכולם: <b>״סידור״</b>. נוסח הר הבית נמצא בו בלחיצה אחת – בראש ההגדרות ובראש כל תפילה – יחד עם כל מה שיש כאן, ועוד: ארון ספרים מלא (משנה, גמרא, רמב״ם, שולחן ערוך ועוד).</p>
+    <p>מעכשיו יש סידור אחד לכולם: <b>״סידור״</b>. נוסח הר הבית נמצא בו בלחיצה אחת בראש ההגדרות, יחד עם כל מה שיש כאן, ועוד: ארון ספרים מלא (משנה, גמרא, רמב״ם, שולחן ערוך ועוד).</p>
     <p>האפליקציה הזאת לא תתעדכן יותר. המעבר לוקח דקה:</p>
     <ol class="move-steps"><li><button type="button" class="qbtn" data-mv="bk">1. שמירת גיבוי של ההגדרות</button><small>השמות לרפואה, הנוסח, הסימניות והלימוד</small></li>
     <li><button type="button" class="qbtn" data-mv="get">2. הורדת ״סידור״ והתקנה</button></li>
