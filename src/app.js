@@ -756,12 +756,27 @@ function psalmsHe(t) {
     .replace(/(\d+)-(\d+)/, (_, a, b) => `${g(a)}–${g(b)}`)
     .replace(/\d+/g, (n) => g(n));
 }
+// the learning tracks come with ordinary digits ("נגעים 7:5-8:1", "פרק 9-11"): in Hebrew they get Hebrew numerals
+function heNums(t) {
+  const g = (n) => gematriya(+n);
+  return String(t)
+    .replace(/(\d+)[:.](\d+)-(\d+)[:.](\d+)/g, (_, a, b, c, d) => (a === c ? `${g(a)}:${g(b)}–${g(d)}` : `${g(a)}:${g(b)} – ${g(c)}:${g(d)}`))
+    .replace(/(\d+)[:.](\d+)-(\d+)/g, (_, a, b, c) => `${g(a)}:${g(b)}–${g(c)}`)
+    .replace(/(\d+)[:.](\d+)/g, (_, a, b) => `${g(a)}:${g(b)}`)
+    .replace(/(\d+)-(\d+)/g, (_, a, b) => `${g(a)}–${g(b)}`)
+    .replace(/\d+/g, (n) => g(n))
+    .replace(/([\u05D0-\u05EA\u05F3\u05F4])-(?=[\u05D0-\u05EA])/g, '$1–');
+}
+const LEARN_HE = [[/Dirshu Amud HaYomi/g, 'עמוד יומי (דרשו)'], [/Kitzur Shulchan Arukh/g, 'קיצור שולחן ערוך'], [/Arukh HaShulchan/g, 'ערוך השולחן'],
+  [/Book II\b/g, 'חלק ב׳'], [/Book I\b/g, 'חלק א׳'], [/Daf Yomi/g, 'דף יומי'], [/Mishna Yomi/g, 'משנה יומית'], [/Chofetz Chaim/g, 'חפץ חיים'], [/Shemirat HaLashon/g, 'שמירת הלשון']];
+function learnName(key, ev) {
+  let t = ev ? ev.render(S.lang === 'en' ? 'en' : 'he') : '';
+  if (S.lang !== 'en') for (const [re, he] of LEARN_HE) t = t.replace(re, he);
+  if (S.lang === 'en') return t.replace(/-E$/, '–end');
+  return key === 'psalms' ? psalmsHe(t) : heNums(t);
+}
 function learningLine(key, hd) {
-  try {
-    const ev = DailyLearning.lookup(key, hd, true);
-    const t = ev ? ev.render(S.lang === 'en' ? 'en' : 'he') : '';
-    return key === 'psalms' && S.lang !== 'en' ? psalmsHe(t) : t;
-  } catch (e) { return ''; }
+  try { return learnName(key, DailyLearning.lookup(key, hd, true)); } catch (e) { return ''; }
 }
 
 const DEDICATION = { title: 'לעילוי נשמת', rel: 'סבי', name: 'יהודה בן ר׳ נפתלי הרץ\u00A0ז״ל', date: 'נלב״ע ח׳ באלול תש״ס (2000)', end: 'תנצב״ה' };
@@ -791,7 +806,7 @@ function renderHome() {
   if (ctx.torah || dayCtx(ctx.hd, { prayer: 'shacharit' }).torah) row('scroll', 'orange', 'קריאת התורה', 'בשחרית', false, '#p-shacharit');
   const ps = learningLine('psalms', civil);
   row('book', 'green', 'תהילים יומי', ps.replace(/^תְּהִלִּים\s*/, '') || '—', false, '#tehillim-day');
-  if (S.learning.includes('dirshudafhalacha')) row('scroll', 'purple', 'משנה ברורה יומי', learningLine('dirshudafhalacha', civil).replace(/^.*?:\s*/, ''), false, '#learn');
+  if (S.learning.includes('dirshudafhalacha')) row('scroll', 'purple', 'משנה ברורה יומי', learningLine('dirshudafhalacha', civil).replace(/^[^:]*:\s+/, ''), false, '#learn');
 
   // special buttons that appear only when relevant
   const special = [];
@@ -1367,7 +1382,7 @@ async function renderLearn() {
   const hd = new HDate(NOW());
   const rows = S.learning.map((k) => {
     const name = (LEARN.find((x) => x[0] === k) || [k, k])[1];
-    const v = learningLine(k, hd).replace(/^.*?:\s*/, '');
+    const v = learningLine(k, hd).replace(/^[^:]*:\s+/, '').replace(/^קיצור שולחן ערוך\s+/, 'סימן ');
     const href = k === 'dirshudafhalacha' ? '#mb' : k === 'psalms' ? '#tehillim-day' : '#l-' + k;
     return `<div class="lrow"><a href="${href}" class="row" style="--c:#A855F7;--t:#FAF5FF"><span class="ri">${icon('book', 18)}</span><span class="rl">${name}</span><span class="rv">${esc(v)}</span></a><button type="button" class="lchk${learned(k) ? ' on' : ''}" data-learn="${k}" aria-label="למדתי">✓</button></div>`;
   });
@@ -1405,7 +1420,7 @@ async function renderLearnItem(k) {
   try { ev = DailyLearning.lookup(k, hd, true); } catch (e) { ev = null; }
   if (!ev) { $('main').innerHTML = '<p class="empty">אין לימוד היום במסלול הזה.</p>'; return; }
   const idx = await load('learn_index');
-  let h = `<div class="banner">${esc(ev.render('he'))}</div>`;
+  let h = `<div class="banner">${esc(learnName(k, ev))}</div>`;
   const desc = ev.getDesc();
   try {
     if (k === 'dafyomi' || k === 'dirshuamudyomi') {
@@ -1499,7 +1514,7 @@ async function renderMB() {
   if (!ev || !ev.reading) { $('main').innerHTML = '<p class="empty">אין לימוד היום.</p>'; return; }
   const [s1, f1] = ev.reading.b.split(':').map(Number);
   const [s2, f2] = (ev.reading.e || ev.reading.b).split(':').map(Number);
-  let h = `<div class="banner">${esc(ev.render('he'))}</div>`;
+  let h = `<div class="banner">${esc(learnName('dirshudafhalacha', ev))}</div>`;
   for (let s = s1; s <= s2; s++) {
     const chunk = await load('mb_' + Math.floor((s - 1) / 25));
     const sim = chunk[s] || [];
@@ -2760,6 +2775,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '11.12.2026 (7)', items: ['בלימוד היומי המספרים מופיעים באותיות (פרק ט׳–י״א, נגעים ז׳:ה׳ – ח׳:א׳), ושם המסכת או הסימן כבר לא נחתך'], en: ['In the daily learning, numbers in Hebrew are shown as Hebrew numerals, and the tractate or siman no longer gets cut off'] },
   { d: '11.12.2026 (6)', items: ['"מועדים" נקרא עכשיו "חגים ומועדים" – כי חנוכה ופורים הם לא מועד'], en: ['"Festivals" is now "Holidays and festivals", since Chanukah and Purim are not festivals'] },
   { d: '11.12.2026 (5)', items: ['עדכון מתוך האפליקציה בלי השאלה "להתקין?" של הטלפון (באנדרואיד 12 ומעלה, מהעדכון הבא), ואחריו הודעה "עודכן" לפתיחה מחדש'], en: ['Updating from inside the app without the phone\'s "Install?" question (Android 12 and later, from the next update), then an "Updated" notification to reopen it'] },
   { d: '11.12.2026 (4)', items: ['התפריט "כל התפילות" נקרא עכשיו "תפילות וכלים" ומחולק לשני חלקים: תפילות וברכות, ומועדים, זמנים וכלים'], en: ['The "All prayers" menu is now "Prayers & tools", in two parts: prayers and blessings, and holidays, times and tools'] },
