@@ -600,12 +600,25 @@ function hatSel() {
   const b = (v, l) => `<button type="button" data-hat="${v}" class="${S.hatima === v || (v === 'har' && S.hatima === 'both') ? 'on' : ''}">${l}</button>`;
   return `<div class="hatsel" role="group" aria-label="חתימת הברכות">${b('reg', 'חתימה רגילה')}${b('har', 'נוסח הר הבית')}</div>`;
 }
+// an example of one blessing (end of "אתה חונן") in the chosen ending
+function hatDemo() {
+  const end = 'בָּרוּךְ אַתָּה ה׳, חוֹנֵן הַדָּעַת.';
+  const pre = 'בָּרוּךְ (אַתָּה) ה׳ אֱלֹהֵי יִשְׂרָאֵל מִן הָעוֹלָם וְעַד הָעוֹלָם';
+  const ans = 'בָּרוּךְ שֵׁם כְּבוֹד מַלְכוּתוֹ לְעוֹלָם וָעֶד';
+  let h;
+  if (S.hatima === 'har') h = `<span class="har">${pre}</span> ${end}<span class="har-ans">העונה אומר: <span class="har">${ans}</span></span>`;
+  else if (S.hatima === 'both') h = `<span class="har alt">[${pre}]</span> ${end}<span class="har-ans">העונה אומר: אָמֵן · <span class="har">בנוסח הר הבית: ${ans}</span></span>`;
+  else h = `${end}<span class="har-ans reg-ans">העונה אומר: אָמֵן</span>`;
+  return `<small>כך זה נראה בסידור, למשל בסוף ברכת ״אתה חונן״:</small><p class="tx">${h}</p>`;
+}
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-hat]');
   if (!btn) return;
   S.hatima = btn.dataset.hat;
   save();
   document.querySelectorAll('.hatsel [data-hat]').forEach((x) => x.classList.toggle('on', x.dataset.hat === S.hatima || (x.dataset.hat === 'har' && S.hatima === 'both')));
+  const demo = document.querySelector('.hat-demo');
+  if (demo) demo.innerHTML = hatDemo();
   const both = document.querySelector('.hat-both');
   if (both) both.dataset.hat = S.hatima === 'both' ? 'har' : 'both';
   if (both) both.textContent = S.hatima === 'both' ? '✓ מוצגות שתי החתימות (לבדיקה) – לחצו לביטול' : 'להציג את שתי החתימות זו לצד זו (לבדיקה)';
@@ -3244,8 +3257,10 @@ function vibUntilText() {
 }
 function renderSettings() {
   page('הגדרות', `
-    <section class="card hat-card"><h2>חתימת הברכות</h2>${hatSel()}
-      <p class="hint">בנוסח הר הבית: ״בָּרוּךְ (אַתָּה) ה׳ אֱלֹהֵי יִשְׂרָאֵל מִן הָעוֹלָם וְעַד הָעוֹלָם״ לפני החתימה, ועונים ״בָּרוּךְ שֵׁם כְּבוֹד מַלְכוּתוֹ לְעוֹלָם וָעֶד״ במקום אמן. מסומן בזהב.</p>
+    <section class="card hat-card"><h2>חתימת הברכות</h2>
+      <p class="hint">איך מסיימים כל ברכה בתפילה. <b>חתימה רגילה</b> – כמו בכל סידור: ״ברוך אתה ה׳…״ ועונים אמן. <b>נוסח הר הבית</b> – לפני החתימה מוסיפים ״ברוך ה׳ אלוהי ישראל מן העולם ועד העולם״, ועונים ״ברוך שם כבוד מלכותו לעולם ועד״ במקום אמן (מסומן בזהב).</p>
+      ${hatSel()}
+      <div class="hat-demo">${hatDemo()}</div>
       <button type="button" class="hat-both" data-hat="${S.hatima === 'both' ? 'har' : 'both'}">${S.hatima === 'both' ? '✓ מוצגות שתי החתימות (לבדיקה) – לחצו לביטול' : 'להציג את שתי החתימות זו לצד זו (לבדיקה)'}</button></section>
     <section class="card form">
       <label>שפה<select id="lang"><option value="he">עברית</option><option value="en">English</option></select></label>

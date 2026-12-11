@@ -126,6 +126,8 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'כך זה נראה בסידור, למשל בסוף ברכת ״אתה חונן״:': 'This is how it looks in the siddur, e.g. at the end of the "Atah Chonen" blessing:',
+  'איך מסיימים כל ברכה בתפילה.': 'How every blessing in the prayers ends.',
   'אפליקציה אחת לכולם: חתימת הברכות בנוסח הר הבית בלחיצה אחת – בראש ההגדרות ובסיור של הפתיחה הראשונה': 'One app for everyone: the Temple Mount blessing endings in one tap – at the top of Settings and in the first-opening tour',
   'חתימת הברכות': 'Blessing endings', 'חתימה רגילה': 'Regular ending', 'נוסח הר הבית': 'Temple Mount version', 'חתימה:': 'Ending:',
   'להציג את שתי החתימות זו לצד זו (לבדיקה)': 'Show both endings side by side (for checking)', '✓ מוצגות שתי החתימות (לבדיקה) – לחצו לביטול': '✓ Both endings are shown (for checking) – tap to cancel',
