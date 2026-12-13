@@ -1582,6 +1582,7 @@ function renderBooks() {
       ${tile('#rambam', 'book', 'sky', 'רמב״ם', 'משנה תורה')}
       ${tile('#sa', 'scroll', 'purple', 'שולחן ערוך', 'ארבעה חלקים')}
       ${tile('#chinuch', 'book', 'green', 'ספר החינוך', 'תרי״ג מצוות')}
+      ${tile('#bih', 'scroll', 'amber', 'בן איש חי', 'הלכות לפי פרשות השבוע')}
       ${tile('#msy', 'heart', 'pink', 'מסילת ישרים', 'לרמח״ל')}
       ${tile('#otz', 'heart', 'red', 'אורחות צדיקים', 'שערי המידות')}
       ${tile('#bookmarks', 'bookmark', 'amber', 'הסימניות שלי', 'מקומות ששמרת')}
@@ -1752,6 +1753,51 @@ async function renderChinuch(b) {
   if (!m) { const t = await load('chinuch_i'); $('main').innerHTML = paras(t.l) + paras(t.i) + pagerOf(0, 613, (i) => `#chn-${i}`, 'מצווה', 0); return; }
   const t = await load('chinuch_' + Math.floor((m - 1) / 100));
   $('main').innerHTML = paras(t[(m - 1) % 100]) + pagerOf(m, 613, (i) => `#chn-${i}`, 'מצווה', 0);
+}
+
+// Ben Ish Chai (Rabbi Yosef Chaim of Baghdad): two years of halachot by the weekly parasha, and the derashot
+// #bih · #bih-1 / #bih-2 / #bih-d (lists) · #bih-1.5 (a parasha) · #bih-i (the introduction)
+function bihThisWeek() {
+  try { const ley = getLeyningOnDate(nextShabbat(), isIsrael()); return ley && ley.parsha ? ley.parsha : []; } catch (e) { return []; }
+}
+const bihIsThisWeek = (key, wk) => wk.length && (key === wk.join(' ') || wk.includes(key) || key.split(' ').some((k) => wk.includes(k)));
+async function renderBenIshHai(b) {
+  const PARTS = { 1: ['הלכות שנה א׳', 'bih_1'], 2: ['הלכות שנה ב׳', 'bih_2'], d: ['דרשות', 'bih_d'] };
+  const wk = bihThisWeek();
+  if (b === '') {
+    page('בן איש חי', '<p class="loading">טוען…</p>', { back: '#books', nav: 'books' });
+    const [y1, y2] = await Promise.all([load('bih_1'), load('bih_2')]);
+    const now = [['1', y1], ['2', y2]].map(([k, y]) => { const i = y.findIndex((x) => bihIsThisWeek(x[0], wk)); return i < 0 ? '' : `<a href="#bih-${k}.${i + 1}">${PARTS[k][0]} · פרשת ${esc(y[i][1])}</a>`; }).join('');
+    $('main').innerHTML = `${now ? `<section class="card"><h2>של השבוע</h2><div class="list">${now}</div></section>` : ''}
+      <section class="card"><div class="list"><a href="#bih-1">הלכות שנה א׳<small>לפי פרשות השבוע, וגם הלכות חנוכה</small></a><a href="#bih-2">הלכות שנה ב׳</a><a href="#bih-d">דרשות על הפרשה</a><a href="#bih-i">הקדמה</a></div></section>
+      <p class="hint">מאת רבי יוסף חיים מבגדאד. הטקסט מספריא.</p>`;
+    return;
+  }
+  const [part, n] = b.split('.');
+  if (part === 'i') {
+    const t = await load('bih_d');
+    page('בן איש חי · הקדמה', paras(t.i), { back: '#bih', nav: false, cls: 'reading' });
+    return;
+  }
+  const P = PARTS[part];
+  if (!P) { location.hash = '#bih'; return; }
+  if (!n) page(`בן איש חי · ${P[0]}`, '<p class="loading">טוען…</p>', { back: '#bih', nav: 'books' });
+  const raw = await load(P[1]);
+  const list = part === 'd' ? raw.d : raw;
+  if (!n) {
+    $('main').innerHTML = `<section class="card"><div class="list">${list.map((x, i) => `<a href="#bih-${part}.${i + 1}"${bihIsThisWeek(x[0], wk) ? ' class="cur"' : ''}>${/^הלכות/.test(x[1]) ? esc(x[1]) : 'פרשת ' + esc(x[1])}${bihIsThisWeek(x[0], wk) ? '<small>הפרשה של השבוע</small>' : ''}</a>`).join('')}</div></section>`;
+    return;
+  }
+  const i = Math.max(1, Math.min(list.length, +n || 1));
+  const x = list[i - 1];
+  const title = /^הלכות/.test(x[1]) ? x[1] : 'פרשת ' + x[1];
+  let h;
+  if (part === 'd') h = paras(x[2]);
+  else {
+    h = (x[2].length ? `<details class="hal"><summary><b>פתיחה</b> לפרשה</summary>${paras(x[2])}</details>` : '') +
+      x[3].map((hal, k) => `<h3 class="sh">${gematriya(k + 1)}</h3>${paras(hal)}`).join('');
+  }
+  page(`בן איש חי · ${esc(title)}`, `<div class="banner">${esc(P[0])} · ${esc(title)}</div>` + h + pagerOf(i, list.length, (j) => `#bih-${part}.${j}`, part === 'd' ? 'דרשה' : 'פרשה'), { back: '#bih-' + part, nav: false, cls: 'reading' });
 }
 
 // Mesilat Yesharim and Orchot Tzadikim
@@ -3018,6 +3064,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '13.12.2026', items: ['ארון הספרים: בן איש חי – הלכות שנה א׳ ושנה ב׳ לפי פרשות השבוע, הדרשות וההקדמה, עם קיצור דרך לפרשה של השבוע'], en: ['Books: Ben Ish Chai – halachot of the 1st and 2nd year by the weekly parasha, the derashot and the introduction, with a shortcut to the parasha of this week'] },
   { d: '11.12.2026 (9)', items: ['בהגדרות: ״בן חוץ לארץ – שני ימים טובים״ – כל הלוח (יום טוב שני, חול המועד, קריאת התורה, הפרשה, ותן טל ומטר) לפי חוץ לארץ'], en: ['In Settings: "From abroad – two days of Yom Tov" – the whole calendar (second day of Yom Tov, Chol Hamoed, Torah reading, parsha, Tal Umatar) follows the Diaspora'] },
   { d: '11.12.2026 (8)', items: ['אפליקציה אחת לכולם: חתימת הברכות בנוסח הר הבית בלחיצה אחת – בראש ההגדרות ובסיור של הפתיחה הראשונה'], en: ['One app for everyone: the Temple Mount blessing endings in one tap – at the top of Settings and in the first-opening tour'] },
   { d: '11.12.2026 (7)', items: ['בלימוד היומי המספרים מופיעים באותיות (פרק ט׳–י״א, נגעים ז׳:ה׳ – ח׳:א׳), ושם המסכת או הסימן כבר לא נחתך'], en: ['In the daily learning, numbers in Hebrew are shown as Hebrew numerals, and the tractate or siman no longer gets cut off'] },
@@ -3432,6 +3479,7 @@ function route() {
     if (a === 'sas') return renderSASiman(b);
     if (a === 'chinuch') return renderChinuchIndex();
     if (a === 'chn') return renderChinuch(b);
+    if (a === 'bih') return renderBenIshHai(b);
     if (a === 'msy') return renderMusar('mesilat', b);
     if (a === 'otz') return renderMusar('orchot', b);
     if (a === 'azkara') return renderAzkara(b);
