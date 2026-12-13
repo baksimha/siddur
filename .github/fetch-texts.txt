@@ -3,3 +3,4 @@ meg_Ruth|https://storage.googleapis.com/sefaria-export/json/Tanakh/Writings/Ruth
 meg_Lamentations|https://storage.googleapis.com/sefaria-export/json/Tanakh/Writings/Lamentations/Hebrew/merged.json
 meg_Ecclesiastes|https://storage.googleapis.com/sefaria-export/json/Tanakh/Writings/Ecclesiastes/Hebrew/merged.json
 meg_Song_of_Songs|https://storage.googleapis.com/sefaria-export/json/Tanakh/Writings/Song%20of%20Songs/Hebrew/merged.json
+ben_ish_hai|https://storage.googleapis.com/sefaria-export/json/Halakhah/Ben%20Ish%20Hai/Hebrew/merged.json
