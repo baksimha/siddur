@@ -35,11 +35,13 @@ public class Ongoing extends BroadcastReceiver {
         String label = null;
         String left = "הזמן שנשאר";
         long at = 0;
+        boolean h12 = false;
         try {
             JSONObject d = new JSONObject(c.getSharedPreferences("widget", Context.MODE_PRIVATE).getString("data", "{}"));
             if (!d.optBoolean("ongoing")) { nm.cancel(ID); return; }
             JSONObject w = d.optJSONObject("words");
             if (w != null) left = w.optString("left", left);
+            h12 = d.optBoolean("h12");
             JSONArray q = d.optJSONArray("quiet");
             for (int k = 0; q != null && k < q.length(); k++) {
                 JSONArray p = q.getJSONArray(k);
@@ -60,7 +62,7 @@ public class Ongoing extends BroadcastReceiver {
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
-        SimpleDateFormat f = new SimpleDateFormat("HH:mm", Locale.US);
+        SimpleDateFormat f = new SimpleDateFormat(h12 ? "h:mm a" : "HH:mm", Locale.US);
         f.setTimeZone(TimeZone.getTimeZone("Asia/Jerusalem"));
         Intent open = new Intent(c, MainActivity.class).putExtra("hash", "#zmanim").setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         Notification n = new Notification.Builder(c, CH)

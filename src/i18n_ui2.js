@@ -126,6 +126,11 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'בהגדרות, ״זמנים ומנהגים״: כמה דקות לפני השקיעה מדליקים נרות, צאת הכוכבים לפי רבנו תם, הלל ובלי תחנון ביום העצמאות וביום ירושלים, ושעון של 24 או 12 שעות; ״מצב שליח ציבור״ הוא עכשיו רק כתב גדול, וחזרת הש״ץ נשארת סגורה': 'In Settings, "Times and customs": how many minutes before sunset to light candles, nightfall according to Rabbeinu Tam, Hallel and no Tachanun on Yom HaAtzmaut and Yom Yerushalayim, and a 24- or 12-hour clock; "chazzan mode" is now just large print, and the repetition stays closed',
+  'זמנים ומנהגים': 'Times and customs', 'הדלקת נרות שבת וחג': 'Shabbat and Yom Tov candle lighting', 'לפי העיר (ירושלים 40, חיפה 30, אחרות 20)': 'By city (Jerusalem 40, Haifa 30, others 20)',
+  '18 דקות לפני השקיעה': '18 minutes before sunset', '20 דקות': '20 minutes', '22 דקות': '22 minutes', '30 דקות': '30 minutes', '40 דקות': '40 minutes',
+  'צאת הכוכבים לפי רבנו תם (72 דקות)': 'Nightfall according to Rabbeinu Tam (72 minutes)', 'יום העצמאות ויום ירושלים – הלל, בלי תחנון': 'Yom HaAtzmaut and Yom Yerushalayim – Hallel, no Tachanun',
+  'תצוגת השעה': 'Clock', '24 שעות (19:30)': '24-hour (19:30)', '12 שעות (7:30 PM)': '12-hour (7:30 PM)', 'כתב גדול בתפילות': 'Large print in the prayers', 'צאת הכוכבים (רבנו תם)': 'Nightfall (Rabbeinu Tam)',
   'תיקון: בערב תשעה באב הסידור חשב שזה כבר הצום – עכשיו יש תחנון בשחרית ואין עננו ואבינו מלכנו': 'Fix: on the eve of Tisha BeAv the siddur treated the day as the fast; now Tachanun is said at Shacharit, with no Aneinu or Avinu Malkenu',
   'תיקון: תעניות שני-חמישי-שני (בה״ב) ותענית בכורות לא נחשבות תענית ציבור (בלי עננו בחזרה ובלי קריאת ויחל)': 'Fix: the BeHaB fasts and the fast of the firstborn are not public fasts (no Aneinu in the repetition, no Vayechal reading)',
   'תיקון: בעדות המזרח ״ברכנו״ מתחלף ל״ברך עלינו״ בז׳ במרחשוון, ולא כבר בשמיני עצרת': 'Fix: in Edot HaMizrach "Barchenu" changes to "Barech Aleinu" on 7 Cheshvan, not already on Shemini Atzeret',

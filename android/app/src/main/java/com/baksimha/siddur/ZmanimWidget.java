@@ -44,8 +44,10 @@ public class ZmanimWidget extends AppWidgetProvider {
         super.onReceive(c, intent);
     }
 
+    // the reader's clock (24 or 12 hours), from the app's settings
+    static boolean h12 = false;
     private static String hm(long ms) {
-        SimpleDateFormat f = new SimpleDateFormat("HH:mm", Locale.US);
+        SimpleDateFormat f = new SimpleDateFormat(h12 ? "h:mm a" : "HH:mm", Locale.US);
         f.setTimeZone(TimeZone.getTimeZone("Asia/Jerusalem"));
         return f.format(new Date(ms));
     }
@@ -58,6 +60,7 @@ public class ZmanimWidget extends AppWidgetProvider {
         try {
             JSONObject d = new JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("data", "{}"));
             JSONObject w = d.optJSONObject("words");
+            h12 = d.optBoolean("h12");
             if (w != null) { wNow = w.optString("now", wNow); wUntil = w.optString("until", wUntil); wOpen = w.optString("open", wOpen); wTitle = w.optString("title", wTitle); }
             JSONArray days = d.optJSONArray("days");
             for (int i = 0; days != null && i < days.length(); i++) {

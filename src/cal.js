@@ -51,12 +51,19 @@ export function cityInfo(name) {
   return { name: c[0], lat: c[1], lon: c[2], walled: !!c[3], il: true };
 }
 
+// the reader's choices that change times and the calendar: candle-lighting minutes, Rabbeinu Tam, the clock, Yom HaAtzmaut / Yom Yerushalayim
+const OPT = { candle: 'auto', rt: false, clock12: false, en: false, atzmaut: false };
+export function setOpts(o) { Object.assign(OPT, o || {}); }
+export function fmtTime(d) {
+  if (!d || isNaN(d)) return '--:--';
+  return new Intl.DateTimeFormat(OPT.en ? 'en-US' : 'he-IL', OPT.clock12 ? { timeZone: 'Asia/Jerusalem', hour: 'numeric', minute: '2-digit', hour12: true } : { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+}
+
 export function zmanim(city, date) {
   const c = cityInfo(city);
   const loc = new Location(c.lat, c.lon, true, 'Asia/Jerusalem', c.name, 'IL');
   const z = new Zmanim(loc, date, false);
-  const fmt = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
-  const t = (d) => (d && !isNaN(d) ? fmt.format(d) : '--:--');
+  const t = (d) => fmtTime(d);
   const rows = [
     ['עלות השחר', z.alotHaShachar()],
     ['משיכיר', z.misheyakir()],
@@ -75,11 +82,12 @@ export function zmanim(city, date) {
   const hd = new HDate(date);
   const erev = date.getDay() === 5 || (HebrewCalendar.getHolidaysOnDate(hd.next(), IL) || []).some((e) => e.getFlags() & flags.CHAG);
   const chag = date.getDay() === 6 || (HebrewCalendar.getHolidaysOnDate(hd, IL) || []).some((e) => e.getFlags() & flags.CHAG);
-  const offs = /ירושלים/.test(c.name || city) ? 40 : /חיפה/.test(c.name || city) ? 30 : 20;
+  const offs = OPT.candle !== 'auto' && +OPT.candle > 0 ? +OPT.candle : /ירושלים/.test(c.name || city) ? 40 : /חיפה/.test(c.name || city) ? 30 : 20;
   if (erev && sunset && !isNaN(sunset)) rows.push(['הדלקת נרות', new Date(sunset.getTime() - offs * 60000)]);
   rows.push(['שקיעה', sunset]);
   rows.push(['צאת הכוכבים', z.tzeit(6.45)]);
   if (chag && !erev) rows.push(['צאת השבת / החג', z.tzeit(8.5)]);
+  if (OPT.rt && sunset && !isNaN(sunset)) rows.push(['צאת הכוכבים (רבנו תם)', new Date(sunset.getTime() + 72 * 60000)]);
   rows.push(['חצות הלילה', z.chatzotNight ? z.chatzotNight() : null]);
   return {
     raw: z,
@@ -238,8 +246,10 @@ export function dayCtx(hd, opts = {}) {
   const yomtov = has(flags.CHAG);
   const shabbat = dow === 6;
 
+  // Yom HaAtzmaut and Yom Yerushalayim (for those who mark them): full Hallel, no Tachanun
+  const atzmaut = OPT.atzmaut && descs.some((x) => /Yom HaAtzma|Yom Yerushalayim/.test(x));
   // No-tachanun days (Sefard custom)
-  let noTachanun = shabbat || yomtov || rc || chanukah || cholhamoed || tishabav ||
+  let noTachanun = shabbat || yomtov || rc || chanukah || cholhamoed || tishabav || atzmaut ||
     m === M.NISAN ||
     (m === M.SHVAT && d === 15) ||
     (m === M.AV && d === 15) ||
@@ -260,15 +270,15 @@ export function dayCtx(hd, opts = {}) {
   const monthu = dow === 1 || dow === 4;
   const noLamnatzeach = rc || chanukah || purim || cholhamoed || tishabav ||
     (m === M.NISAN && d === 14) || (m === M.TISHREI && d === 9) || (m === adar && (d === 14 || d === 15));
-  const hallel = rc || chanukah || cholhamoed;
-  const fullHallel = chanukah;
+  const hallel = rc || chanukah || cholhamoed || atzmaut;
+  const fullHallel = chanukah || atzmaut;
   const elul = m === M.ELUL || (m === M.TISHREI && d <= 21);
   const torah = opts.prayer === 'shacharit' ? (monthu || rc || chanukah || purim || fast || cholhamoed) :
     opts.prayer === 'mincha' ? fast : false;
   const avinu = (ayt || minorFast) && !tishabav && !shabbat && !(opts.prayer === 'mincha' && dow === 5);
 
   return {
-    hd, month: m, day: d, dow, rc, chanukah, chanukahDay, purim, fast, minorFast, tishabav, ayt,
+    hd, month: m, day: d, dow, rc, chanukah, chanukahDay, purim, fast, minorFast, tishabav, ayt, atzmaut,
     cholhamoed, cholPesach, cholSukkot, yomtov, shabbat, tachanun, monthu, noLamnatzeach,
     hallel, fullHallel, elul, torah, avinu,
     winter: winterIL(hd), talumatar: talUmatarIL(hd),

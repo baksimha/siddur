@@ -5,7 +5,7 @@ import { parshiot } from '@hebcal/core';
 import { prepareEnglish, englishFor, addPairs } from './en_fill.js';
 import { FOODS, FOOD_CATS, RISHONA, RISHONA_SHORT, ACHRONA } from './foods.js';
 import { FOOD_EN } from './i18n_ui2.js';
-import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey, monthInfo, omerDay, MYLOC, setMyLoc, distKm, chametzTimes, setIsrael, isIsrael } from './cal.js';
+import { HDate, months, DailyLearning, getLeyningOnDate, CITIES, cityInfo, zmanim, nowHDate, dayCtx, selichotKey, monthInfo, omerDay, MYLOC, setMyLoc, distKm, chametzTimes, setIsrael, isIsrael, setOpts, fmtTime } from './cal.js';
 import { gematriya } from '@hebcal/core';
 import { renderSegments, strip, flatten, transformHtml } from './siddur.js';
 import { startTranslating, tr } from './i18n.js';
@@ -22,8 +22,9 @@ const DEFAULTS = {
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('siddur.settings') || '{}') }; } catch (e) { /* ignore */ }
 setMyLoc(S.myLoc);
-setIsrael(!S.chul);
-function save() { try { localStorage.setItem('siddur.settings', JSON.stringify(S)); } catch (e) { /* ignore */ } setIsrael(!S.chul); applyTheme(); }
+const applyOpts = () => { setIsrael(!S.chul); setOpts({ candle: S.candleMin || 'auto', rt: !!S.rt, clock12: S.clock === '12', en: S.lang === 'en', atzmaut: !!S.atzmaut }); };
+applyOpts();
+function save() { try { localStorage.setItem('siddur.settings', JSON.stringify(S)); } catch (e) { /* ignore */ } applyOpts(); applyTheme(); }
 function applyTheme() {
   document.documentElement.classList.toggle('night', !!S.night);
   document.documentElement.classList.toggle('n-edot', S.nusach === 'edot');
@@ -539,7 +540,7 @@ function itemsToHtml(items) {
   return items.map((it) => {
     if (it.k === 'rep') {
       const [he, en] = REP_TITLES[it.type];
-      return `<details class="rep"${S.chazzan ? ' open' : ''}><summary><span>${S.lang === 'en' ? en : he}</span><small>${S.lang === 'en' ? 'Repetition of the Amidah · tap to open' : 'בחזרת הש״ץ · לחצו לפתיחה'}</small></summary>${itemsToHtml(it.items)}</details>`;
+      return `<details class="rep"><summary><span>${S.lang === 'en' ? en : he}</span><small>${S.lang === 'en' ? 'Repetition of the Amidah · tap to open' : 'בחזרת הש״ץ · לחצו לפתיחה'}</small></summary>${itemsToHtml(it.items)}</details>`;
     }
     if (it.k === 'heading') return `<h3 class="sh">${esc(it.html)}</h3>`;
     if (it.k === 'label') return `<p class="lbl">${esc(it.html)}</p>`;
@@ -1965,7 +1966,7 @@ function askVibrate(id, force) {
   mark();
   const showV = () => {
     const m = +$('#vibr', d).value;
-    const t = new Date(Date.now() + m * 60000).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+    const t = fmtTime(new Date(Date.now() + m * 60000));
     $('#vibv', d).innerHTML = `<b>${dur(m)}</b> · עד ${t}`;
   };
   $('#vibr', d).addEventListener('input', showV);
@@ -1988,7 +1989,7 @@ function askVibrate(id, force) {
     if (id && m < 720) { S.quietMin = { ...(S.quietMin || {}), [id]: m }; save(); }
     let ok = false;
     try { ok = kind === 'dnd' ? n.dndFor(m) : n.vibrateFor(m); } catch (err) { ok = false; }
-    const until = new Date(Date.now() + m * 60000).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+    const until = fmtTime(new Date(Date.now() + m * 60000));
     toast(ok ? `${kind === 'dnd' ? '"נא לא להפריע" פועל' : 'הטלפון ברטט'} ${m >= 720 ? 'עד שתחזירו בהגדרות' : 'עד ' + until}` : 'הטלפון לא אפשר את השינוי');
   });
   if (force) { document.body.appendChild(d); return; }
@@ -2100,7 +2101,7 @@ function renderCompass() {
 const MEAT_K = 'siddur.meat';
 const MEAT_OPTS = [[360, '6 שעות'], [301, '5 שעות ודקה'], [180, '3 שעות'], [60, 'שעה']];
 const meatEnd = () => { try { const v = +localStorage.getItem(MEAT_K) || 0; return v > Date.now() ? v : 0; } catch (e) { return 0; } };
-const hhmm = (d) => new Date(d).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+const hhmm = (d) => fmtTime(new Date(d));
 function leftText(ms) {
   const m = Math.max(0, Math.ceil(ms / 60000)), h = Math.floor(m / 60), mm = m % 60;
   return h ? `${h}:${String(mm).padStart(2, '0')} שעות` : `${mm} דקות`;
@@ -2242,7 +2243,7 @@ function pushWidget() {
   }
   items.sort((a, b) => a[1] - b[1]);
   const words = S.lang === 'en' ? { now: 'Now: ', until: 'until ', open: 'Open the app to update the times', title: 'Zmanim', left: 'Time left' } : {};
-  try { n.widgetData(JSON.stringify({ days, items, periods, ...ongoingData(now), ongoing: !!S.ongoing, words })); } catch (e) { /* older app */ }
+  try { n.widgetData(JSON.stringify({ days, items, periods, ...ongoingData(now), ongoing: !!S.ongoing, words, h12: S.clock === '12' })); } catch (e) { /* older app */ }
 }
 
 /* ---------------- search: zmanim and screens ---------------- */
@@ -2422,6 +2423,10 @@ function cleanSettings(o) {
       case 'city': out.city = v === MYLOC || CITIES.some((c) => c[0] === v) ? v : ((CITIES.find((c) => tr(c[0]) === v) || [DEFAULTS.city])[0]); break;
       case 'purim': out.purim = bkOne(v, ['auto', '14', '15', 'both'], 'auto'); break;
       case 'chul': out.chul = v === true; break;
+      case 'rt': out.rt = v === true; break;
+      case 'atzmaut': out.atzmaut = v === true; break;
+      case 'candleMin': out.candleMin = bkOne(String(v), ['auto', '18', '20', '22', '30', '40'], 'auto'); break;
+      case 'clock': out.clock = bkOne(String(v), ['24', '12'], '24'); break;
       case 'nusach': out.nusach = bkOne(v, ['sefard', 'ashkenaz', 'edot'], 'sefard'); break;
       case 'lang': out.lang = bkOne(v, ['he', 'en'], 'he'); break;
       case 'gender': out.gender = bkOne(v, ['m', 'f'], 'm'); break;
@@ -2916,7 +2921,7 @@ function scheduleReminders() {
   const cfg = { ...NOTIF_DEF, ...(S.notif || {}) };
   const out = [];
   const now = NOW();
-  const tm = (d) => d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+  const tm = (d) => fmtTime(d);
   for (let k = 0; k < 14; k++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k, 12);
     const z = zmanim(S.city, date);
@@ -3171,6 +3176,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '14.12.2026 (4)', items: ['בהגדרות, ״זמנים ומנהגים״: כמה דקות לפני השקיעה מדליקים נרות, צאת הכוכבים לפי רבנו תם, הלל ובלי תחנון ביום העצמאות וביום ירושלים, ושעון של 24 או 12 שעות; ״מצב שליח ציבור״ הוא עכשיו רק כתב גדול, וחזרת הש״ץ נשארת סגורה'], en: ['In Settings, "Times and customs": how many minutes before sunset to light candles, nightfall according to Rabbeinu Tam, Hallel and no Tachanun on Yom HaAtzmaut and Yom Yerushalayim, and a 24- or 12-hour clock; "chazzan mode" is now just large print, and the repetition stays closed'] },
   { d: '14.12.2026 (3)', items: ['תיקון: בערב תשעה באב הסידור חשב שזה כבר הצום – עכשיו יש תחנון בשחרית ואין עננו ואבינו מלכנו', 'תיקון: תעניות שני-חמישי-שני (בה״ב) ותענית בכורות לא נחשבות תענית ציבור (בלי עננו בחזרה ובלי קריאת ויחל)', 'תיקון: בעדות המזרח ״ברכנו״ מתחלף ל״ברך עלינו״ בז׳ במרחשוון, ולא כבר בשמיני עצרת', 'תיקון: במצב אנגלית בחירת עיר נשמרה בשם האנגלי והזמנים חזרו לירושלים', 'תיקון: במסך הבית באנגלית הריבועים הקטנים יצאו מגבול המסך'], en: ['Fix: on the eve of Tisha BeAv the siddur treated the day as the fast; now Tachanun is said at Shacharit, with no Aneinu or Avinu Malkenu', 'Fix: the BeHaB fasts and the fast of the firstborn are not public fasts (no Aneinu in the repetition, no Vayechal reading)', 'Fix: in Edot HaMizrach "Barchenu" changes to "Barech Aleinu" on 7 Cheshvan, not already on Shemini Atzeret', 'Fix: in English mode a chosen city was saved by its English name and the times went back to Jerusalem', 'Fix: on the home screen in English the small tiles went past the edge of the screen'] },
   { d: '14.12.2026 (2)', items: ['קריאה בטעמים או מול כתב אשורית גם בהפטרה, בכל התנ״ך, בקריאת התורה שבתפילה ובפרשת הנשיא (כמו במגילות)', 'נרות חנוכה: למעלה כתוב איזה נר הלילה וכמה ברכות מברכים, והברכות מודגשות במסגרת; שהחיינו מסומן לבולט בלילה הראשון ומעומעם בשאר הלילות', 'מכירת חמץ: דף משלה – מה זה, עד מתי ואיך מסדרים'], en: ['Reading with cantillation or beside Ashurit script also in the haftara, the whole Tanakh, the Torah reading in the prayers and the Nasi reading (like the megillot)', 'Chanukah candles: at the top, the candle of tonight and how many blessings to say; the blessings are framed, and Shehecheyanu stands out on the first night and is greyed on the others', 'Selling chametz: its own page – what it is, the deadline and how to arrange it'] },
   { d: '14.12.2026', items: ['תפילה אישית בשמע קולנו: כותבים בהגדרות בקשה אישית, והיא מופיעה באדום בעמידה לפני ״כי אתה שומע תפילת כל פה״'], en: ['A personal prayer in Shema Koleinu: write your own request in Settings and it appears in red in the Amidah before "Ki Atah Shome\u2019a"'] },
@@ -3413,7 +3419,7 @@ function vibUntilText() {
   let u = 0;
   try { u = +NATIVE_APP.vibrateUntil(); } catch (e) { u = 0; }
   if (!u || u < Date.now()) return '';
-  return `<p class="hint">הטלפון בשקט (רטט או נא לא להפריע) עד ${new Date(u).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })} · <button type="button" id="ringnow" class="linkbtn">להחזיר למצב רגיל עכשיו</button></p>`;
+  return `<p class="hint">הטלפון בשקט (רטט או נא לא להפריע) עד ${fmtTime(new Date(u))} · <button type="button" id="ringnow" class="linkbtn">להחזיר למצב רגיל עכשיו</button></p>`;
 }
 function renderSettings() {
   page('הגדרות', `
@@ -3435,6 +3441,13 @@ function renderSettings() {
       <label class="sw"><span>בן חוץ לארץ – שני ימים טובים</span><input type="checkbox" id="chul" ${S.chul ? 'checked' : ''}></label>
       <small>לוח החגים, יום טוב שני, חול המועד, קריאת התורה, הפרשה ו״ותן טל ומטר״ – לפי חוץ לארץ. זמני היום נשארים לפי העיר שנבחרה.</small>
     </section>
+    <section class="card form">
+      <h2>${icon('clock', 18)} זמנים ומנהגים</h2>
+      <label>הדלקת נרות שבת וחג<select id="candleMin">${[['auto', 'לפי העיר (ירושלים 40, חיפה 30, אחרות 20)'], ['18', '18 דקות לפני השקיעה'], ['20', '20 דקות'], ['22', '22 דקות'], ['30', '30 דקות'], ['40', '40 דקות']].map(([v, l]) => `<option value="${v}" ${String(S.candleMin || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="sw"><span>צאת הכוכבים לפי רבנו תם (72 דקות)</span><input type="checkbox" id="rt" ${S.rt ? 'checked' : ''}></label>
+      <label class="sw"><span>יום העצמאות ויום ירושלים – הלל, בלי תחנון</span><input type="checkbox" id="atzmaut" ${S.atzmaut ? 'checked' : ''}></label>
+      <label>תצוגת השעה<select id="clock"><option value="24" ${S.clock !== '12' ? 'selected' : ''}>24 שעות (19:30)</option><option value="12" ${S.clock === '12' ? 'selected' : ''}>12 שעות (7:30 PM)</option></select></label>
+    </section>
     <section class="card form redb">
       <h2>${icon('heart', 18)} שמות לרפואה</h2>
       <small>שם אחד בכל שורה, למשל: רות בת מרים. יופיעו באדום בברכת רפאנו.</small>
@@ -3455,7 +3468,7 @@ function renderSettings() {
         <small>כשפותחים את האפליקציה מחדש: אחרי הזמן הזה היא נפתחת בדף הבית, ולפניו באותו מקום שבו הייתם</small></label>
       <label class="sw"><span>המסך לא נכבה כל עוד האפליקציה פתוחה</span><input type="checkbox" id="awake" ${S.awake !== false ? 'checked' : ''}></label>
       ${NATIVE_APP && NATIVE_APP.vibrateFor ? `<label class="sw"><span>לשאול אם להשקיט את הטלפון (רטט / נא לא להפריע) כשפותחים תפילה</span><input type="checkbox" id="vibask" ${S.vibAsk !== false ? 'checked' : ''}></label>${vibUntilText()}<button type="button" class="qbtn" id="quietnow">להשקיט את הטלפון עכשיו…</button>` : ''}
-      <label class="sw"><span>מצב שליח ציבור – חזרת הש״ץ פתוחה וכתב גדול יותר בתפילות</span><input type="checkbox" id="chazzan" ${S.chazzan ? 'checked' : ''}></label>
+      <label class="sw"><span>כתב גדול בתפילות</span><input type="checkbox" id="chazzan" ${S.chazzan ? 'checked' : ''}></label>
       <label>גודל כתב <input type="range" id="font" min="16" max="36" step="1" value="${S.font}"></label>
       <p id="sample" style="margin:0">בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם</p>
     </section>
@@ -3489,6 +3502,11 @@ function renderSettings() {
   $('#gender').value = S.gender || 'm';
   $('#resume').onchange = (e) => { S.resumeMin = +e.target.value; save(); };
   $('#chazzan').onchange = (e) => { S.chazzan = e.target.checked; save(); };
+  const optChanged = () => { save(); try { scheduleReminders(); } catch (err) { /* later */ } try { pushWidget(); } catch (err) { /* later */ } };
+  $('#candleMin').onchange = (e) => { S.candleMin = e.target.value; optChanged(); };
+  $('#rt').onchange = (e) => { S.rt = e.target.checked; optChanged(); };
+  $('#atzmaut').onchange = (e) => { S.atzmaut = e.target.checked; optChanged(); };
+  $('#clock').onchange = (e) => { S.clock = e.target.value; optChanged(); };
   if ($('#updnow')) $('#updnow').onclick = () => checkUpdate(true);
   const nset = (k, v) => {
     S.notif = { ...NOTIF_DEF, ...(S.notif || {}), [k]: v }; save();
