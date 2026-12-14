@@ -128,7 +128,7 @@ export const UI2 = {
   // the change log
   'ברכה ראשונה': 'First blessing', 'ברכה שנייה': 'Second blessing', 'ברכה שלישית – רק בלילה הראשון': 'Third blessing – first night only', 'רק בלילה הראשון – הלילה לא מברכים': 'First night only – not said tonight',
   'נרות חנוכה: למעלה כתוב איזה נר הלילה וכמה ברכות מברכים, והברכות מודגשות במסגרת; שהחיינו מסומן לבולט בלילה הראשון ומעומעם בשאר הלילות': 'Chanukah candles: at the top, the candle of tonight and how many blessings to say; the blessings are framed, and Shehecheyanu stands out on the first night and is greyed on the others',
-  'קריאה בטעמים או מול כתב אשורית גם בהפטרה, בכל התנ״ך ובקריאת התורה שבתפילה (כמו במגילות)': 'Reading with cantillation or beside Ashurit script also in the haftara, the whole Tanakh and the Torah reading in the prayers (like the megillot)',
+  'קריאה בטעמים או מול כתב אשורית גם בהפטרה, בכל התנ״ך, בקריאת התורה שבתפילה ובפרשת הנשיא (כמו במגילות)': 'Reading with cantillation or beside Ashurit script also in the haftara, the whole Tanakh, the Torah reading in the prayers and the Nasi reading (like the megillot)',
   'מכירת חמץ: דף משלה – מה זה, עד מתי ואיך מסדרים': 'Selling chametz: its own page – what it is, the deadline and how to arrange it',
   'תפילה אישית בשמע קולנו: כותבים בהגדרות בקשה אישית, והיא מופיעה באדום בעמידה לפני ״כי אתה שומע תפילת כל פה״': 'A personal prayer in Shema Koleinu: write your own request in Settings and it appears in red in the Amidah before "Ki Atah Shome\u2019a"',
   'תפילה אישית בשמע קולנו': 'Personal prayer in Shema Koleinu', 'תפילה אישית:': 'Personal prayer:',

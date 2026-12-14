@@ -1058,6 +1058,31 @@ async function renderOther(id) {
   $('main').innerHTML = pre + itemsToHtml(renderSegments(segs, ctx, S, { to: stopAt > 0 ? stopAt - 1 : undefined, omer: id === 'omer' ? ctx.omer : 0, en: enSegs && enSegs.length === segs.length ? enSegs : null }));
   if (id === 'omer' && ctx.omer) $('main').insertAdjacentHTML('beforeend', omerButton(ctx.hd, ctx.omer));
   if (id === 'chanukah') markChanukah(ctx.chanukah ? ctx.chanukahDay : 0);
+  if (id === 'nasi') await nasiReading(id);
+}
+
+// the prince of each day (Numbers 7) as a reading: plain, with cantillation, or beside Ashurit script
+const NASI_RANGE = (d) => (d === 1 ? ['7:1', '7:17'] : d <= 12 ? [`7:${18 + 6 * (d - 2)}`, `7:${23 + 6 * (d - 2)}`] : ['7:84', '8:4']);
+const HEB_NUM = (t) => { const v = { א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6, ז: 7, ח: 8, ט: 9, י: 10 }; let n = 0; for (const ch of t.replace(/[^א-ת]/g, '')) n += v[ch] || 0; return n; };
+async function nasiReading() {
+  const main = $('main');
+  const plain = (e) => e.textContent.replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
+  const VERSE = /קערת כסף|ויהי ביום כלות|זאת חנכת המזבח|כל הבקר לעלה|ביום .{0,12} נשיא|ויקריבו נשיאי ישראל/;
+  let day = 0;
+  const done = new Set();
+  for (const el of [...main.querySelectorAll('p.tx, p.lbl')]) {
+    const t = plain(el);
+    const m = t.match(/^ליום (\S{1,3})['׳]? (?:ל?ניסן|בניסן)/);
+    if (m) { day = HEB_NUM(m[1]); continue; }
+    if (!day || !el.classList.contains('tx') || /^יהי רצון/.test(t) || !VERSE.test(t)) continue;
+    if (done.has(day)) { el.remove(); continue; }
+    done.add(day);
+    const [b, e] = NASI_RANGE(day);
+    const box = document.createElement('div');
+    box.innerHTML = await modeText('Numbers', b, e);
+    el.replaceWith(...box.childNodes);
+  }
+  if (done.size) { main.insertAdjacentHTML('afterbegin', megSeg()); wireRead(() => route()); }
 }
 
 // Selling chametz: what it is, until when, how
@@ -3145,7 +3170,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
-  { d: '14.12.2026 (2)', items: ['קריאה בטעמים או מול כתב אשורית גם בהפטרה, בכל התנ״ך ובקריאת התורה שבתפילה (כמו במגילות)', 'נרות חנוכה: למעלה כתוב איזה נר הלילה וכמה ברכות מברכים, והברכות מודגשות במסגרת; שהחיינו מסומן לבולט בלילה הראשון ומעומעם בשאר הלילות', 'מכירת חמץ: דף משלה – מה זה, עד מתי ואיך מסדרים'], en: ['Reading with cantillation or beside Ashurit script also in the haftara, the whole Tanakh and the Torah reading in the prayers (like the megillot)', 'Chanukah candles: at the top, the candle of tonight and how many blessings to say; the blessings are framed, and Shehecheyanu stands out on the first night and is greyed on the others', 'Selling chametz: its own page – what it is, the deadline and how to arrange it'] },
+  { d: '14.12.2026 (2)', items: ['קריאה בטעמים או מול כתב אשורית גם בהפטרה, בכל התנ״ך, בקריאת התורה שבתפילה ובפרשת הנשיא (כמו במגילות)', 'נרות חנוכה: למעלה כתוב איזה נר הלילה וכמה ברכות מברכים, והברכות מודגשות במסגרת; שהחיינו מסומן לבולט בלילה הראשון ומעומעם בשאר הלילות', 'מכירת חמץ: דף משלה – מה זה, עד מתי ואיך מסדרים'], en: ['Reading with cantillation or beside Ashurit script also in the haftara, the whole Tanakh, the Torah reading in the prayers and the Nasi reading (like the megillot)', 'Chanukah candles: at the top, the candle of tonight and how many blessings to say; the blessings are framed, and Shehecheyanu stands out on the first night and is greyed on the others', 'Selling chametz: its own page – what it is, the deadline and how to arrange it'] },
   { d: '14.12.2026', items: ['תפילה אישית בשמע קולנו: כותבים בהגדרות בקשה אישית, והיא מופיעה באדום בעמידה לפני ״כי אתה שומע תפילת כל פה״'], en: ['A personal prayer in Shema Koleinu: write your own request in Settings and it appears in red in the Amidah before "Ki Atah Shome\u2019a"'] },
   { d: '13.12.2026', items: ['ארון הספרים: בן איש חי – הלכות שנה א׳ ושנה ב׳ לפי פרשות השבוע, הדרשות וההקדמה, עם קיצור דרך לפרשה של השבוע'], en: ['Books: Ben Ish Chai – halachot of the 1st and 2nd year by the weekly parasha, the derashot and the introduction, with a shortcut to the parasha of this week'] },
   { d: '11.12.2026 (9)', items: ['בהגדרות: ״בן חוץ לארץ – שני ימים טובים״ – כל הלוח (יום טוב שני, חול המועד, קריאת התורה, הפרשה, ותן טל ומטר) לפי חוץ לארץ'], en: ['In Settings: "From abroad – two days of Yom Tov" – the whole calendar (second day of Yom Tov, Chol Hamoed, Torah reading, parsha, Tal Umatar) follows the Diaspora'] },
