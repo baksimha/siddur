@@ -305,5 +305,21 @@ export function renderSegments(segs, ctx, settings, opts = {}) {
     }
   }
   ctx._sickDone = false;
+  // the reader's own prayer, in Shema Koleinu just before "כי אתה שומע תפלת כל פה" (once: the silent Amidah)
+  const mine = String(settings.myPrayer || '').trim();
+  if (opts.amidah && mine) {
+    const re = new RegExp(HEB_FLEX('כי אתה שומע ת') + 'פ[\\u0591-\\u05C7]*(?:י[\\u0591-\\u05C7]*)?ל');
+    for (let q = 0; q < out.length; q++) {
+      const it = out[q];
+      if (it.k !== 'text') continue;
+      const mm = it.html.match(re);
+      if (!mm) continue;
+      const add = { k: 'text', html: '<small>תפילה אישית:</small> ' + mine.split('\n').map((l) => escName(l.trim())).filter(Boolean).join('<br>'), red: true, mine: true };
+      const a = it.html.slice(0, mm.index), b = it.html.slice(mm.index);
+      if (a.replace(/<[^>]+>/g, '').trim()) out.splice(q, 1, { ...it, html: a }, add, { ...it, html: b });
+      else out.splice(q, 0, add);
+      break;
+    }
+  }
   return out;
 }

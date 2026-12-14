@@ -126,6 +126,9 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'תפילה אישית בשמע קולנו: כותבים בהגדרות בקשה אישית, והיא מופיעה באדום בעמידה לפני ״כי אתה שומע תפילת כל פה״': 'A personal prayer in Shema Koleinu: write your own request in Settings and it appears in red in the Amidah before "Ki Atah Shome\u2019a"',
+  'תפילה אישית בשמע קולנו': 'Personal prayer in Shema Koleinu', 'תפילה אישית:': 'Personal prayer:',
+  'מה שתכתבו כאן יופיע באדום בעמידה, בברכת שמע קולנו, לפני ״כי אתה שומע תפילת כל פה״ – המקום לבקשות אישיות. למשל: פרנסה, זיווג הגון, הצלחה בלימודים.': 'What you write here appears in red in the Amidah, in Shema Koleinu, before "Ki Atah Shome\u2019a" – the place for personal requests. For example: livelihood, a good match, success in studies.',
   'ארון הספרים: בן איש חי – הלכות שנה א׳ ושנה ב׳ לפי פרשות השבוע, הדרשות וההקדמה, עם קיצור דרך לפרשה של השבוע': 'Books: Ben Ish Chai – halachot of the 1st and 2nd year by the weekly parasha, the derashot and the introduction, with a shortcut to the parasha of this week',
   'בן איש חי': 'Ben Ish Chai', 'הלכות לפי פרשות השבוע': 'Halachot by the weekly parasha', 'הלכות שנה א׳': 'Halachot, 1st year', 'הלכות שנה ב׳': 'Halachot, 2nd year',
   'דרשות על הפרשה': 'Derashot on the parasha', 'של השבוע': 'This week', 'הפרשה של השבוע': "This week's parasha", 'לפי פרשות השבוע, וגם הלכות חנוכה': 'By the weekly parasha, and the laws of Chanukah',

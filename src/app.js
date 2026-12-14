@@ -2326,6 +2326,7 @@ function cleanSettings(o) {
       case 'torahMode': if (bkStr(v, 20) && /^[a-z]+$/.test(v)) out.torahMode = v; break;
       case 'font': out.font = bkInt(v, 12, 48, DEFAULTS.font); break;
       case 'names': out.names = bkArr(v, 60, (x) => (typeof x === 'string' ? bkTxt(x, 80) : null)); break;
+      case 'myPrayer': out.myPrayer = typeof v === 'string' ? v.slice(0, 1500) : ''; break;
       case 'learning': out.learning = bkArr(v, 20, (x) => (learnKeys.includes(x) ? x : null)); break;
       case 'prepItems': out.prepItems = bkArr(v, 30, (x) => (typeof x === 'string' && x.trim() ? bkTxt(x, 60) : null)); break;
       case 'notif': if (v && typeof v === 'object') { out.notif = {}; for (const n of Object.keys(NOTIF_DEF)) if (n in v) out.notif[n] = typeof v[n] === 'boolean' ? v[n] : bkNum(v[n], 0, 600, 0); } break;
@@ -3064,6 +3065,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '14.12.2026', items: ['תפילה אישית בשמע קולנו: כותבים בהגדרות בקשה אישית, והיא מופיעה באדום בעמידה לפני ״כי אתה שומע תפילת כל פה״'], en: ['A personal prayer in Shema Koleinu: write your own request in Settings and it appears in red in the Amidah before "Ki Atah Shome\u2019a"'] },
   { d: '13.12.2026', items: ['ארון הספרים: בן איש חי – הלכות שנה א׳ ושנה ב׳ לפי פרשות השבוע, הדרשות וההקדמה, עם קיצור דרך לפרשה של השבוע'], en: ['Books: Ben Ish Chai – halachot of the 1st and 2nd year by the weekly parasha, the derashot and the introduction, with a shortcut to the parasha of this week'] },
   { d: '11.12.2026 (9)', items: ['בהגדרות: ״בן חוץ לארץ – שני ימים טובים״ – כל הלוח (יום טוב שני, חול המועד, קריאת התורה, הפרשה, ותן טל ומטר) לפי חוץ לארץ'], en: ['In Settings: "From abroad – two days of Yom Tov" – the whole calendar (second day of Yom Tov, Chol Hamoed, Torah reading, parsha, Tal Umatar) follows the Diaspora'] },
   { d: '11.12.2026 (8)', items: ['אפליקציה אחת לכולם: חתימת הברכות בנוסח הר הבית בלחיצה אחת – בראש ההגדרות ובסיור של הפתיחה הראשונה'], en: ['One app for everyone: the Temple Mount blessing endings in one tap – at the top of Settings and in the first-opening tour'] },
@@ -3330,6 +3332,11 @@ function renderSettings() {
       <small>שם אחד בכל שורה, למשל: רות בת מרים. יופיעו באדום בברכת רפאנו.</small>
       <textarea id="names" rows="6" placeholder="פלוני בן פלונית">${esc((S.names || []).join('\n'))}</textarea>
     </section>
+    <section class="card form redb">
+      <h2>${icon('heart', 18)} תפילה אישית בשמע קולנו</h2>
+      <small>מה שתכתבו כאן יופיע באדום בעמידה, בברכת שמע קולנו, לפני ״כי אתה שומע תפילת כל פה״ – המקום לבקשות אישיות. למשל: פרנסה, זיווג הגון, הצלחה בלימודים.</small>
+      <textarea id="myPrayer" rows="4" maxlength="1500" placeholder="יהי רצון מלפניך…">${esc(S.myPrayer || '')}</textarea>
+    </section>
     <section class="card form">
       <label class="sw"><span>מצנזר שמות ה׳</span><input type="checkbox" id="censor" ${S.censor ? 'checked' : ''}></label>
       <label class="sw"><span>מצב לילה</span><input type="checkbox" id="night" ${S.night ? 'checked' : ''}></label>
@@ -3411,6 +3418,7 @@ function renderSettings() {
   $('#purim').onchange = (e) => { S.purim = e.target.value; save(); };
   $('#chul').onchange = (e) => { S.chul = e.target.checked; save(); try { scheduleReminders(); } catch (err) { /* later */ } try { pushWidget(); } catch (err) { /* later */ } toast(S.chul ? 'הלוח לפי חוץ לארץ – שני ימים טובים' : 'הלוח לפי ארץ ישראל'); };
   $('#names').oninput = (e) => { S.names = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean); save(); };
+  $('#myPrayer').oninput = (e) => { S.myPrayer = e.target.value.slice(0, 1500); save(); };
   ['censor', 'night', 'notes', 'taamim', 'trans'].forEach((k) => { $('#' + k).onchange = (e) => { S[k] = e.target.checked; save(); }; });
   $('#censor').addEventListener('change', () => { const y = window.scrollY; renderSettings(); window.scrollTo(0, y); });
   $('#font').oninput = (e) => { S.font = +e.target.value; save(); };
