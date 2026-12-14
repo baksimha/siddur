@@ -126,6 +126,10 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'ברכה ראשונה': 'First blessing', 'ברכה שנייה': 'Second blessing', 'ברכה שלישית – רק בלילה הראשון': 'Third blessing – first night only', 'רק בלילה הראשון – הלילה לא מברכים': 'First night only – not said tonight',
+  'נרות חנוכה: למעלה כתוב איזה נר הלילה וכמה ברכות מברכים, והברכות מודגשות במסגרת; שהחיינו מסומן לבולט בלילה הראשון ומעומעם בשאר הלילות': 'Chanukah candles: at the top, the candle of tonight and how many blessings to say; the blessings are framed, and Shehecheyanu stands out on the first night and is greyed on the others',
+  'קריאה בטעמים או מול כתב אשורית גם בהפטרה, בכל התנ״ך ובקריאת התורה שבתפילה (כמו במגילות)': 'Reading with cantillation or beside Ashurit script also in the haftara, the whole Tanakh and the Torah reading in the prayers (like the megillot)',
+  'מכירת חמץ: דף משלה – מה זה, עד מתי ואיך מסדרים': 'Selling chametz: its own page – what it is, the deadline and how to arrange it',
   'תפילה אישית בשמע קולנו: כותבים בהגדרות בקשה אישית, והיא מופיעה באדום בעמידה לפני ״כי אתה שומע תפילת כל פה״': 'A personal prayer in Shema Koleinu: write your own request in Settings and it appears in red in the Amidah before "Ki Atah Shome\u2019a"',
   'תפילה אישית בשמע קולנו': 'Personal prayer in Shema Koleinu', 'תפילה אישית:': 'Personal prayer:',
   'מה שתכתבו כאן יופיע באדום בעמידה, בברכת שמע קולנו, לפני ״כי אתה שומע תפילת כל פה״ – המקום לבקשות אישיות. למשל: פרנסה, זיווג הגון, הצלחה בלימודים.': 'What you write here appears in red in the Amidah, in Shema Koleinu, before "Ki Atah Shome\u2019a" – the place for personal requests. For example: livelihood, a good match, success in studies.',

@@ -436,7 +436,7 @@ function verseList(book, b, e) {
   return out;
 }
 
-async function readingHtml(ley, shabbat = false, mode = 'regular') {
+async function readingHtml(ley, shabbat = false, mode = 'regular', inPrayer = false) {
   if (!ley) return '';
   const al = ley.weekday || ley.fullkriyah;
   if (!al) return '';
@@ -445,9 +445,9 @@ async function readingHtml(ley, shabbat = false, mode = 'regular') {
   await Promise.all(books.map((b) => loadBook((b))));
   const torahBook = (b) => ['Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy'].includes(b);
   if (mode === 'shnayim') await Promise.all(books.filter(torahBook).map((b) => load('onkelos_' + b)));
-  const useT = (b) => torahBook(b) && (mode === 'tikkun' || S.taamim);
+  const useT = (b) => torahBook(b) && (mode === 'tikkun' || S.taamim || (inPrayer && S.megMode === 'taamim'));
   await Promise.all(books.filter(useT).map((b) => load('taamim_' + b)));
-  let h = `<div class="block-title">הקריאה: ${esc(ley.name && ley.name.he ? ley.name.he : '')}</div>`;
+  let h = `${inPrayer ? megSeg() : ''}<div class="block-title">הקריאה: ${esc(ley.name && ley.name.he ? ley.name.he : '')}</div>`;
   for (const k of keys) {
     const a = al[k];
     const nm = (shabbat ? SHABBAT_ALIYA : ALIYA)[+k] || (k === 'M' ? 'מפטיר' : k);
@@ -711,14 +711,14 @@ async function renderPrayer(id) {
       const at = part.reading && !readDone ? items.findIndex((it) => /בחר בנו מכל העמים ונתן לנו את תורתו/.test(strip(it.html || '').replace(/[\u0591-\u05C7]/g, ''))) : -1;
       if (at >= 0) {
         let rd = '';
-        try { rd = await readingHtml(getLeyningOnDate(ctx.hd, isIsrael())); } catch (e) { /* no reading */ }
+        try { rd = await readingHtml(getLeyningOnDate(ctx.hd, isIsrael()), false, S.megMode === 'tikkun' ? 'tikkun' : 'regular', true); } catch (e) { /* no reading */ }
         body += itemsToHtml(items.slice(0, at + 1)) + rd + itemsToHtml(items.slice(at + 1));
         readDone = true;
       } else body += itemsToHtml(part.amidah ? groupRepetition(items) : items);
       if (part.omer && ctx.omer) body += omerButton(ctx.hd, ctx.omer);
     }
     if (part.reading && !readDone) {
-      try { body += await readingHtml(getLeyningOnDate(ctx.hd, isIsrael())); } catch (e) { /* no reading */ }
+      try { body += await readingHtml(getLeyningOnDate(ctx.hd, isIsrael()), false, S.megMode === 'tikkun' ? 'tikkun' : 'regular', true); } catch (e) { /* no reading */ }
     }
     if (!/class="tx/.test(body)) continue;
     const anchor = 'sec' + n++;
@@ -729,6 +729,7 @@ async function renderPrayer(id) {
   const banner = dayBanner(ctx);
   $('main').innerHTML = (banner ? `<div class="banner">${banner}</div>` : '') + html + '<div class="end">תם ונשלם</div>';
   $('#jumpBtn').onclick = () => openJump(toc);
+  wireRead(() => renderPrayer(id));
 }
 
 function unSmall(x) {
@@ -1056,6 +1057,60 @@ async function renderOther(id) {
   delete $('main').dataset.pre;
   $('main').innerHTML = pre + itemsToHtml(renderSegments(segs, ctx, S, { to: stopAt > 0 ? stopAt - 1 : undefined, omer: id === 'omer' ? ctx.omer : 0, en: enSegs && enSegs.length === segs.length ? enSegs : null }));
   if (id === 'omer' && ctx.omer) $('main').insertAdjacentHTML('beforeend', omerButton(ctx.hd, ctx.omer));
+  if (id === 'chanukah') markChanukah(ctx.chanukah ? ctx.chanukahDay : 0);
+}
+
+// Selling chametz: what it is, until when, how
+function renderMechira() {
+  const ep = nextErevPesach();
+  const ct = chametzTimes(S.city, ep.greg());
+  const day = hebDate(ep).replace(/\s*תש.*$/, '');
+  page('מכירת חמץ', `
+    <section class="card"><h2>${icon('calendar', 18)} השנה</h2>
+      <div class="crow"><span>ערב פסח</span><b>${day} · ${gdate(ep)}</b></div>
+      ${ct ? `<div class="crow"><span>סוף זמן ביעור חמץ</span><b>${hhmm(ct.burnMga)} · ${hhmm(ct.burnGra)}</b></div>` : ''}
+      <p class="hint">עד אז המכירה כבר צריכה להיות סגורה. הרבנים מבקשים לסדר אותה כמה ימים לפני.</p></section>
+    <section class="card"><h2>${icon('book', 18)} מה זה</h2>
+      <p>מי שנשאר ברשותו חמץ שלא יבער לפני פסח – אוכל, משקאות, מוצרים עם חמץ – מוכר אותו לגוי דרך הרב, כדי לא לעבור על ״בל ייראה ובל יימצא״. אחרי החג הרב קונה אותו בחזרה.</p></section>
+    <section class="card"><h2>${icon('list', 18)} איך מסדרים</h2>
+      <ol class="steps">
+        <li>ממלאים <b>שטר הרשאה</b> – ייפוי כוח לרב למכור את החמץ שלכם: אצל רב הקהילה, במועצה הדתית או באתר של הרבנות.</li>
+        <li>כותבים את הכתובת ואת המקומות שבהם החמץ נמצא (ארון, מחסן, משרד), וגם אם תהיו בפסח במקום אחר.</li>
+        <li>אוספים את החמץ שנמכר למקום אחד, סוגרים ומסמנים – ולא פותחים אותו כל הפסח.</li>
+        <li>אחרי פסח מחכים כשעה אחרי צאת החג, עד שהרב קונה את החמץ בחזרה, ורק אז משתמשים בו.</li>
+      </ol></section>
+    <p class="hint">החמץ שנשאר בבית אחרי ארוחת הבוקר של ערב פסח – שורפים או מבטלים, לא מוכרים. לשאלות – לרב הקהילה.</p>`, { back: '#moadim', nav: false });
+}
+
+// Chanukah lighting: tonight's candle and how many blessings, and the blessings themselves in a clear box;
+// "שהחיינו" stands out on the first night and is greyed on the others
+function markChanukah(day) {
+  const main = $('main');
+  const ps = [...main.querySelectorAll('p.tx')];
+  const pl = (e) => e.textContent.replace(/[֑-ׇ]/g, '').replace(/\s+/g, ' ').trim();
+  let found = 0;
+  for (let i = 0; i < ps.length && found < 3; i++) {
+    const t = pl(ps[i]);
+    if (/^הנרות הללו/.test(t)) break;
+    if (!/^ברוך אתה/.test(t)) continue;
+    const els = [ps[i]];
+    let all = t;
+    if (t.length < 45 && ps[i + 1]) { els.push(ps[i + 1]); all += ' ' + pl(ps[i + 1]); }
+    const kind = /להדליק/.test(all) ? 1 : /שעשה נ/.test(all) ? 2 : /שהחי/.test(all) ? 3 : 0;
+    if (!kind) continue;
+    found++;
+    const wrap = document.createElement('div');
+    wrap.className = 'brk' + (kind === 3 && day ? (day === 1 ? ' first' : ' off') : '');
+    els[0].before(wrap);
+    els.forEach((e) => wrap.appendChild(e));
+    const lbl = kind === 1 ? 'ברכה ראשונה' : kind === 2 ? 'ברכה שנייה' : (day && day !== 1 ? 'רק בלילה הראשון – הלילה לא מברכים' : 'ברכה שלישית – רק בלילה הראשון');
+    wrap.insertAdjacentHTML('afterbegin', `<span class="brk-n">${lbl}</span>`);
+    if (els.length > 1) i++;
+  }
+  const top = day
+    ? `<div class="chn-top"><b>הלילה: נר ${gematriya(day)}</b><span>מברכים <b>${day === 1 ? 'שלוש ברכות' : 'שתי ברכות'}</b>${day === 1 ? ' – להדליק, שעשה ניסים ושהחיינו' : ' – להדליק ושעשה ניסים'}</span></div>`
+    : '<div class="chn-top"><span>בלילה הראשון מברכים <b>שלוש ברכות</b>, ובשאר הלילות <b>שתיים</b> (בלי שהחיינו)</span></div>';
+  main.insertAdjacentHTML('afterbegin', top);
 }
 
 /* ---------------- blessings: categories at the top, a card per blessing, search ---------------- */
@@ -1238,6 +1293,28 @@ function megSeg() {
   const mode = S.megMode || 'regular';
   return `<div class="seg" role="group" aria-label="תצוגה">${MEG_MODES.map(([k, l]) => `<button data-mode="${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div>${mode === 'tikkun' ? '<p class="hint">מימין: עם ניקוד וטעמים. משמאל: בכתב אשורית, כמו במגילה.</p>' : ''}`;
 }
+// every reading (megillot, haftara, Tanakh, the Torah reading in the prayers): plain, with cantillation, or cantillation beside Ashurit script
+const HAS_TAAM = (b) => megKey(b) !== 'Psalms';
+async function modeText(book, b, e, mode = S.megMode || 'regular') {
+  const tk = 'taamim_' + megKey(book);
+  await loadBook(book);
+  if (mode !== 'regular' && HAS_TAAM(book)) { try { await load(tk); } catch (err) { /* plain text instead */ } }
+  const ta = mode !== 'regular' && HAS_TAAM(book) ? window.D[tk] : null;
+  if (mode === 'tikkun' && ta) {
+    return verseList(book, b, e).map(([c, v]) => {
+      const verse = (ta[c - 1] || [])[v - 1] || '';
+      const stam = verse.replace(/\u05BE/g, ' ').replace(/[\u05C0\u05C3]/g, '').replace(ALL_MARKS, '').replace(/&thinsp;/g, '').replace(/\s+/g, ' ');
+      return `<div class="tk"><p class="tx taam"><sup>${gematriya(v)}</sup>${verse}</p><p class="tx stam">${stam}</p></div>`;
+    }).join('');
+  }
+  return `<p class="tx${ta ? ' taam' : ''}">${refText(book, b, e, ta ? tk : undefined)}</p>`;
+}
+// the three-way switch above a reading; after a change the page is drawn again at the same place
+function wireRead(rerender) {
+  document.querySelectorAll('.seg button[data-mode]').forEach((bt) => {
+    bt.onclick = async () => { const y = window.scrollY; S.megMode = bt.dataset.mode; save(); await rerender(); window.scrollTo(0, y); };
+  });
+}
 async function megText(book) {
   const mode = S.megMode || 'regular';
   const t = await loadBook(book);
@@ -1293,8 +1370,10 @@ async function renderHaftara() {
   const parts = Array.isArray(ley.haft) ? ley.haft : [ley.haft];
   await Promise.all(parts.map((p) => loadBook((p.k))));
   const name = ley.name && ley.name.he ? ley.name.he : '';
-  $('main').innerHTML = `<div class="banner">שבת ${hebDate(d)} · ${esc(name)}</div>` +
-    parts.map((p) => `<h3 class="sh">${HEB_BOOK[p.k] || p.k}</h3><p class="tx">${refText(p.k, p.b, p.e)}</p>`).join('');
+  const texts = await Promise.all(parts.map((p) => modeText(p.k, p.b, p.e)));
+  $('main').innerHTML = `${megSeg()}<div class="banner">שבת ${hebDate(d)} · ${esc(name)}</div>` +
+    parts.map((p, i) => `<h3 class="sh">${HEB_BOOK[p.k] || p.k}</h3>${texts[i]}`).join('');
+  wireRead(() => renderHaftara());
 }
 
 
@@ -1371,11 +1450,12 @@ async function renderTanakhChapter(arg) {
   const k = arg.lastIndexOf('.');
   const book = arg.slice(0, k), c = +arg.slice(k + 1) || 1;
   page(bookName(book) + ' ' + (S.lang === 'en' ? c : gematriya(c)), '<p class="loading">טוען…</p>', { back: '#tn-' + slug(book), nav: false, cls: 'reading' });
+  window.scrollTo(0, 0);
   const t = await loadBook((book));
   const ch = t[c - 1] || [];
   const pager = `<div class="pager">${c > 1 ? `<a href="#tc-${slug(book)}.${c - 1}">→ פרק ${gematriya(c - 1)}</a>` : '<span></span>'}${c < t.length ? `<a href="#tc-${slug(book)}.${c + 1}">פרק ${gematriya(c + 1)} ←</a>` : ''}</div>`;
-  $('main').innerHTML = `<p class="tx">${refText(book, c + ':1', c + ':' + ch.length)}</p>` + pager;
-  window.scrollTo(0, 0);
+  $('main').innerHTML = (HAS_TAAM(book) ? megSeg() : '') + await modeText(book, c + ':1', c + ':' + ch.length) + pager;
+  wireRead(() => renderTanakhChapter(arg));
 }
 
 
@@ -2669,7 +2749,7 @@ function renderMoadim() {
       ${row('#s-korban', 'scroll', 'blue', 'סדר קרבן פסח', 'אחרי מנחה')}
       ${ct ? `<div class="crow"><span>סוף זמן אכילת חמץ</span><b>${hhmm(ct.eatMga)} · ${hhmm(ct.eatGra)}</b></div><div class="crow"><span>סוף זמן ביעור</span><b>${hhmm(ct.burnMga)} · ${hhmm(ct.burnGra)}</b></div><p class="hint">${hebDate(ep)} (${ep.greg().toLocaleDateString('he-IL')}) · מג״א · גר״א · ${esc(placeName())}</p>` : ''}
       ${row('#s-nasi', 'scroll', 'green', 'פרשת הנשיא', 'א׳–י״ב בניסן')}
-      ${row('#prep', 'list', 'teal', 'מכירת חמץ', 'כדאי לסדר עד כמה ימים לפני')}</section>
+      ${row('#mechira', 'list', 'teal', 'מכירת חמץ', 'כדאי לסדר עד כמה ימים לפני')}</section>
     <section class="card"><h2>${icon('leaf', 18)} סוכות</h2>
       ${row('#s-sukkah', 'home', 'green', 'כניסה לסוכה ואושפיזין')}
       ${row('#s-lulav', 'leaf', 'green', 'נטילת לולב')}
@@ -3065,6 +3145,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '14.12.2026 (2)', items: ['קריאה בטעמים או מול כתב אשורית גם בהפטרה, בכל התנ״ך ובקריאת התורה שבתפילה (כמו במגילות)', 'נרות חנוכה: למעלה כתוב איזה נר הלילה וכמה ברכות מברכים, והברכות מודגשות במסגרת; שהחיינו מסומן לבולט בלילה הראשון ומעומעם בשאר הלילות', 'מכירת חמץ: דף משלה – מה זה, עד מתי ואיך מסדרים'], en: ['Reading with cantillation or beside Ashurit script also in the haftara, the whole Tanakh and the Torah reading in the prayers (like the megillot)', 'Chanukah candles: at the top, the candle of tonight and how many blessings to say; the blessings are framed, and Shehecheyanu stands out on the first night and is greyed on the others', 'Selling chametz: its own page – what it is, the deadline and how to arrange it'] },
   { d: '14.12.2026', items: ['תפילה אישית בשמע קולנו: כותבים בהגדרות בקשה אישית, והיא מופיעה באדום בעמידה לפני ״כי אתה שומע תפילת כל פה״'], en: ['A personal prayer in Shema Koleinu: write your own request in Settings and it appears in red in the Amidah before "Ki Atah Shome\u2019a"'] },
   { d: '13.12.2026', items: ['ארון הספרים: בן איש חי – הלכות שנה א׳ ושנה ב׳ לפי פרשות השבוע, הדרשות וההקדמה, עם קיצור דרך לפרשה של השבוע'], en: ['Books: Ben Ish Chai – halachot of the 1st and 2nd year by the weekly parasha, the derashot and the introduction, with a shortcut to the parasha of this week'] },
   { d: '11.12.2026 (9)', items: ['בהגדרות: ״בן חוץ לארץ – שני ימים טובים״ – כל הלוח (יום טוב שני, חול המועד, קריאת התורה, הפרשה, ותן טל ומטר) לפי חוץ לארץ'], en: ['In Settings: "From abroad – two days of Yom Tov" – the whole calendar (second day of Yom Tov, Chol Hamoed, Torah reading, parsha, Tal Umatar) follows the Diaspora'] },
@@ -3466,6 +3547,7 @@ function route() {
     if (a === 'calendar') return renderCalendar(b);
     if (a === 'compass') return renderCompass();
     if (a === 'meat') return renderMeat();
+    if (a === 'mechira') return renderMechira();
     if (a === 'prep') return renderPrep();
     if (a === 'minyan') return renderMinyanim();
     if (a === 'food') return renderFood(b);
