@@ -234,7 +234,7 @@ a.about-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;m
   main.chazzan{font-size:1.18em}
   .linkbtn{border:0;background:none;color:#2563eb;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
 
-  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
   .cmp{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
   .dial{width:min(78vw,300px);aspect-ratio:1;transition:transform .12s linear;margin-top:18px}
   .dial svg{width:100%;height:100%}
@@ -312,6 +312,7 @@ a.about-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;m
 .brk{border:2px solid #2563EB;border-radius:14px;padding:6px 12px;margin:12px 0;background:#EFF6FF}.brk .tx{font-weight:700;margin:4px 0}.brk.first{border-color:#DC2626;background:#FEF2F2}.brk.off{opacity:.45;border-style:dashed;background:none}.brk-n{display:block;font:700 12px Heebo,sans-serif;color:#1D4ED8}.brk.first .brk-n{color:#B91C1C}.night .brk{background:#0F1B33}.night .brk.first{background:#2A1215}.night .brk.off{background:none}
 .chn-top{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margin:0 0 12px;border-radius:14px;background:#1D4ED8;color:#fff;font-size:16px}.chn-top b{font-weight:800}
 .steps{padding-inline-start:20px;display:flex;flex-direction:column;gap:8px;line-height:1.6}
+.grid3 .tile{min-width:0}.grid3 .tile b{overflow-wrap:anywhere;hyphens:auto}
 </style>
 </head>
 <body>

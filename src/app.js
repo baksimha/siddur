@@ -2418,7 +2418,8 @@ function cleanSettings(o) {
   const learnKeys = LEARN.map((x) => x[0]);
   for (const [k, v] of Object.entries(o)) {
     switch (k) {
-      case 'city': out.city = v === MYLOC || CITIES.some((c) => c[0] === v) ? v : DEFAULTS.city; break;
+      // a city saved by its English name (the list was once translated in English mode) goes back to its Hebrew name
+      case 'city': out.city = v === MYLOC || CITIES.some((c) => c[0] === v) ? v : ((CITIES.find((c) => tr(c[0]) === v) || [DEFAULTS.city])[0]); break;
       case 'purim': out.purim = bkOne(v, ['auto', '14', '15', 'both'], 'auto'); break;
       case 'chul': out.chul = v === true; break;
       case 'nusach': out.nusach = bkOne(v, ['sefard', 'ashkenaz', 'edot'], 'sefard'); break;
@@ -3072,7 +3073,7 @@ function tourSlides() {
     { ic: 'book', c: 'blue', t: 'ברוכים הבאים לסידור', b: `<p>הסידור מסדר את עצמו לפי היום: ראש חודש, חנוכה, תעניות, ימים שלא אומרים בהם תחנון – הכל מתחלף לבד, וגם עובר ליום הבא בשקיעה.</p>
       <div class="tr-hat"><b>חתימת הברכות</b>${hatSel()}</div>
       <label>הנוסח שלכם<select id="tr-nus"><option value="sefard">ספרד</option><option value="ashkenaz">אשכנז</option><option value="edot">עדות המזרח</option></select></label>
-      <label>העיר (לזמני היום)<select id="tr-city"><option value="${MYLOC}">📍 ${MYLOC} (GPS)</option>${CITIES.map((c) => `<option ${c[0] === S.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></label>` },
+      <label>העיר (לזמני היום)<select id="tr-city"><option value="${MYLOC}">📍 ${MYLOC} (GPS)</option>${CITIES.map((c) => `<option value="${c[0]}" ${c[0] === S.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></label>` },
     { ic: 'home', c: 'green', t: 'דף הבית', b: `<p>בראש הדף: התפילה של עכשיו, מה מיוחד היום, וכמה זמן נשאר עד השקיעה או כניסת שבת.</p>
       <p>בתפריט <b>תפילות וכלים</b> יש הכל, ושורת החיפוש מוצאת תפילות, זמנים (״שקיעה״) ואפילו מה מברכים על מאכל (״במבה״).</p>
       <p>בתוך תפילה: ▶ לגלילה אוטומטית, א+ להגדלת הכתב, וסימנייה.</p>
@@ -3170,6 +3171,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '14.12.2026 (3)', items: ['תיקון: בערב תשעה באב הסידור חשב שזה כבר הצום – עכשיו יש תחנון בשחרית ואין עננו ואבינו מלכנו', 'תיקון: תעניות שני-חמישי-שני (בה״ב) ותענית בכורות לא נחשבות תענית ציבור (בלי עננו בחזרה ובלי קריאת ויחל)', 'תיקון: בעדות המזרח ״ברכנו״ מתחלף ל״ברך עלינו״ בז׳ במרחשוון, ולא כבר בשמיני עצרת', 'תיקון: במצב אנגלית בחירת עיר נשמרה בשם האנגלי והזמנים חזרו לירושלים', 'תיקון: במסך הבית באנגלית הריבועים הקטנים יצאו מגבול המסך'], en: ['Fix: on the eve of Tisha BeAv the siddur treated the day as the fast; now Tachanun is said at Shacharit, with no Aneinu or Avinu Malkenu', 'Fix: the BeHaB fasts and the fast of the firstborn are not public fasts (no Aneinu in the repetition, no Vayechal reading)', 'Fix: in Edot HaMizrach "Barchenu" changes to "Barech Aleinu" on 7 Cheshvan, not already on Shemini Atzeret', 'Fix: in English mode a chosen city was saved by its English name and the times went back to Jerusalem', 'Fix: on the home screen in English the small tiles went past the edge of the screen'] },
   { d: '14.12.2026 (2)', items: ['קריאה בטעמים או מול כתב אשורית גם בהפטרה, בכל התנ״ך, בקריאת התורה שבתפילה ובפרשת הנשיא (כמו במגילות)', 'נרות חנוכה: למעלה כתוב איזה נר הלילה וכמה ברכות מברכים, והברכות מודגשות במסגרת; שהחיינו מסומן לבולט בלילה הראשון ומעומעם בשאר הלילות', 'מכירת חמץ: דף משלה – מה זה, עד מתי ואיך מסדרים'], en: ['Reading with cantillation or beside Ashurit script also in the haftara, the whole Tanakh, the Torah reading in the prayers and the Nasi reading (like the megillot)', 'Chanukah candles: at the top, the candle of tonight and how many blessings to say; the blessings are framed, and Shehecheyanu stands out on the first night and is greyed on the others', 'Selling chametz: its own page – what it is, the deadline and how to arrange it'] },
   { d: '14.12.2026', items: ['תפילה אישית בשמע קולנו: כותבים בהגדרות בקשה אישית, והיא מופיעה באדום בעמידה לפני ״כי אתה שומע תפילת כל פה״'], en: ['A personal prayer in Shema Koleinu: write your own request in Settings and it appears in red in the Amidah before "Ki Atah Shome\u2019a"'] },
   { d: '13.12.2026', items: ['ארון הספרים: בן איש חי – הלכות שנה א׳ ושנה ב׳ לפי פרשות השבוע, הדרשות וההקדמה, עם קיצור דרך לפרשה של השבוע'], en: ['Books: Ben Ish Chai – halachot of the 1st and 2nd year by the weekly parasha, the derashot and the introduction, with a shortcut to the parasha of this week'] },
@@ -3426,7 +3428,7 @@ function renderSettings() {
         <small>קובע גם מתי מופיעות סליחות</small></label>
       <label>ברכות השחר<select id="gender"><option value="m">בלשון זכר (גוי, עבד, אשה)</option><option value="f">בלשון נקבה (גויה, שפחה, כרצונו)</option></select>
         <small>אשה מברכת ״שלא עשני גויה״, ״שלא עשני שפחה״ ו״שעשני כרצונו״</small></label>
-      <label>עיר<select id="city"><option value="${MYLOC}" ${S.city === MYLOC ? 'selected' : ''}>📍 ${S.city === MYLOC ? esc(placeName()) : MYLOC + ' (GPS)'}</option>${CITIES.map((c) => `<option ${c[0] === S.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>
+      <label>עיר<select id="city"><option value="${MYLOC}" ${S.city === MYLOC ? 'selected' : ''}>📍 ${S.city === MYLOC ? esc(placeName()) : MYLOC + ' (GPS)'}</option>${CITIES.map((c) => `<option value="${c[0]}" ${c[0] === S.city ? 'selected' : ''}>${c[0]}</option>`).join('')}</select>
         <small>לזמני היום, לתחילת היום העברי ולפורים</small></label>
       <label>פורים<select id="purim">
         <option value="auto">לפי העיר</option><option value="14">י״ד אדר</option><option value="15">ט״ו אדר (ירושלים)</option><option value="both">שניהם</option></select></label>

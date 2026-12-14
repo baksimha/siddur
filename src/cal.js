@@ -226,8 +226,10 @@ export function dayCtx(hd, opts = {}) {
   if (purimSetting === 'both') purim = isPurim14 || isPurim15;
   else if (purimSetting === '15' || (purimSetting === 'auto' && walled)) purim = isPurim15;
   else purim = isPurim14;
-  const minorFast = has(flags.MINOR_FAST) && !descs.some((x) => /Yom Kippur Katan/.test(x));
-  const tishabav = descs.some((x) => /Tish'a B'Av/.test(x));
+  // public fasts only: not Yom Kippur Katan, BeHaB or the fast of the firstborn (private fasts, no Aneinu in the repetition)
+  const minorFast = has(flags.MINOR_FAST) && !descs.some((x) => /Yom Kippur Katan|BeHaB|Bechorot/.test(x));
+  // Tish'a B'Av itself (Hebcal also names the day before "Erev Tish'a B'Av")
+  const tishabav = descs.some((x) => /^Tish'a B'Av/.test(x));
   const fast = minorFast || tishabav;
   const ayt = m === M.TISHREI && d >= 1 && d <= 10;
   const cholhamoed = has(flags.CHOL_HAMOED);

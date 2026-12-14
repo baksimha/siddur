@@ -239,6 +239,12 @@ export function renderSegments(segs, ctx, settings, opts = {}) {
       if (ctx.chanukah) { stopAll = true; }
       i++; if (stopAll) break; continue;
     }
+    if (c.t === 'label' && (c.cond === 'winter' || c.cond === '!winter')) {
+      // "בקיץ / בחורף" before Barech Aleinu means the rain request (from 7 Cheshvan), not "משיב הרוח" (from Shemini Atzeret)
+      let j = i + 1;
+      while (j <= to && classify(segs[j]).t === 'empty') j++;
+      if (j <= to && /^(ברכנו|ברך עלינו)/.test(plainN(segs[j]))) c.cond = c.cond === 'winter' ? 'talumatar' : '!talumatar';
+    }
     if (c.t === 'label' && c.cond) {
       // collect the scope of this condition
       const scope = [];
