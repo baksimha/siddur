@@ -239,7 +239,9 @@ function ctxFor(prayer, now = NOW()) {
   // one rule for every page: the Hebrew day starts at sunset (home page, Shacharit, Mincha and Maariv alike)
   const n = nowHDate(S.city, now);
   const hd = n.hd;
-  const motzash = prayer === 'maariv' && n.evening && now.getDay() === 6;
+  // the night after Shabbat or after Yom Tov (Havdalah in the Amidah, "ויהי נועם")
+  let motzash = prayer === 'maariv' && n.evening && now.getDay() === 6;
+  if (prayer === 'maariv' && n.evening && !motzash) { try { motzash = !!dayCtx(hd.prev(), {}).yomtov; } catch (e) { /* weekday */ } }
   return dayCtx(hd, { prayer, walled: ci.walled, purim: S.purim, motzash, nusach: S.nusach });
 }
 
@@ -3176,6 +3178,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '15.12.2026', items: ['תיקון: ״אתה חוננתנו״ בערבית מופיע רק במוצאי שבת ובמוצאי יום טוב, ולא בכל ערב'], en: ['Fix: "Atah Chonantanu" in Maariv appears only after Shabbat and Yom Tov, not every evening'] },
   { d: '14.12.2026 (4)', items: ['בהגדרות, ״זמנים ומנהגים״: כמה דקות לפני השקיעה מדליקים נרות, צאת הכוכבים לפי רבנו תם, הלל ובלי תחנון ביום העצמאות וביום ירושלים, ושעון של 24 או 12 שעות; ״מצב שליח ציבור״ הוא עכשיו רק כתב גדול, וחזרת הש״ץ נשארת סגורה'], en: ['In Settings, "Times and customs": how many minutes before sunset to light candles, nightfall according to Rabbeinu Tam, Hallel and no Tachanun on Yom HaAtzmaut and Yom Yerushalayim, and a 24- or 12-hour clock; "chazzan mode" is now just large print, and the repetition stays closed'] },
   { d: '14.12.2026 (3)', items: ['תיקון: בערב תשעה באב הסידור חשב שזה כבר הצום – עכשיו יש תחנון בשחרית ואין עננו ואבינו מלכנו', 'תיקון: תעניות שני-חמישי-שני (בה״ב) ותענית בכורות לא נחשבות תענית ציבור (בלי עננו בחזרה ובלי קריאת ויחל)', 'תיקון: בעדות המזרח ״ברכנו״ מתחלף ל״ברך עלינו״ בז׳ במרחשוון, ולא כבר בשמיני עצרת', 'תיקון: במצב אנגלית בחירת עיר נשמרה בשם האנגלי והזמנים חזרו לירושלים', 'תיקון: במסך הבית באנגלית הריבועים הקטנים יצאו מגבול המסך'], en: ['Fix: on the eve of Tisha BeAv the siddur treated the day as the fast; now Tachanun is said at Shacharit, with no Aneinu or Avinu Malkenu', 'Fix: the BeHaB fasts and the fast of the firstborn are not public fasts (no Aneinu in the repetition, no Vayechal reading)', 'Fix: in Edot HaMizrach "Barchenu" changes to "Barech Aleinu" on 7 Cheshvan, not already on Shemini Atzeret', 'Fix: in English mode a chosen city was saved by its English name and the times went back to Jerusalem', 'Fix: on the home screen in English the small tiles went past the edge of the screen'] },
   { d: '14.12.2026 (2)', items: ['קריאה בטעמים או מול כתב אשורית גם בהפטרה, בכל התנ״ך, בקריאת התורה שבתפילה ובפרשת הנשיא (כמו במגילות)', 'נרות חנוכה: למעלה כתוב איזה נר הלילה וכמה ברכות מברכים, והברכות מודגשות במסגרת; שהחיינו מסומן לבולט בלילה הראשון ומעומעם בשאר הלילות', 'מכירת חמץ: דף משלה – מה זה, עד מתי ואיך מסדרים'], en: ['Reading with cantillation or beside Ashurit script also in the haftara, the whole Tanakh, the Torah reading in the prayers and the Nasi reading (like the megillot)', 'Chanukah candles: at the top, the candle of tonight and how many blessings to say; the blessings are framed, and Shehecheyanu stands out on the first night and is greyed on the others', 'Selling chametz: its own page – what it is, the deadline and how to arrange it'] },

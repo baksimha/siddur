@@ -235,6 +235,8 @@ export function renderSegments(segs, ctx, settings, opts = {}) {
     if ((rc && !evalCond(rc, ctx)) || hide.has(i)) { i++; continue; }
     const c = classify(segs[i]);
     if (c.t === 'empty') { i++; continue; }
+    // "אתה חוננתנו" (Havdalah in the Amidah) only on the night after Shabbat or Yom Tov
+    if (c.t === 'text' && !ctx.motzash && /^\(?\s*אתה חוננתנו/.test(plainN(segs[i]).replace(/[\u0591-\u05C7]/g, ''))) { i++; continue; }
     if (c.t === 'label' && c.cond === 'stopchanukah') {
       if (ctx.chanukah) { stopAll = true; }
       i++; if (stopAll) break; continue;
