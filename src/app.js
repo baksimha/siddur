@@ -278,11 +278,11 @@ const P_SEFARD = {
   mincha: {
     title: 'מנחה',
     parts: [
-      { t: 'קרבנות ואשרי', p: [['Weekday Mincha', 'Korbanot']] },
-      { t: 'קריאת התורה', cond: 'fast', p: [['Weekday Mincha', 'Torah Reading for Fast Day']], reading: true, ranges: [[2, 2, 'never']] },
+      { t: 'קרבנות ואשרי', p: [['Weekday Mincha', 'Korbanot']], holdKaddish: true },
+      { t: 'קריאת התורה', cond: 'fast', p: [['Weekday Shacharit', 'Torah Reading']], reading: true, fastMincha: true },
       { t: 'עמידה', p: [['Weekday Mincha', 'Amidah']], amidah: true },
       { t: 'אבינו מלכנו', cond: 'avinu', p: [['Weekday Mincha', 'Avinu Malkeinu']] },
-      { t: 'תחנון', p: [['Weekday Mincha', 'Tachanun']], ranges: [[0, 0, 'never'], [1, 16, 'tachanun'], [32, 34, 'elul'], [35, 999, 'never']] },
+      { t: 'תחנון ועלינו', p: [['Weekday Mincha', 'Tachanun']], ranges: [[0, 0, 'never'], [1, 16, 'tachanun'], [32, 34, 'elul'], [35, 999, 'never']] },
     ],
   },
   maariv: {
@@ -330,8 +330,8 @@ const P_ASHKENAZ = {
   mincha: {
     title: 'מנחה',
     parts: [
-      { t: 'אשרי', p: [q([...AM, 'Ashrei'])] },
-      { t: 'קריאת התורה', cond: 'fast', p: [], reading: true },
+      { t: 'אשרי', p: [q([...AM, 'Ashrei'])], holdKaddish: true },
+      { t: 'קריאת התורה', cond: 'fast', p: [q([...AS, 'Torah Reading'])], reading: true, fastMincha: true },
       { t: 'עמידה', p: [q([...AM, 'Amida'])], amidah: true },
       { t: 'אבינו מלכנו', cond: 'avinu', p: [q([...AM, 'Post Amidah', 'Avinu Malkenu'])] },
       { t: 'תחנון', cond: 'tachanun', p: [q([...AM, 'Post Amidah', 'Vidui and 13 Middot']), q([...AM, 'Post Amidah', 'Tachanun'])] },
@@ -375,8 +375,8 @@ const P_EDOT = {
   mincha: {
     title: 'מנחה',
     parts: [
-      { t: 'קרבנות ואשרי', p: [q(['Weekday Mincha', 'Offerings'])] },
-      { t: 'קריאת התורה', cond: 'fast', p: [], reading: true },
+      { t: 'קרבנות ואשרי', p: [q(['Weekday Mincha', 'Offerings'])], holdKaddish: true },
+      { t: 'קריאת התורה', cond: 'fast', p: [q([...ES, 'Torah Reading'])], reading: true, fastMincha: true },
       { t: 'עמידה', p: [q(['Weekday Mincha', 'Amida'])], amidah: true },
       { t: 'וידוי וקדיש', p: [q(['Weekday Mincha', 'Vidui'])], ranges: [[1, 9, 'tachanun']] },
       { t: 'עלינו', p: [q(['Weekday Mincha', 'Alenu'])] },
@@ -641,6 +641,7 @@ async function renderPrayer(id) {
   let html = '';
   const toc = [];
   let n = 0;
+  let heldKaddish = [];
   for (const part of prog.parts) {
     if (part.cond && !evalPart(part.cond, ctx)) continue;
     let readDone = false;
@@ -669,7 +670,22 @@ async function renderPrayer(id) {
       if (enSegs && enSegs.length !== segs.length) enSegs = null;
       // Birkat Kohanim in the Shacharit repetition, before Sim Shalom: Nusach Sefard keeps it in a section of its own,
       // and Edot HaMizrach's block is full of instructions, so both get the same short text, folded like the Kedushah
-      if (part.amidah && id === 'shacharit' && (S.nusach === 'sefard' || S.nusach === 'edot') && !ctx.tishabav) {
+      // Ashkenaz Mincha: "שלום רב" on an ordinary day, "שים שלום" (with Birkat Kohanim in the repetition) on a fast;
+      // the siddur prints both one after the other, and its own Birkat Kohanim gives way to the folded one below
+      if (part.amidah && id === 'mincha' && S.nusach === 'ashkenaz') {
+        const pl = (x) => strip(x).replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
+        const drop = (x, i) => {
+          const t = pl(x);
+          if (/^בתענית ציבור אומר כאן הש"?ץ ברכת כהנים/.test(t) || /^אלהינו ואלהי אבותינו ברכנו בברכה/.test(t)) return true;
+          if (/^שליח צבור:?$/.test(t) && /^אלהינו ואלהי אבותינו ברכנו/.test(pl(segs[i + 1] || ''))) return true;
+          return ctx.fast ? /^שלום רב על ישראל/.test(t) : /^לתענית ציבור:? ?שים שלום/.test(t);
+        };
+        const keep = segs.map((x, i) => !drop(x, i));
+        segs = segs.filter((x, i) => keep[i]).map((x) => (ctx.fast ? x.replace(/^((?:\s*<[^>]+>)*)\s*לתענית ציבור:\s*(?:<\/small>)?/, '$1') : x));
+        if (enSegs) enSegs = enSegs.filter((x, i) => keep[i]);
+      }
+      if (part.amidah && ((id === 'shacharit' && (S.nusach === 'sefard' || S.nusach === 'edot') && !ctx.tishabav) ||
+        (id === 'mincha' && ctx.fast))) {
         const pl = (x) => strip(x).replace(/[\u0591-\u05C7]/g, '').trim();
         let at = segs.findIndex((x) => /^שים שלום/.test(pl(x)));
         if (at > 0) {
@@ -679,6 +695,20 @@ async function renderPrayer(id) {
           const bk = kohanimSegs();
           segs = [...segs.slice(0, from), ...bk, ...segs.slice(at)];
           if (enSegs) enSegs = [...enSegs.slice(0, from), ...bk.map(() => ''), ...enSegs.slice(at)];
+        }
+      }
+      // Edot HaMizrach: the siddur keeps opening the ark and "בריך שמיה" only in the Rosh Chodesh service; every reading gets it,
+      // after "אל ארך אפים" and before the Torah is raised ("וזאת התורה")
+      if (part.reading && S.nusach === 'edot' && !segs.some((x) => /בריך שמה/.test(strip(x).replace(/[\u0591-\u05C7]/g, '')))) {
+        const pl = (x) => strip(x).replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
+        const rh = flatten(getPath(sid, ['Rosh Hodesh', 'Hallel']) || []);
+        const a = rh.findIndex((x) => /^קודם הוצאת ספר תורה/.test(pl(x))), b = rh.findIndex((x) => /^בריך שמה/.test(pl(x)));
+        let at = segs.findIndex((x) => /^וזאת התורה/.test(pl(x)));
+        if (at > 0 && /^כשמגיע לדוכן/.test(pl(segs[at - 1]))) at--;
+        if (a >= 0 && b > a && at >= 0) {
+          const ins = rh.slice(a, b + 1);
+          segs = [...segs.slice(0, at), ...ins, ...segs.slice(at)];
+          if (enSegs) enSegs = [...enSegs.slice(0, at), ...ins.map(() => ''), ...enSegs.slice(at)];
         }
       }
       // fast day: the chazzan's Aneinu between Go'el Yisrael and Refa'enu (the siddurim only mark the place, or hide it)
@@ -710,12 +740,38 @@ async function renderPrayer(id) {
       });
       // optional personal additions inside the Amidah (the prayer for livelihood in Shome'a Tefilah) fold into one line, like a halacha
       if (part.amidah) foldAdditions(items);
+      const ipl = (it) => strip(it.html || '').replace(/[\u0591-\u05C7]/g, '').replace(/\s+/g, ' ').trim();
+      // Mincha of a fast: the half kaddish after Ashrei comes after the Torah is returned, right before the Amidah
+      if (part.holdKaddish && ctx.fast) {
+        const k = items.findIndex((it) => /^יתגדל/.test(ipl(it)));
+        if (k >= 0) heldKaddish = items.splice(k);
+      }
+      // Mincha of a fast: the Shacharit Torah service without what belongs to the morning only
+      // (Kel Erech Apayim, the half kaddish after the reading, the Yehi Ratzon prayers)
+      if (part.fastMincha) {
+        let skip = false;
+        for (let q = 0; q < items.length; q++) {
+          const t = ipl(items[q]);
+          if (/^יהי רצון מלפני אבינו שבשמים/.test(t)) skip = true;
+          if (/^יהללו/.test(t)) skip = false;
+          if (skip || /^(אל ארך אפים|יתגדל|בעלמא|יהא שמה|יתברך וישתבח|לעלא)/.test(t)) { items.splice(q, 1); q--; }
+        }
+      }
       // the reading itself goes right after the oleh's first blessing ("...ונתן לנו את תורתו"), not after the whole service
       const at = part.reading && !readDone ? items.findIndex((it) => /בחר בנו מכל העמים ונתן לנו את תורתו/.test(strip(it.html || '').replace(/[\u0591-\u05C7]/g, ''))) : -1;
       if (at >= 0) {
         let rd = '';
         try { rd = await readingHtml(getLeyningOnDate(ctx.hd, isIsrael()), false, S.megMode === 'tikkun' ? 'tikkun' : 'regular', true); } catch (e) { /* no reading */ }
-        body += itemsToHtml(items.slice(0, at + 1)) + rd + itemsToHtml(items.slice(at + 1));
+        let rest = items.slice(at + 1);
+        if (part.fastMincha) {
+          // the haftara "דרשו" with its blessings (Ashkenaz and Sefard), then the Torah goes back, then the half kaddish
+          const back = rest.findIndex((it) => /^יהללו/.test(ipl(it)));
+          const before = back >= 0 ? rest.slice(0, back) : rest, after = back >= 0 ? rest.slice(back) : [];
+          rest = [];
+          rd += itemsToHtml(before) + (S.nusach !== 'edot' ? await fastHaftara(ctx) : '') + (after.length ? itemsToHtml(after) : await returnTorah(ctx)) + itemsToHtml(heldKaddish);
+          heldKaddish = [];
+        }
+        body += itemsToHtml(items.slice(0, at + 1)) + rd + itemsToHtml(rest);
         readDone = true;
       } else body += itemsToHtml(part.amidah ? groupRepetition(items) : items);
       if (part.omer && ctx.omer) body += omerButton(ctx.hd, ctx.omer);
@@ -733,6 +789,28 @@ async function renderPrayer(id) {
   $('main').innerHTML = (banner ? `<div class="banner">${banner}</div>` : '') + html + '<div class="end">תם ונשלם</div>';
   $('#jumpBtn').onclick = () => openJump(toc);
   wireRead(() => renderPrayer(id));
+}
+
+// Mincha of a fast day: the haftara (Isaiah 55:6–56:8) with its blessings; after it only the blessings up to "מגן דוד"
+const HAFT_BEFORE = 'בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם אֲשֶׁר בָּחַר בִּנְבִיאִים טוֹבִים וְרָצָה בְדִבְרֵיהֶם הַנֶּאֱמָרִים בֶּאֱמֶת. בָּרוּךְ אַתָּה יְהֹוָה הַבּוֹחֵר בַּתּוֹרָה וּבְמשֶׁה עַבְדּוֹ וּבְיִשְׂרָאֵל עַמּוֹ וּבִנְבִיאֵי הָאֱמֶת וָצֶדֶק:';
+const HAFT_AFTER = [
+  'בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם צוּר כָּל הָעוֹלָמִים צַדִּיק בְּכָל הַדּוֹרוֹת הָאֵל הַנֶּאֱמָן הָאוֹמֵר וְעוֹשֶׂה הַמְדַבֵּר וּמְקַיֵּם שֶׁכָּל דְּבָרָיו אֱמֶת וָצֶדֶק. נֶאֱמָן אַתָּה הוּא יְהֹוָה אֱלֹהֵינוּ וְנֶאֱמָנִים דְּבָרֶיךָ וְדָבָר אֶחָד מִדְּבָרֶיךָ אָחוֹר לֹא יָשׁוּב רֵיקָם כִּי אֵל מֶלֶךְ נֶאֱמָן וְרַחֲמָן אָתָּה. בָּרוּךְ אַתָּה יְהֹוָה הָאֵל הַנֶּאֱמָן בְּכָל דְּבָרָיו:',
+  'רַחֵם עַל צִיּוֹן כִּי הִיא בֵּית חַיֵּינוּ וְלַעֲלוּבַת נֶפֶשׁ תּוֹשִׁיעַ בִּמְהֵרָה בְיָמֵינוּ. בָּרוּךְ אַתָּה יְהֹוָה מְשַׂמֵּחַ צִיּוֹן בְּבָנֶיהָ:',
+  'שַׂמְּחֵנוּ יְהֹוָה אֱלֹהֵינוּ בְּאֵלִיָּהוּ הַנָּבִיא עַבְדֶּךָ וּבְמַלְכוּת בֵּית דָּוִד מְשִׁיחֶךָ. בִּמְהֵרָה יָבֹא וְיָגֵל לִבֵּנוּ. עַל כִּסְאוֹ לֹא יֵשֵׁב זָר וְלֹא יִנְחֲלוּ עוֹד אֲחֵרִים אֶת כְּבוֹדוֹ. כִּי בְשֵׁם קָדְשְׁךָ נִשְׁבַּעְתָּ לּוֹ שֶׁלֹּא יִכְבֶּה נֵרוֹ לְעוֹלָם וָעֶד. בָּרוּךְ אַתָּה יְהֹוָה מָגֵן דָּוִד:',
+];
+async function fastHaftara(ctx) {
+  const tx = (h) => `<p class="tx">${transformHtml(h, ctx, S)}</p>`;
+  return `<div class="block-title">הפטרה: ״דרשו״ (ישעיה נה–נו)</div><p class="lbl">המפטיר מברך לפני ההפטרה:</p>${tx(HAFT_BEFORE)}` +
+    await modeText('Isaiah', '55:6', '56:8') +
+    `<p class="lbl">ואחרי ההפטרה:</p>${HAFT_AFTER.map(tx).join('')}`;
+}
+// the Torah goes back to the ark: Yehalelu, Psalm 24, "ובנחה יאמר" (all verses), for a nusach whose Torah service in the siddur stops before it
+async function returnTorah() {
+  await Promise.all(['Psalms', 'Numbers', 'Proverbs', 'Lamentations'].map((b) => loadBook(b)));
+  const v = (b, f, t) => refText(b, f, t).replace(/<sup>[^<]*<\/sup>/g, '');
+  return `<div class="block-title">החזרת ספר התורה</div><p class="lbl">החזן אוחז את ספר התורה ואומר:</p><p class="tx">${v('Psalms', '148:13', '148:13')}</p>` +
+    `<p class="lbl">והקהל עונים:</p><p class="tx">${v('Psalms', '148:14', '148:14')}</p><p class="tx">${v('Psalms', '24:1', '24:10')}</p>` +
+    `<p class="lbl">כשמניחים את ספר התורה בארון:</p><p class="tx">${v('Numbers', '10:36', '10:36')} ${v('Psalms', '132:8', '132:10')} ${v('Proverbs', '4:2', '4:2')} ${v('Proverbs', '3:18', '3:18')} ${v('Proverbs', '3:17', '3:17')} ${v('Lamentations', '5:21', '5:21')}</p>`;
 }
 
 function unSmall(x) {
@@ -3178,6 +3256,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '20.12.2026', items: ['מנחה של תענית: קריאת התורה מלאה – הוצאת ספר התורה (ויהי בנסוע, בריך שמיה), ברכות העולים, הפטרת ״דרשו״ עם הברכות (ספרד ואשכנז), החזרת ספר התורה, ורק אז חצי קדיש לפני העמידה', 'מנחה של תענית: ברכת כהנים בחזרת הש״ץ (בכל הנוסחים), ובנוסח אשכנז ״שים שלום״ בלבד – בלי ״שלום רב״ לפניו', 'בעדות המזרח: ״בריך שמיה״ ופתיחת ההיכל לפני כל קריאת התורה'], en: ['Mincha of a fast: the full Torah service – taking out the Torah (Vayehi Binsoa, Brich Shmei), the blessings of the olim, the haftara "Dirshu" with its blessings (Sefard and Ashkenaz), returning the Torah, and only then the half kaddish before the Amidah', 'Mincha of a fast: Birkat Kohanim in the repetition (all nusachim), and in Ashkenaz only "Sim Shalom" – without "Shalom Rav" before it', 'Edot HaMizrach: "Brich Shmei" and opening the ark before every Torah reading'] },
   { d: '15.12.2026', items: ['תיקון: ״אתה חוננתנו״ בערבית מופיע רק במוצאי שבת ובמוצאי יום טוב, ולא בכל ערב'], en: ['Fix: "Atah Chonantanu" in Maariv appears only after Shabbat and Yom Tov, not every evening'] },
   { d: '14.12.2026 (4)', items: ['בהגדרות, ״זמנים ומנהגים״: כמה דקות לפני השקיעה מדליקים נרות, צאת הכוכבים לפי רבנו תם, הלל ובלי תחנון ביום העצמאות וביום ירושלים, ושעון של 24 או 12 שעות; ״מצב שליח ציבור״ הוא עכשיו רק כתב גדול, וחזרת הש״ץ נשארת סגורה'], en: ['In Settings, "Times and customs": how many minutes before sunset to light candles, nightfall according to Rabbeinu Tam, Hallel and no Tachanun on Yom HaAtzmaut and Yom Yerushalayim, and a 24- or 12-hour clock; "chazzan mode" is now just large print, and the repetition stays closed'] },
   { d: '14.12.2026 (3)', items: ['תיקון: בערב תשעה באב הסידור חשב שזה כבר הצום – עכשיו יש תחנון בשחרית ואין עננו ואבינו מלכנו', 'תיקון: תעניות שני-חמישי-שני (בה״ב) ותענית בכורות לא נחשבות תענית ציבור (בלי עננו בחזרה ובלי קריאת ויחל)', 'תיקון: בעדות המזרח ״ברכנו״ מתחלף ל״ברך עלינו״ בז׳ במרחשוון, ולא כבר בשמיני עצרת', 'תיקון: במצב אנגלית בחירת עיר נשמרה בשם האנגלי והזמנים חזרו לירושלים', 'תיקון: במסך הבית באנגלית הריבועים הקטנים יצאו מגבול המסך'], en: ['Fix: on the eve of Tisha BeAv the siddur treated the day as the fast; now Tachanun is said at Shacharit, with no Aneinu or Avinu Malkenu', 'Fix: the BeHaB fasts and the fast of the firstborn are not public fasts (no Aneinu in the repetition, no Vayechal reading)', 'Fix: in Edot HaMizrach "Barchenu" changes to "Barech Aleinu" on 7 Cheshvan, not already on Shemini Atzeret', 'Fix: in English mode a chosen city was saved by its English name and the times went back to Jerusalem', 'Fix: on the home screen in English the small tiles went past the edge of the screen'] },
