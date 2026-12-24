@@ -28,7 +28,7 @@ export const UI = {
   'ספירת העומר – בצאת הכוכבים (רק אם עוד לא סימנתם)': 'Omer – at nightfall (only if not marked yet)', 'נרות חנוכה – בזמן ההדלקה': 'Chanukah candles – at lighting time',
   'לעילוי נשמת סבי – ביום השנה': 'Grandfather\'s yahrzeit', 'תזכורות מיוחדות: ברכת האילנות, יום כיפור קטן, תפילת השל״ה, בדיקת מזוזות ותפילין': 'Special reminders: Birkat HaIlanot, Yom Kippur Katan, the Shelah\'s prayer, checking mezuzot and tefillin, Pesach eve, Eruv Tavshilin',
   'מזוזות נבדקו לאחרונה': 'Mezuzot last checked', 'תפילין נבדקו לאחרונה': 'Tefillin last checked', 'כבר הגיע הזמן': 'it is due',
-  'התראה קבועה עם הזמן הבא (סוף זמן ק״ש, שקיעה…) – בימות החול בלבד': 'Standing notification with the next zman (Shema, sunset…) – weekdays only',
+  'התראה קבועה עם הזמן הבא (סוף זמן ק״ש, שקיעה…) – בימות החול, כשהזמן קרוב (עד 6 שעות לפניו)': 'Standing notification with the next zman (Shema, sunset…) – weekdays, when it is near (up to 6 hours before)',
   'ההתראות מתוזמנות לשבועיים קדימה ומתחדשות בכל פתיחה של האפליקציה.': 'Reminders are set two weeks ahead and renewed each time the app opens.',
   'גיבוי ושחזור': 'Backup & restore', 'ההגדרות, הסימניות, האירועים, המניינים, הלימוד ומעשר הכספים נשמרים רק בטלפון. שמרו קובץ גיבוי (למשל בדרייב או בוואטסאפ לעצמכם) כדי להעביר לטלפון חדש.': 'Settings, bookmarks, events, minyanim, learning and maaser are kept only on this phone. Save a backup file (e.g. to Drive or WhatsApp to yourself) to move to a new phone.',
   'שמירת גיבוי': 'Save backup', 'שחזור מגיבוי': 'Restore backup', 'לבדוק אם יש גרסה חדשה': 'Check for a new version', 'אודות ומה חדש': 'About & what\'s new',

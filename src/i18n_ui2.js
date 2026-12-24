@@ -126,6 +126,7 @@ export const UI2 = {
   'הסידור חינמי ולא מסחרי, והקוד שלו פתוח. הרשימה המלאה בקובץ CREDITS.md בדף הפרויקט: github.com/baksimha/siddur': 'The siddur is free and non-commercial, and its code is open. The full list is in CREDITS.md on the project page: github.com/baksimha/siddur',
   'נובמבר–דצמבר 2026': 'November–December 2026',
   // the change log
+  'ההתראה הקבועה עם הזמן הבא מופיעה רק כשהוא קרוב (עד שש שעות לפניו) – בלילה היא נעלמת, ולא מראה ״עוד 15 שעות לסוף זמן קריאת שמע״': 'The standing notification with the next zman shows only when it is near (up to six hours before) – at night it goes away instead of counting down to tomorrow morning',
   'מנחה של תענית: ברכת כהנים בחזרת הש״ץ (בכל הנוסחים), ובנוסח אשכנז ״שים שלום״ בלבד – בלי ״שלום רב״ לפניו': 'Mincha of a fast: Birkat Kohanim in the repetition (all nusachim), and in Ashkenaz only "Sim Shalom" – without "Shalom Rav" before it',
   'בעדות המזרח: ״בריך שמיה״ ופתיחת ההיכל לפני כל קריאת התורה': 'Edot HaMizrach: "Brich Shmei" and opening the ark before every Torah reading',
   'מנחה של תענית: קריאת התורה מלאה – הוצאת ספר התורה (ויהי בנסוע, בריך שמיה), ברכות העולים, הפטרת ״דרשו״ עם הברכות (ספרד ואשכנז), החזרת ספר התורה, ורק אז חצי קדיש לפני העמידה': 'Mincha of a fast: the full Torah service – taking out the Torah (Vayehi Binsoa, Brich Shmei), the blessings of the olim, the haftara "Dirshu" with its blessings (Sefard and Ashkenaz), returning the Torah, and only then the half kaddish before the Amidah',

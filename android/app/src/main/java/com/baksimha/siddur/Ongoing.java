@@ -24,6 +24,7 @@ import java.util.TimeZone;
 public class Ongoing extends BroadcastReceiver {
     private static final int ID = 4242;
     private static final String CH = "ongoing";
+    private static final long SHOW_BEFORE = 6 * 3600 * 1000L;
 
     @Override public void onReceive(Context c, Intent i) { update(c); }
 
@@ -55,6 +56,14 @@ public class Ongoing extends BroadcastReceiver {
             }
         } catch (Exception e) { nm.cancel(ID); return; }
         if (label == null) { nm.cancel(ID); return; }
+        // only when the next zman is near: at night (after nightfall) the next one is tomorrow morning, many hours away,
+        // so the notification goes away and comes back six hours before it
+        long near = at - SHOW_BEFORE;
+        if (now < near) {
+            nm.cancel(ID);
+            schedule(c, (wake != 0 && wake < near ? wake : near) + 1000);
+            return;
+        }
         if (wake == 0 || at < wake) wake = at;
         if (nm.getNotificationChannel(CH) == null) {
             NotificationChannel ch = new NotificationChannel(CH, "הזמן הבא", NotificationManager.IMPORTANCE_LOW);
