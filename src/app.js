@@ -2073,7 +2073,7 @@ function askVibrate(id, force) {
     toast(ok ? `${kind === 'dnd' ? '"נא לא להפריע" פועל' : 'הטלפון ברטט'} ${m >= 720 ? 'עד שתחזירו בהגדרות' : 'עד ' + until}` : 'הטלפון לא אפשר את השינוי');
   });
   if (force) { document.body.appendChild(d); return; }
-  setTimeout(() => { if (!document.querySelector('.splash')) document.body.appendChild(d); else setTimeout(() => document.body.appendChild(d), 2600); }, 400);
+  setTimeout(() => { if (!document.querySelector('.splash')) document.body.appendChild(d); else setTimeout(() => document.body.appendChild(d), 1400); }, 400);
 }
 
 /* ---------------- my location (GPS) ---------------- */
@@ -3256,6 +3256,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '26.12.2026', items: ['החלון של ״לעילוי נשמת״ בפתיחה נסגר אחרי שנייה וחצי'], en: ['The dedication window on opening closes after a second and a half'] },
   { d: '24.12.2026', items: ['ההתראה הקבועה עם הזמן הבא מופיעה רק כשהוא קרוב (עד שש שעות לפניו) – בלילה היא נעלמת, ולא מראה ״עוד 15 שעות לסוף זמן קריאת שמע״'], en: ['The standing notification with the next zman shows only when it is near (up to six hours before) – at night it goes away instead of counting down to tomorrow morning'] },
   { d: '20.12.2026', items: ['מנחה של תענית: קריאת התורה מלאה – הוצאת ספר התורה (ויהי בנסוע, בריך שמיה), ברכות העולים, הפטרת ״דרשו״ עם הברכות (ספרד ואשכנז), החזרת ספר התורה, ורק אז חצי קדיש לפני העמידה', 'מנחה של תענית: ברכת כהנים בחזרת הש״ץ (בכל הנוסחים), ובנוסח אשכנז ״שים שלום״ בלבד – בלי ״שלום רב״ לפניו', 'בעדות המזרח: ״בריך שמיה״ ופתיחת ההיכל לפני כל קריאת התורה'], en: ['Mincha of a fast: the full Torah service – taking out the Torah (Vayehi Binsoa, Brich Shmei), the blessings of the olim, the haftara "Dirshu" with its blessings (Sefard and Ashkenaz), returning the Torah, and only then the half kaddish before the Amidah', 'Mincha of a fast: Birkat Kohanim in the repetition (all nusachim), and in Ashkenaz only "Sim Shalom" – without "Shalom Rav" before it', 'Edot HaMizrach: "Brich Shmei" and opening the ark before every Torah reading'] },
   { d: '15.12.2026', items: ['תיקון: ״אתה חוננתנו״ בערבית מופיע רק במוצאי שבת ובמוצאי יום טוב, ולא בכל ערב'], en: ['Fix: "Atah Chonantanu" in Maariv appears only after Shabbat and Yom Tov, not every evening'] },
@@ -3840,7 +3841,7 @@ function showDedication() {
   if (yz) $('.splash-in', d).insertAdjacentHTML('beforeend', `<p class="splash-y">${S.lang === 'en' ? 'Today is his yahrzeit' : 'היום יום השנה לפטירתו'}</p><a class="splash-b" href="#azkara">${S.lang === 'en' ? 'Tehillim and Mishnayot in his memory' : 'תהילים ומשניות לעילוי נשמתו'}</a>`);
   d.addEventListener('click', close);
   document.body.appendChild(d);
-  if (!yz) setTimeout(close, 3000);
+  if (!yz) setTimeout(close, 1500);
 }
 
 // tapping an opened halacha folds it back
