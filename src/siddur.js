@@ -183,11 +183,12 @@ export function renderSegments(segs, ctx, settings, opts = {}) {
   if (opts.songDay !== undefined) {
     const DN = { 'ראשון': 0, 'שני': 1, 'שלישי': 2, 'רביעי': 3, 'חמישי': 4, 'ששי': 5, 'שישי': 5 };
     for (let q = 0; q < n; q++) {
-      const mm = plainN(segs[q]).match(/^מזמור ליום (ראשון|שני|שלישי|רביעי|חמישי|ששי|שישי)/);
+      // "מזמור ליום ראשון" (Edot) or a label "בראשון בשבת:" (Ashkenaz)
+      const mm = plainN(segs[q]).match(/^(?:מזמור ליום |ב)(ראשון|שני|שלישי|רביעי|חמישי|ששי|שישי)(?: בשבת)?:?\s*$|^מזמור ליום (ראשון|שני|שלישי|רביעי|חמישי|ששי|שישי)/);
       if (!mm) continue;
       let r = q + 1;
-      while (r < n && !/^מזמור ליום/.test(plainN(segs[r])) && NIK.test(strip(segs[r]))) r++;
-      if (DN[mm[1]] !== opts.songDay) for (let z = q; z < r; z++) hide.add(z);
+      while (r < n && !/^(?:מזמור ליום|ב(?:ראשון|שני|שלישי|רביעי|חמישי|ששי|שישי) בשבת)/.test(plainN(segs[r])) && (NIK.test(strip(segs[r])) || /^היום יום/.test(plainN(segs[r])))) r++;
+      if (DN[mm[1] || mm[2]] !== opts.songDay) for (let z = q; z < r; z++) hide.add(z);
       q = r - 1;
     }
   }

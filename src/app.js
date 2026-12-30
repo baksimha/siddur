@@ -323,8 +323,10 @@ const P_ASHKENAZ = {
       { t: 'אשרי ובא לציון', p: [q([...AS, 'Concluding Prayers', 'Ashrei']), q([...AS, 'Concluding Prayers', "Lamenatze'ach"], '!noLamnatzeach'), q([...AS, 'Concluding Prayers', 'Uva Letzion']), q([...AS, 'Concluding Prayers', 'Kaddish Shalem'])] },
       { t: 'מוסף לראש חודש', cond: 'rc', p: [q(['Festivals', 'Rosh Chodesh', 'Musaf Amidah for Rosh Chodesh'])] },
       { t: 'עלינו', p: [q([...AS, 'Concluding Prayers', 'Alenu']), q([...AS, 'Concluding Prayers', "Mourner's Kaddish"])] },
-      { t: 'שיר של יום', p: [q([...AS, 'Concluding Prayers', 'Song of the Day']), q([...AS, 'Concluding Prayers', 'Barchi Nafshi'], 'rc')] },
+      { t: 'שיר של יום', p: [q([...AS, 'Concluding Prayers', 'Song of the Day'], null, { songDay: true }), q([...AS, 'Concluding Prayers', 'Barchi Nafshi'], 'rc')] },
       { t: 'לדוד ה׳ אורי', cond: 'elul', p: [q([...AS, 'Concluding Prayers', 'LeDavid'])] },
+      // the custom of Eretz Yisrael: "קוה אל ה׳", Ein Keloheinu, Pitum HaKetoret and Kaddish DeRabanan every day
+      { t: 'קוה אל ה׳ ואין כאלוהינו', p: [q([...AS, 'Concluding Prayers', 'Korbanot (Israel)'])] },
     ],
   },
   mincha: {
@@ -3256,6 +3258,7 @@ function showStartSheet() {
 const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '__APP_BUILD__';
 // newest first; books: true marks what only the full siddur has (the Har HaBayit app has no Books tab)
 const CHANGES = [
+  { d: '30.12.2026', items: ['נוסח אשכנז: בסוף שחרית ״קוה אל ה׳״, אין כאלוהינו, פיטום הקטורת וקדיש דרבנן; ובשיר של יום מופיע רק המזמור של היום (ולא של כל ימי השבוע)'], en: ['Nusach Ashkenaz: at the end of Shacharit "Kaveh El Hashem", Ein Keloheinu, Pitum HaKetoret and Kaddish DeRabanan; and the Song of the Day shows only the psalm of the day (not those of the whole week)'] },
   { d: '26.12.2026', items: ['החלון של ״לעילוי נשמת״ בפתיחה נסגר אחרי שנייה וחצי'], en: ['The dedication window on opening closes after a second and a half'] },
   { d: '24.12.2026', items: ['ההתראה הקבועה עם הזמן הבא מופיעה רק כשהוא קרוב (עד שש שעות לפניו) – בלילה היא נעלמת, ולא מראה ״עוד 15 שעות לסוף זמן קריאת שמע״'], en: ['The standing notification with the next zman shows only when it is near (up to six hours before) – at night it goes away instead of counting down to tomorrow morning'] },
   { d: '20.12.2026', items: ['מנחה של תענית: קריאת התורה מלאה – הוצאת ספר התורה (ויהי בנסוע, בריך שמיה), ברכות העולים, הפטרת ״דרשו״ עם הברכות (ספרד ואשכנז), החזרת ספר התורה, ורק אז חצי קדיש לפני העמידה', 'מנחה של תענית: ברכת כהנים בחזרת הש״ץ (בכל הנוסחים), ובנוסח אשכנז ״שים שלום״ בלבד – בלי ״שלום רב״ לפניו', 'בעדות המזרח: ״בריך שמיה״ ופתיחת ההיכל לפני כל קריאת התורה'], en: ['Mincha of a fast: the full Torah service – taking out the Torah (Vayehi Binsoa, Brich Shmei), the blessings of the olim, the haftara "Dirshu" with its blessings (Sefard and Ashkenaz), returning the Torah, and only then the half kaddish before the Amidah', 'Mincha of a fast: Birkat Kohanim in the repetition (all nusachim), and in Ashkenaz only "Sim Shalom" – without "Shalom Rav" before it', 'Edot HaMizrach: "Brich Shmei" and opening the ark before every Torah reading'] },
